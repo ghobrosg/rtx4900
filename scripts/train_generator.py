@@ -8,10 +8,11 @@ import numpy as np
 import torch
 from torch.utils.data import DataLoader
 
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
-from interp.data import Vimeo, split_ids
-from interp.train_lib import IN_CH, build_input, psnr
-from interp.unet import UNet
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))  # repo root, so `models.frame_interp` resolves
+from models.frame_interp.vimeo90k import Vimeo, split_ids
+from models.frame_interp.inputs import IN_CH, build_input
+from models.frame_interp.metrics import psnr
+from models.frame_interp.unet import UNet
 
 
 @torch.no_grad()

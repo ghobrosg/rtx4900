@@ -5,7 +5,7 @@ import sys
 import torch
 import torch.nn.functional as F
 
-REPO = os.path.join(os.path.dirname(__file__), "..", "models", "SEA-RAFT")
+REPO = os.path.join(os.path.dirname(__file__), "..", "SEA-RAFT")
 DEFAULT_CFG = "config/eval/spring-M.json"
 DEFAULT_HF = "MemorySlices/Tartan-C-T-TSKH-spring540x960-M"  # Tartan-C-T-TSKH (includes Sintel)
 

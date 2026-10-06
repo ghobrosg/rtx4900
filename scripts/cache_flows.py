@@ -8,9 +8,9 @@ import cv2
 import numpy as np
 import torch
 
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
-from interp.data import flow_path, load_rgb, read_list
-from interp.flows import estimate_flow, load_searaft
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))  # repo root, so `models.frame_interp` resolves
+from models.frame_interp.vimeo90k import flow_path, load_rgb, read_list
+from models.frame_interp.searaft import estimate_flow, load_searaft
 
 
 def main():

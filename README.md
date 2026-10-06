@@ -62,6 +62,38 @@ The allocation below is proposed and subject to team confirmation. All members c
 
 **Status:** Adriana, Rahul, and Lehshak are downloading the dataset (Lehshak leads). George is setting up the repo and README.
 
+## 6. Repository layout and usage
+
+```
+models/
+  SEA-RAFT/            vendored upstream SEA-RAFT (frozen flow estimator)
+  frame_interp/        our generators (Models A and B)
+    searaft.py           load frozen SEA-RAFT, estimate flow
+    splatting.py         forward splatting to the midpoint (collisions + holes)
+    inputs.py            Model A (6 ch) / Model B (16 ch) input construction
+    unet.py              shared U-Net backbone (only the first conv differs)
+    vimeo90k.py          triplet dataset, crops, flips, temporal reversal
+    metrics.py           PSNR
+scripts/
+  cache_flows.py       step 1: cache float16 SEA-RAFT flows + visualizations
+  train_generator.py   steps 2-3: train A or B, select by validation PSNR
+```
+
+Model C (end-to-end SEA-RAFT fine-tuning) is not implemented yet.
+
+```bash
+pip install -r requirements.txt
+
+# 1. cache flows for endpoint frames (needs a CUDA GPU; ~47 GB for full Vimeo90K)
+python scripts/cache_flows.py --vimeo_root /path/to/vimeo_triplet --cache /path/to/flows
+
+# 2-3. train matched generators (same backbone, steps, and seed)
+python scripts/train_generator.py --model A --vimeo_root /path/to/vimeo_triplet --cache /path/to/flows
+python scripts/train_generator.py --model B --vimeo_root /path/to/vimeo_triplet --cache /path/to/flows
+```
+
+Checkpoints and logs go to `runs/<model>/` (`best.pth` is chosen by validation PSNR on the last 2000 training triplets). Weights, flow caches, and datasets are gitignored.
+
 ## References
 
 1. Y. Wang, L. Lipson, J. Deng. *SEA-RAFT: Simple, Efficient, Accurate RAFT for Optical Flow.* ECCV 2024. https://github.com/princeton-vl/SEA-RAFT
