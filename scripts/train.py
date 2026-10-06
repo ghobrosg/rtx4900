@@ -1,0 +1,83 @@
+"""Step 2-3: train Model A or B with L1 + Adam, select checkpoint by val PSNR."""
+import argparse
+import os
+import random
+import sys
+
+import numpy as np
+import torch
+from torch.utils.data import DataLoader
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
+from interp.data import Vimeo, split_ids
+from interp.train_lib import IN_CH, build_input, psnr
+from interp.unet import UNet
+
+
+@torch.no_grad()
+def validate(net, loader, mt, dev):
+    net.eval()
+    tot, n = 0.0, 0
+    for b in loader:
+        b = {k: v.to(dev) for k, v in b.items()}
+        pred = net(build_input(mt, b["i0"], b["i1"], b["f01"], b["f10"]))
+        tot += psnr(pred, b["gt"]).item() * len(pred)
+        n += len(pred)
+    net.train()
+    return tot / n
+
+
+def main():
+    p = argparse.ArgumentParser()
+    p.add_argument("--model", choices=["A", "B"], required=True)
+    p.add_argument("--vimeo_root", required=True)
+    p.add_argument("--cache", required=True)
+    p.add_argument("--out", default="runs")
+    p.add_argument("--steps", type=int, default=100000)
+    p.add_argument("--bs", type=int, default=16)
+    p.add_argument("--lr", type=float, default=1e-4)
+    p.add_argument("--val_every", type=int, default=2000)
+    p.add_argument("--n_val", type=int, default=2000)
+    p.add_argument("--workers", type=int, default=8)
+    p.add_argument("--seed", type=int, default=0)
+    a = p.parse_args()
+
+    random.seed(a.seed); np.random.seed(a.seed); torch.manual_seed(a.seed)
+    dev = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    tr_ids, va_ids = split_ids(a.vimeo_root, a.n_val)
+    tr = DataLoader(Vimeo(a.vimeo_root, a.cache, tr_ids, True), a.bs, shuffle=True,
+                    num_workers=a.workers, drop_last=True, persistent_workers=a.workers > 0)
+    va = DataLoader(Vimeo(a.vimeo_root, a.cache, va_ids, False), a.bs, num_workers=a.workers)
+
+    net = UNet(IN_CH[a.model]).to(dev)
+    opt = torch.optim.Adam(net.parameters(), lr=a.lr)
+    run = os.path.join(a.out, a.model)
+    os.makedirs(run, exist_ok=True)
+    print(f"model {a.model}: {sum(p.numel() for p in net.parameters())/1e6:.2f}M params")
+
+    step, best = 0, -1.0
+    while step < a.steps:
+        for b in tr:
+            b = {k: v.to(dev, non_blocking=True) for k, v in b.items()}
+            pred = net(build_input(a.model, b["i0"], b["i1"], b["f01"], b["f10"]))
+            loss = (pred - b["gt"]).abs().mean()
+            opt.zero_grad(set_to_none=True)
+            loss.backward()
+            opt.step()
+            step += 1
+            if step % 100 == 0:
+                print(f"step {step} L1 {loss.item():.4f}", flush=True)
+            if step % a.val_every == 0 or step == a.steps:
+                v = validate(net, va, a.model, dev)
+                print(f"step {step} val PSNR {v:.3f}", flush=True)
+                torch.save(net.state_dict(), os.path.join(run, "last.pth"))
+                if v > best:
+                    best = v
+                    torch.save(net.state_dict(), os.path.join(run, "best.pth"))
+            if step >= a.steps:
+                break
+    print(f"best val PSNR {best:.3f}")
+
+
+if __name__ == "__main__":
+    main()
