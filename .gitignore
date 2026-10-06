@@ -1,0 +1,45 @@
+# macOS
+.DS_Store
+**/.DS_Store
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+venv/
+env/
+pytorch_env/
+.ipynb_checkpoints/
+
+# Model weights / checkpoints
+*.pth
+*.pt
+*.ckpt
+*.safetensors
+*.onnx
+checkpoints/
+weights/
+
+# Datasets and outputs
+datasets/
+data/
+runs/
+results/
+wandb/
+*.npy
+*.npz
+*.flo
+*.ppm
+
+# Logs
+*.log
+
+# Editors
+.vscode/
+.idea/
+
+# Secrets
+.env
