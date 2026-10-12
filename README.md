@@ -73,15 +73,23 @@ models/
     inputs.py            Model A (6 ch) / Model B (16 ch) input construction
     unet.py              shared U-Net backbone (only the first conv differs)
     vimeo90k.py          triplet dataset, crops, flips, temporal reversal
-    metrics.py           PSNR
+    metrics.py           PSNR, SSIM
 scripts/
   cache_flows.py       step 1: cache float16 SEA-RAFT flows + visualizations
   train_generator.py   steps 2-3: train A or B, select by validation PSNR
+inference/
+  interpolate.py       predict middle frames: one pair, a folder of frames, or a video (2x fps)
+  compare.py           A vs B on the Vimeo test split: HTML report with stats, charts, examples, timing
+  common.py            device choice (CUDA/MPS/CPU), checkpoint loading, padding, image I/O
+  results/             output of both scripts, one timestamped folder per run (gitignored)
 ```
 
 Model C (end-to-end SEA-RAFT fine-tuning) is not implemented yet.
 
+Use Python 3.10-3.12 (PyTorch has no wheels for 3.15 yet). For NVIDIA RTX 50-series GPUs install the CUDA 12.8 build first:
+
 ```bash
+pip install torch torchvision --index-url https://download.pytorch.org/whl/cu128
 pip install -r requirements.txt
 
 # 1. cache flows for endpoint frames (needs a CUDA GPU; ~47 GB for full Vimeo90K)
@@ -90,6 +98,13 @@ python scripts/cache_flows.py --vimeo_root /path/to/vimeo_triplet --cache /path/
 # 2-3. train matched generators (same backbone, steps, and seed)
 python scripts/train_generator.py --model A --vimeo_root /path/to/vimeo_triplet --cache /path/to/flows
 python scripts/train_generator.py --model B --vimeo_root /path/to/vimeo_triplet --cache /path/to/flows
+
+# 4. compare A vs B (report in inference/results/compare_<timestamp>/report.html)
+python inference/compare.py --a runs/A/best.pth --b runs/B/best.pth --vimeo_root /path/to/vimeo_triplet --cache /path/to/flows
+
+# interpolate your own frames or video (CUDA, Apple MPS or CPU); output in inference/results/
+python inference/interpolate.py --ckpt runs/B/best.pth --frames f0.png f1.png
+python inference/interpolate.py --ckpt runs/B/best.pth --video in.mp4
 ```
 
 Checkpoints and logs go to `runs/<model>/` (`best.pth` is chosen by validation PSNR on the last 2000 training triplets). Weights, flow caches, and datasets are gitignored.
