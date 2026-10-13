@@ -241,18 +241,119 @@ documented third model next to the as-specified A and B. In the report, the head
 input it used; the proposal's "matched training" still holds (same backbone, steps, seed), with B_flow20 reported
 as a preprocessing variant of B, not hidden inside it.
 
+### 11. Full training runs (100k steps)
+Code: commit `a4e0084` on branch `adriana/flow-cache-and-diagnostics` (runs started 21:09 Oct 12, after the
+21:05 commit; working tree clean, so this is the exact code). Three runs, one after another, seed 0, batch 16,
+Adam lr 1e-4 constant, L1, 100,000 steps, validation every 2,000 steps on the last 2,000 train-list triplets,
+`best.pth` chosen by validation PSNR. Command (Git Bash form; PowerShell form is equivalent):
+`python scripts/train_generator.py --model {A,B,B} --name {A,B,B_flow20} --flow_scale {1,1,20} --vimeo_root ../vimeo_triplet --cache ../flows --out runs --steps 100000 --seed 0 --workers 8`.
+Logs `CSC490/baseline_{A,B,B_flow20}.log`; checkpoints and `config.json` in `runs/{A,B,B_flow20}/` (gitignored).
+Wall time 3 h 09 min (A), 3 h 22 min (B), 3 h 22 min (B_flow20), from file timestamps.
+
+| Model | Best val PSNR | Val PSNR at step 100k |
+|---|---|---|
+| A (image only, 6 ch) | 33.690 | 33.620 |
+| B (raw flow, 16 ch) | 33.613 | 33.322 |
+| B_flow20 (flow / 20) | **34.663** | 34.608 |
+
+Validation PSNR fluctuates by a few tenths of a dB between consecutive checkpoints (e.g. B: 33.61 at 98k, 33.32
+at 100k), so `best` is partly noise-selected; the test results below are the ones to report.
+
+### 12. Test-set comparison (3,782 official test triplets)
+`inference/compare.py --split test --cache ../flows` run three times (A vs B, A vs B_flow20, B vs B_flow20),
+reports in `inference/results/final_*/report.html` plus `summary.json` and `per_sample.csv` (gitignored; copy them
+if they must be shared). PSNR/SSIM are per-triplet means; LPIPS is AlexNet. Confidence intervals are bootstrap
+over triplets (5,000 resamples), p-values Wilcoxon signed-rank. Checkpoints = best-validation `best.pth`.
+Flows come from the cache; the test split was not used for any decision before this run (choice of
+`flow_scale` 20 and of the runs was made on validation numbers).
+
+| Method | PSNR (dB) | SSIM | LPIPS (lower better) |
+|---|---|---|---|
+| Average of I0, I1 (no learning) | 25.61 | 0.7553 | 0.0989 |
+| Warp blend = avg of splatted images (no learning) | 32.96 | 0.9521 | 0.0411 |
+| A | 33.51 | 0.9455 | 0.0422 |
+| B (raw flow) | 33.40 | 0.9546 | 0.0323 |
+| **B_flow20** | **34.39** | **0.9611** | **0.0262** |
+
+Paired differences (95% CI over triplets; "win" = fraction of triplets where the second model is better):
+
+| Comparison | PSNR | SSIM | LPIPS |
+|---|---|---|---|
+| B − A | −0.108 dB [−0.154, −0.060], win 39% | +0.0091 [+0.0080, +0.0104], win 59% | −0.0099 [−0.0112, −0.0087], win 57% |
+| B_flow20 − A | +0.879 dB [+0.833, +0.930], win 78% | +0.0156 [+0.0144, +0.0168], win 93% | −0.0160 [−0.0173, −0.0147], win 86% |
+| B_flow20 − B | +0.987 dB [+0.958, +1.015], win 97% | +0.0065 [+0.0063, +0.0066], win 99% | −0.0061 [−0.0064, −0.0058], win 82% |
+
+(In the third report `compare.py` still labels the row "B−A"; there it means B_flow20 − B.)
+
+**By motion** (A vs B_flow20, quartiles of mean |F01| per triplet; PSNR gain of B_flow20 over A):
+
+| Motion quartile | 0.04-3.0 px | 3.0-5.0 px | 5.0-7.3 px | 7.3-61.6 px |
+|---|---|---|---|---|
+| A / B_flow20 PSNR | 33.74 / 34.06 | 33.94 / 34.47 | 34.09 / 34.74 | 32.25 / 34.28 |
+| Gain [95% CI] | +0.32 [0.27, 0.38] | +0.53 [0.47, 0.59] | +0.64 [0.58, 0.70] | **+2.02 [1.88, 2.17]**, win 92% |
+
+**By flow inconsistency** (fraction of pixels failing a forward-backward check, a heuristic occlusion proxy, not
+ground truth; quartiles from least to most): gain +1.35, +0.73, +0.73, +0.71 dB, all CIs above 0.
+
+**Cost** (RTX 5090, 448x256, from `compare.py` benchmark, mean of 30 iterations): A 4.6 ms, 218 fps, 199 MB peak.
+B 7.7-8.0 ms generator (includes ~4.8 ms splatting) + 38 ms SEA-RAFT = ~45.7 ms end to end, 21.9 fps, ~940 MB peak.
+B_flow20 costs the same as B. SEA-RAFT is 83% of B's end-to-end time. Parameters: A 7.70M, B 7.71M, SEA-RAFT 19.7M.
+
+**Per-triplet analysis** (A vs B_flow20, from `per_sample.csv`; computed here, not in the report):
+- B_flow20 beats A in 78% of triplets; A beats it in 22%, but by more than 1 dB in only 2.3% and by more than
+  3 dB in 0.1% (worst −4.3 dB). B_flow20 beats A by more than 3 dB in 7.5% (best +15.6 dB, always at large motion, 18-51 px).
+- Benefit correlates with motion magnitude (Pearson r = +0.64) and only weakly with the occlusion proxy (r = −0.12).
+- **Oracle triplet-level selection** between A and B_flow20 would reach 34.485 dB, only **+0.098 dB** over B_flow20 alone.
+
+**Interpretation, against the earlier hypotheses:**
+- *H1 (input scale matters): supported.* Dividing the flow input by 20 improves B by +0.99 dB on test (CI [0.96, 1.02]),
+  97% of triplets, on all three metrics. The effect shrank from +3.1 dB at 4k steps to about +1.0 dB at 100k: part of
+  the early gap was slow optimisation (H3), and the rest persists.
+- *Does explicit motion help? Yes, but only in the scaled variant, and mostly for large motion.* A is as good as raw-flow
+  B on PSNR (A is higher by 0.11 dB; B is better on SSIM and LPIPS), so the as-specified B does not clearly beat the
+  image-only model on PSNR. B_flow20 beats A by 0.88 dB overall and by 2.0 dB in the fastest-motion quartile, where A
+  drops by ~1.8 dB while B_flow20 holds steady. At small motion the gain is 0.3 dB.
+- *Training-free baseline:* the warp blend (32.96 dB) is beaten by A (+0.55), B (+0.44) and B_flow20 (+1.43), but has
+  better SSIM/LPIPS than A and similar SSIM to B, so the learned models' PSNR edge is modest.
+- *Selector idea (proposal section 2):* on natural SEA-RAFT flows, flow guidance rarely hurts and hurts little, and a
+  per-triplet oracle gains only 0.1 dB. This is weak support for a learned gate **at the whole-image level on clean
+  data**. Not tested: a spatial (per-pixel or per-patch) oracle, which could have more headroom; the controlled
+  flow-corruption experiments in the proposal, where guidance would hurt far more. Novelty also remains unverified.
+
+**Caveats (important for the report):**
+- **One seed per model.** The confidence intervals reflect variation across test triplets only, not training
+  randomness. Earlier pilots showed run-to-run differences of 0.15-0.8 dB at 1,000 steps. The B_flow20 vs A and
+  B_flow20 vs B gaps (~0.9-1.0 dB) are larger than that noise but should still be confirmed with more seeds; the
+  B vs A difference (0.11 dB PSNR, mixed sign across metrics) is **not** distinguishable from seed noise.
+- `B_flow20` is a preprocessing variant of B chosen after seeing that raw-flow B lagged on validation; the divisor
+  20 was not tuned. Report it as a variant, not as the proposal's B, and say so.
+- Checkpoint selection used validation PSNR, which is noisy between checkpoints (see section 11).
+- Validation split not yet aligned to sequence folders (one folder straddles the boundary); effect expected small.
+- Uncertainty maps (`--unc`) were not used in any of these runs.
+- SEA-RAFT checkpoint was trained on Sintel/Spring/KITTI, not Vimeo; Vimeo has no ground-truth flow, so flow error
+  itself is not measured, only its downstream effect on reconstruction.
+
 ### Plan (in order)
 1. ~~Let the flow cache finish; re-verify.~~ Done, see section 4.
 2. ~~64-triplet `--unc` test~~ done (section 8). Remaining: check the uncertainty against Sintel ground truth
    (expected: higher where flow error is higher), then the full `--unc` pass. Not yet done.
 3. ~~Short pilot~~ and ~~diagnostic pilot~~ done (sections 9-10). Raw-flow B lags A early; dividing the flow input by 20
    gives +3.1 dB at 4k steps. Speed ~7.5 steps/s (~3.8 h per 100k-step run).
-4. Train baseline A and B (flow_scale 1.0) and the variant B_flow20 (`--name B_flow20 --flow_scale 20`), same seed
+4. ~~Train A, B, B_flow20 and compare on test~~ done (sections 11-12). Original wording for reference: train baseline A and B (flow_scale 1.0) and the variant B_flow20 (`--name B_flow20 --flow_scale 20`), same seed
    and 100k steps; run `inference/compare.py`; save the report. The earlier blocker (inference ignoring the flow
    scale) is fixed and tested, see CHANGES.md; `compare.py` takes two checkpoints at a time, so the three models
    need two or three invocations (e.g. A vs B, then A vs B_flow20, same `--split test --cache`).
 5. Remaining variants, one change each: (b) sequence-aligned validation split; any other scalings.
 6. Add LPIPS; literature review on the selector idea (novelty unverified; closest work is refs 10-12).
+
+### Next steps proposed after section 12 (not started)
+1. More seeds for A, B and B_flow20 (about 3.3 h per run, so ~20 h for two more seeds each) or a shorter
+   budget per seed, to put real error bars on the B_flow20 vs A gap and settle B vs A.
+2. Spatial oracle / learned gate: per-patch best-of-(A, B) headroom, then the benefit-supervised selector with
+   controlled flow corruptions from the proposal, which is where guidance should hurt most.
+3. Sintel ground-truth check of the SEA-RAFT uncertainty, then the full `--unc` pass.
+4. Look at the failure examples in the reports (large motion where A collapses, and the few triplets where
+   B_flow20 loses by 3-4 dB); AMT reference model; sequence-aligned validation split; LPIPS is already in `compare.py`.
 
 ### Open questions
 - Is a single seed enough? A small A-vs-B gap may be within run-to-run noise; consider more seeds.
