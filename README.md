@@ -68,15 +68,16 @@ The allocation below is proposed and subject to team confirmation. All members c
 models/
   SEA-RAFT/            vendored upstream SEA-RAFT (frozen flow estimator)
   frame_interp/        our generators (Models A and B)
-    searaft.py           load frozen SEA-RAFT, estimate flow
+    searaft.py           load frozen SEA-RAFT, estimate flow (and optionally uncertainty)
     splatting.py         forward splatting to the midpoint (collisions + holes)
     inputs.py            Model A (6 ch) / Model B (16 ch) input construction
     unet.py              shared U-Net backbone (only the first conv differs)
     vimeo90k.py          triplet dataset, crops, flips, temporal reversal
     metrics.py           PSNR, SSIM
 scripts/
-  cache_flows.py       step 1: cache float16 SEA-RAFT flows + visualizations
+  cache_flows.py       step 1: cache float16 SEA-RAFT flows + visualizations (--unc: also uncertainty)
   train_generator.py   steps 2-3: train A or B, select by validation PSNR
+  diagnostics/         read-only checks behind RESEARCH_LOG.md: verify_cache.py, verify_unc.py, reference_psnr.py
 inference/
   interpolate.py       predict middle frames: one pair, a folder of frames, or a video (2x fps)
   compare.py           A vs B on the Vimeo test split: HTML report with stats, charts, examples, timing
@@ -95,9 +96,15 @@ pip install -r requirements.txt
 # 1. cache flows for endpoint frames (needs a CUDA GPU; ~47 GB for full Vimeo90K)
 python scripts/cache_flows.py --vimeo_root /path/to/vimeo_triplet --cache /path/to/flows
 
+# 1b. (optional) also cache SEA-RAFT uncertainty as unc.npy (~25 GB); not used by Models A/B. See CHANGES.md
+python scripts/cache_flows.py --vimeo_root /path/to/vimeo_triplet --cache /path/to/flows --unc
+
 # 2-3. train matched generators (same backbone, steps, and seed)
 python scripts/train_generator.py --model A --vimeo_root /path/to/vimeo_triplet --cache /path/to/flows
 python scripts/train_generator.py --model B --vimeo_root /path/to/vimeo_triplet --cache /path/to/flows
+
+# variants: --flow_scale 20 divides B's flow input by 20; --name keeps variants in separate run dirs (see CHANGES.md)
+# python scripts/train_generator.py --model B --name B_flow20 --flow_scale 20 --vimeo_root ... --cache ...
 
 # 4. compare A vs B (report in inference/results/compare_<timestamp>/report.html)
 python inference/compare.py --a runs/A/best.pth --b runs/B/best.pth --vimeo_root /path/to/vimeo_triplet --cache /path/to/flows
@@ -106,6 +113,8 @@ python inference/compare.py --a runs/A/best.pth --b runs/B/best.pth --vimeo_root
 python inference/interpolate.py --ckpt runs/B/best.pth --frames f0.png f1.png
 python inference/interpolate.py --ckpt runs/B/best.pth --video in.mp4
 ```
+
+Project records: [RESEARCH_LOG.md](RESEARCH_LOG.md) (experiments, checks, decisions) and [CHANGES.md](CHANGES.md) (code and file-format changes).
 
 Checkpoints and logs go to `runs/<model>/` (`best.pth` is chosen by validation PSNR on the last 2000 training triplets). Weights, flow caches, and datasets are gitignored.
 
