@@ -24,8 +24,9 @@ flow_scale 1.0 behave exactly as before.
 - `Interpolator` (live SEA-RAFT flows, 10 validation triplets): `flow_scale` 20.0 / 1.0 / 1.0 / 1.0 for B_flow20 /
   B / pilot B / A as expected; the warning printed for the config-less pilot B. (10 triplets is a smoke test;
   its PSNRs are not results.)
-- Not tested: `interpolate.py` from the command line on video, and `compare.py` with LPIPS and benchmarking on
-  (`--no_lpips --no_bench` were used).
+- At the time of this entry not tested: `interpolate.py` from the command line, and `compare.py` with LPIPS and
+  benchmarking on (`--no_lpips --no_bench` were used). Both were tested later on merged `main`, see
+  RESEARCH_LOG.md section 13.
 
 **Note.** Checkpoints made before 2026-10-12 (e.g. `runs_pilot/`) have no `config.json`; they were all trained at
 flow_scale 1.0, so the default is right for them.

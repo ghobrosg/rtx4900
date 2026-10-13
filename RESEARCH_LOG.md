@@ -333,6 +333,24 @@ B_flow20 costs the same as B. SEA-RAFT is 83% of B's end-to-end time. Parameters
 - SEA-RAFT checkpoint was trained on Sintel/Spring/KITTI, not Vimeo; Vimeo has no ground-truth flow, so flow error
   itself is not measured, only its downstream effect on reconstruction.
 
+### 13. Verification of merged `main` (2026-10-13, commit `1c574c6`, PR #1)
+After merging PR #1 (which also brought in George's SEA-RAFT smoke test), the code on `main` was exercised end to
+end on the final checkpoints. Outputs went to a scratch folder; no tracked file was modified.
+
+| Check | Result |
+|---|---|
+| `py_compile` on all scripts, diagnostics, inference, models | OK |
+| `scripts/run_sea_raft_smoke_test.py --device cuda` (output redirected with `--out_dir`) | Ran; flow shape (1080, 1920, 2); wrote `flow.jpg` |
+| `verify_cache.py` (full set) | 55,095/55,095 files, one file size, 0/300 bad, +F01 best in 300/300 |
+| `verify_unc.py` | Identical to the earlier test: 64/64 frames higher uncertainty at boundaries, r = 0.427 |
+| `train_generator.py`, 30 steps each for A, B, B with `--flow_scale 20` (64 validation triplets, `--workers 0`) | All ran; `best.pth`, `last.pth`, `config.json` written, `flow_scale` recorded as 20.0 |
+| `compare.py --split test`, A vs B_flow20 and A vs B (LPIPS and benchmark on) | **Reproduces section 12 exactly**: A 33.507 dB / 0.9455 / 0.0422; B 33.400 / 0.9546 / 0.0323; B_flow20 34.386 / 0.9611 / 0.0262 (PSNR / SSIM / LPIPS) |
+| `interpolate.py` with B_flow20: `--frames`, `--input_dir`, `--video` | All three modes ran; 3 input frames gave 5 output frames; video 30 fps -> 60 fps; two-frame output on triplet 00001/0389 scored 38.33 dB against the real middle frame (one sample, a smoke check, not a result) |
+
+Notes: the smoke-training PSNRs after 30 steps (17-21 dB) only show the loop runs, not model quality. Not tested:
+the optional `--unc` pass over the full dataset (still not run), CPU/MPS devices, and multi-worker training on the
+merged code (the real runs used 8 workers on the earlier commit; the smoke runs used 0).
+
 ### Plan (in order)
 1. ~~Let the flow cache finish; re-verify.~~ Done, see section 4.
 2. ~~64-triplet `--unc` test~~ done (section 8). Remaining: check the uncertainty against Sintel ground truth
