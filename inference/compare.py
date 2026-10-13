@@ -80,7 +80,7 @@ def occlusion_fraction(f01, f10):
 
 def predict_all(models, i0, i1, f01, f10):
     w0, w1 = midpoint_images(i0, i1, f01, f10)
-    preds = {label: net(build_input(mt, i0, i1, f01, f10)).clamp(0, 1) for label, (net, mt) in models.items()}
+    preds = {label: net(build_input(mt, i0, i1, f01, f10, net.flow_scale)).clamp(0, 1) for label, (net, mt) in models.items()}
     preds["Warp blend"] = 0.5 * (w0 + w1)
     preds["Average"] = 0.5 * (i0 + i1)
     return preds
@@ -179,9 +179,9 @@ def benchmark(models, raft, dev, iters, H=256, W=448):
              "Forward splatting": ms(lambda: midpoint_images(x0, x1, f01, f10))}
     res = {"device": str(dev), "resolution": f"{W}x{H}", "components_ms": parts, "models": {}}
     for label, (net, mt) in models.items():
-        unet = ms(lambda: net(build_input(mt, x0, x1, f01, f10)))  # for B this includes splatting
+        unet = ms(lambda: net(build_input(mt, x0, x1, f01, f10, net.flow_scale)))  # for B this includes splatting
         if mt == "B":
-            full = lambda: net(build_input(mt, x0, x1, *flows(raft, x0, x1)))
+            full = lambda: net(build_input(mt, x0, x1, *flows(raft, x0, x1), net.flow_scale))
             total = unet + parts["SEA-RAFT (both flows)"]
         else:
             full = lambda: net(build_input(mt, x0, x1, None, None))
@@ -484,7 +484,8 @@ def main():
 
     # models
     loaded = [load_generator(c, dev) for c in (a.a, a.b)]
-    labels = a.labels or [f"Model {mt}" for _, mt in loaded]
+    labels = a.labels or [f"Model {mt}" + (f" (flow/{net.flow_scale:g})" if mt == "B" and net.flow_scale != 1 else "")
+                          for net, mt in loaded]
     if labels[0] == labels[1]:
         labels = [f"{labels[0]} (1)", f"{labels[1]} (2)"]
     la, lb = labels

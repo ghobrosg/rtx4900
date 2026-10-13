@@ -1,5 +1,6 @@
 """Step 2-3: train Model A or B with L1 + Adam, select checkpoint by val PSNR."""
 import argparse
+import json
 import os
 import random
 import sys
@@ -16,12 +17,12 @@ from models.frame_interp.unet import UNet
 
 
 @torch.no_grad()
-def validate(net, loader, mt, dev):
+def validate(net, loader, mt, dev, flow_scale=1.0):
     net.eval()
     tot, n = 0.0, 0
     for b in loader:
         b = {k: v.to(dev) for k, v in b.items()}
-        pred = net(build_input(mt, b["i0"], b["i1"], b["f01"], b["f10"]))
+        pred = net(build_input(mt, b["i0"], b["i1"], b["f01"], b["f10"], flow_scale))
         tot += psnr(pred, b["gt"]).item() * len(pred)
         n += len(pred)
     net.train()
@@ -41,6 +42,9 @@ def main():
     p.add_argument("--n_val", type=int, default=2000)
     p.add_argument("--workers", type=int, default=8)
     p.add_argument("--seed", type=int, default=0)
+    p.add_argument("--flow_scale", type=float, default=1.0,
+                   help="divide the flow channels fed to Model B by this (1.0 = original behaviour)")
+    p.add_argument("--name", default=None, help="run directory name under --out (default: the model letter)")
     a = p.parse_args()
 
     random.seed(a.seed); np.random.seed(a.seed); torch.manual_seed(a.seed)
@@ -52,15 +56,17 @@ def main():
 
     net = UNet(IN_CH[a.model]).to(dev)
     opt = torch.optim.Adam(net.parameters(), lr=a.lr)
-    run = os.path.join(a.out, a.model)
+    run = os.path.join(a.out, a.name or a.model)
     os.makedirs(run, exist_ok=True)
-    print(f"model {a.model}: {sum(p.numel() for p in net.parameters())/1e6:.2f}M params")
+    with open(os.path.join(run, "config.json"), "w") as f:  # record exactly how this run was trained
+        json.dump(vars(a), f, indent=2)
+    print(f"model {a.model}: {sum(p.numel() for p in net.parameters())/1e6:.2f}M params, flow_scale {a.flow_scale}")
 
     step, best = 0, -1.0
     while step < a.steps:
         for b in tr:
             b = {k: v.to(dev, non_blocking=True) for k, v in b.items()}
-            pred = net(build_input(a.model, b["i0"], b["i1"], b["f01"], b["f10"]))
+            pred = net(build_input(a.model, b["i0"], b["i1"], b["f01"], b["f10"], a.flow_scale))
             loss = (pred - b["gt"]).abs().mean()
             opt.zero_grad(set_to_none=True)
             loss.backward()
@@ -69,7 +75,7 @@ def main():
             if step % 100 == 0:
                 print(f"step {step} L1 {loss.item():.4f}", flush=True)
             if step % a.val_every == 0 or step == a.steps:
-                v = validate(net, va, a.model, dev)
+                v = validate(net, va, a.model, dev, a.flow_scale)
                 print(f"step {step} val PSNR {v:.3f}", flush=True)
                 torch.save(net.state_dict(), os.path.join(run, "last.pth"))
                 if v > best:

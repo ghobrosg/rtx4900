@@ -27,6 +27,11 @@ def flow_path(cache, tid):
     return os.path.join(cache, tid, "flow.npy")
 
 
+def unc_path(cache, tid):
+    """float16 2xHxW [log_b01, log_b10]; only written by cache_flows.py --unc."""
+    return os.path.join(cache, tid, "unc.npy")
+
+
 class Vimeo(Dataset):
     """Triplet (I0, I_1/2, I1) with cached float16 flows [F01, F10] (4xHxW)."""
 
