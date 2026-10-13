@@ -118,6 +118,16 @@ Project records: [RESEARCH_LOG.md](RESEARCH_LOG.md) (experiments, checks, decisi
 
 Checkpoints and logs go to `runs/<model>/` (`best.pth` is chosen by validation PSNR on the last 2000 training triplets). Weights, flow caches, and datasets are gitignored.
 
+### SEA-RAFT smoke test
+
+To verify SEA-RAFT inference on the bundled example images, run:
+
+```Shell
+python scripts/run_sea_raft_smoke_test.py
+```
+
+The script downloads the default pretrained checkpoint on its first run, computes optical flow for `models/SEA-RAFT/custom/image1.jpg` and `image2.jpg`, and saves the flow visualization as `models/SEA-RAFT/custom/flow.jpg`. Use `--device cuda` to run on a CUDA GPU instead of the default CPU.
+
 ## References
 
 1. Y. Wang, L. Lipson, J. Deng. *SEA-RAFT: Simple, Efficient, Accurate RAFT for Optical Flow.* ECCV 2024. https://github.com/princeton-vl/SEA-RAFT
