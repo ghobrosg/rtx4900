@@ -1,5 +1,6 @@
 """Shared helpers for inference/: device choice, checkpoint loading, padding,
 flow estimation and image I/O. Works on CUDA, Apple MPS and CPU."""
+import json
 import os
 import sys
 
@@ -59,7 +60,21 @@ def load_generator(ckpt, device):
         i += 1
     net = UNet(in_ch, chs=tuple(chs))
     net.load_state_dict(sd)
+    net.flow_scale = read_flow_scale(ckpt, MODEL_OF_CH[in_ch])  # pass to build_input(..., flow_scale=net.flow_scale)
     return net.to(device).eval(), MODEL_OF_CH[in_ch]
+
+
+def read_flow_scale(ckpt, model_type):
+    """Flow-input divisor the checkpoint was trained with, from config.json next to it (written by
+    train_generator.py). Checkpoints without one are assumed to use 1.0 (raw flow), as all early runs did."""
+    cfg = os.path.join(os.path.dirname(os.path.abspath(ckpt)), "config.json")
+    if os.path.exists(cfg):
+        with open(cfg) as f:
+            return float(json.load(f).get("flow_scale", 1.0))
+    if model_type == "B":
+        print(f"warning: no config.json next to {ckpt}; assuming flow_scale 1.0. "
+              "If this model was trained with --flow_scale != 1 its predictions will be wrong.")
+    return 1.0
 
 
 def pad_to(x, m=8):
@@ -92,7 +107,7 @@ class Interpolator:
         f01 = f10 = None
         if self.model_type == "B":
             f01, f10 = flows(self.raft, i0, i1)
-        out = self.net(build_input(self.model_type, i0, i1, f01, f10))
+        out = self.net(build_input(self.model_type, i0, i1, f01, f10, self.net.flow_scale))
         return out[..., :H, :W].clamp(0, 1)
 
 
