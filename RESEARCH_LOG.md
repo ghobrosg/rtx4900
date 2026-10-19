@@ -351,6 +351,288 @@ Notes: the smoke-training PSNRs after 30 steps (17-21 dB) only show the loop run
 the optional `--unc` pass over the full dataset (still not run), CPU/MPS devices, and multi-worker training on the
 merged code (the real runs used 8 workers on the earlier commit; the smoke runs used 0).
 
+### 14. Go/no-go tests for the selector idea: design (written BEFORE running)
+Question: does a learned selector between the image-only model and the flow-guided model have anything to gain?
+That needs (i) *spatial* headroom beyond the 0.1 dB triplet-level oracle of section 12, and (ii) evidence that wrong
+motion actually hurts the flow-guided model, which the proposal assumes but clean data does not show.
+Models: A, B, B_flow20 (best-validation checkpoints from section 11). No training in these tests.
+
+**Hygiene.** Exploratory analysis uses the **validation split** (last 2,000 train-list triplets), not the test split,
+so the test split stays clean for the final claim. Caveats: the checkpoints were chosen by validation PSNR (a mild,
+equal optimism for all models), and the per-triplet oracle in section 12 already looked at test numbers. The corruption
+types below are exploratory; the proposal's *held-out* corruptions must be defined separately, with fresh seeds.
+
+**Experiment 1: spatial oracle.** For each pair of models, per triplet, split the image into g x g blocks, pick the
+lower-MSE model per block, and report the mean per-triplet PSNR of the result, for g in {1 (pixel), 8, 16, 32, 64, whole
+image}. Headroom = oracle PSNR minus the better single model's mean PSNR. The oracle is non-causal (an upper bound).
+- Pairs: (B_flow20, A), (B_flow20, B), (A, B).
+- **Controls** for "any two different predictors have headroom just from error noise": the same run's `best.pth` vs
+  `last.pth` for B_flow20 and for A. A proper control (two seeds of one model) needs the extra seeds and is not yet possible.
+- Predictability: at g = 32, label each block "A better than B_flow20" and measure how well cheap features predict it
+  (ROC AUC): mean |F01|, mean forward-backward inconsistency, mean image gradient (texture).
+
+**Experiment 2: flow-corruption sweep** (corrupted flows feed *both* the generator's flow channels and the splatting).
+A ignores flows, so it is the constant reference. All corruptions seeded (fixed per batch); applied to F01 and F10
+independently.
+- Smooth noise: spatially smooth random field (correlation length ~16 px), std sigma in {0.5, 1, 2, 4, 8} px.
+- Scaling: flow multiplied by s in {0.5, 0.75, 1.25, 1.5, 2}.
+- Local patches: 4 random 64x64 patches per frame (about 14% of the area) replaced by a random constant vector of
+  length m in {4, 8, 16, 32} px (random direction, independent for F01 and F10). Also reported *inside* vs *outside* the patches.
+- Extremes: flows from another triplet (shuffled in the batch), and all-zero flow.
+- Methods: A, B, B_flow20, and the training-free warp blend; clean (uncorrupted) numbers must reproduce the
+  validation-split values before the corrupted ones are trusted.
+
+**Experiment 3: failure analysis.** Figure of the validation triplets where each model is worst relative to the other,
+and the largest-motion cases (inputs, ground truth, predictions, error maps, flow). Qualitative; no decision rule.
+
+**Predictions (recorded in advance):**
+- P1: block-level oracle headroom (g = 16-32) over B_flow20 is clearly larger than the 0.1 dB triplet-level number
+  (guess 0.3-1.5 dB), the pixel-level oracle is much larger (> 2 dB) and largely noise-driven, and the best-vs-last
+  control shows a non-trivial share (>= 30%) of the headroom.
+- P2: B_flow20 degrades monotonically with corruption and drops below A for strong corruption (smooth noise >= 2-4 px;
+  patch errors >= 8-16 px *inside the patches*), while mild scaling (0.75-1.25) leaves it above A. B raw behaves similarly.
+  The models were trained on clean flows only, so I expect them to trust the flow.
+- P3: cheap features predict "A better" only weakly (AUC about 0.55-0.7).
+
+**Decision rules (thresholds are my own and arbitrary):**
+- If the g = 32 headroom over B_flow20 is within 0.2 dB of the control, *and* B_flow20 stays above A under realistic
+  corruption (sigma <= 2 px, patch m <= 16 px) -> a selector has little to fix on this data: do not train one; put the
+  weight on the "when does explicit motion help" analysis (and Model C).
+- If B_flow20 falls > 1 dB below A inside corrupted patches *and* the g = 32 headroom exceeds the control by > 0.3 dB
+  -> the selector is worth trying, but it must beat the cheap baselines the proposal names (constant blend, learned
+  gate, and plain training with flow-corruption augmentation, which may fix much of this by itself).
+- Anything between: report as inconclusive and say what would settle it.
+
+**Limits:** one seed per model; validation split used for both checkpoint selection and these tests; synthetic
+corruptions are not SEA-RAFT's real error distribution; the oracle ignores that a real selector has to be learned.
+
+**Results** (validation split, 2,000 triplets, 1 seed; raw outputs in `CSC490/diag_selector/`: `oracle.txt/json`,
+`corrupt.txt/json`, `failure/`; reproduce with `scripts/diagnostics/selector_headroom.py {oracle,corrupt}` and
+`failure_cases.py`). Sanity: clean single-model PSNRs reproduce the training-time best-validation numbers exactly
+(A 33.690, B 33.613, B_flow20 34.663; warp blend 33.219).
+
+*Experiment 1: oracle headroom over the better single model (dB).*
+
+| Block | B_flow20 / A | B_flow20 / B | A / B | control B_flow20 best/last | control A best/last |
+|---|---|---|---|---|---|
+| pixel | +1.696 | +0.892 | +2.391 | +0.573 | +0.768 |
+| 8x8 | +0.695 | +0.271 | +1.276 | +0.271 | +0.335 |
+| 16x16 | +0.529 | +0.177 | +1.075 | +0.214 | +0.260 |
+| 32x32 | +0.395 | +0.109 | +0.903 | +0.168 | +0.203 |
+| 64x64 | +0.282 | +0.062 | +0.749 | +0.129 | +0.159 |
+| whole image | +0.092 | +0.004 | +0.468 | +0.062 | +0.074 |
+
+At 32x32, A is better than B_flow20 in 37.6% of blocks (vs 20.6% of whole triplets). Predicting "A is better" per
+32x32 block from one cheap feature (ROC AUC, 0.5 = no information): mean motion 0.311 (i.e. 0.69 for "B_flow20
+better" at high motion), image texture 0.373 (0.63 for "B better" in textured blocks), flow inconsistency 0.514 (none).
+
+*Experiment 2: mean per-triplet PSNR (dB) under flow corruption.* A ignores flows, so it is constant.
+
+| Condition (level) | A | B | B_flow20 | warp blend | B_flow20 − A | B_flow20 > A |
+|---|---|---|---|---|---|---|
+| clean | 33.69 | 33.61 | 34.66 | 33.22 | +0.97 | 79.3% |
+| smooth noise 0.5 px | | 32.93 | 33.86 | 32.60 | +0.17 | 47.2% |
+| smooth noise 1 px | | 31.53 | 32.49 | 31.26 | −1.20 | 16.4% |
+| smooth noise 2 px | | 28.75 | 30.03 | 28.50 | −3.66 | 3.0% |
+| smooth noise 4 px | | 25.39 | 27.11 | 25.16 | −6.58 | 0.6% |
+| smooth noise 8 px | | 22.17 | 23.85 | 22.23 | −9.84 | 0.1% |
+| scale 0.75 | | 31.74 | 32.60 | 31.64 | −1.09 | 22.9% |
+| scale 1.25 | | 31.51 | 32.43 | 31.35 | −1.26 | 17.0% |
+| scale 0.5 / 1.5 / 2 | | 28.9 / 28.7 / 25.7 | 30.3 / 29.9 / 27.2 | | −3.4 / −3.8 / −6.5 | 3.8 / 2.0 / 0.2% |
+| 4 patches of 64x64, m = 4 px | | 30.44 | 31.82 | 30.07 | −1.88 | 10.4% |
+| patches m = 8 / 16 / 32 px | | 29.5 / 27.8 / 25.9 | 30.9 / 29.0 / 26.7 | | −2.8 / −4.7 / −7.0 | 7.4 / 3.9 / 1.8% |
+| flow from another triplet | | 30.07 | 31.49 | 29.88 | −2.20 | 28.3% |
+| zero flow | | 25.77 | 27.41 | 25.44 | −6.28 | 0.4% |
+
+PSNR inside / outside the corrupted patches (A is 34.5-34.7 inside and 33.8 outside, for every m):
+
+| m (px) | B inside | B_flow20 inside | B_flow20 outside | B outside |
+|---|---|---|---|---|
+| 4 | 24.83 | 26.58 | 34.58 | 33.45 |
+| 8 | 23.17 | 24.85 | 34.51 | 33.32 |
+| 16 | 20.69 | 22.02 | 34.28 | 32.95 |
+| 32 | 18.38 | 19.05 | 33.54 | 32.01 |
+
+*Experiment 3: failure figures* (`failure/A_better.png`, `B_better.png`; 4 rows each, extreme cases, viewed by me):
+- Where A beats B_flow20 most (up to -5.2 dB): moderate motion (5-9 px) with **thin, repetitive structure** (railing
+  and fence pickets, a thin vertical door edge). B_flow20's error concentrates on those structures (doubling/smearing);
+  A is also imperfect there but less so. Three of the four worst are neighbouring clips of one video (00077/0661, 0662, 0665).
+- Where B_flow20 wins most (up to +12.4 dB): **large motion (14-34 px)**: a close-up with a 34 px pan, sparkling hair
+  jewellery, and a person jumping on a log pile. A returns heavy blur/ghosting (22-29 dB); B_flow20 is sharp (32-42 dB).
+- Over the 2,000 validation triplets, B_flow20 − A has mean +0.97, median +0.60, A better in 20.6%, and a correlation
+  of +0.55 with motion magnitude.
+
+**Predictions against outcome:**
+- P1: block-level (16-32) headroom 0.3-1.5 dB: **held** (0.53 and 0.40). Pixel-level > 2 dB: **did not hold** (1.70).
+  Control share >= 30%: **held** (43-51% at 32x32), i.e. about half the 32x32 headroom is also available between two
+  checkpoints of the same run.
+- P2: B_flow20 falls below A at sigma >= 2-4 px and stays above A for mild scaling: **did not hold, the models are far
+  more sensitive than predicted.** They fall below A already at sigma = 1 px and scale 0.75/1.25, and lose most of their
+  edge at 0.5 px. Inside 64x64 patches a 4 px wrong motion costs ~8 dB relative to A. B raw degrades the same way, always
+  below B_flow20 by about 0.8-1.7 dB.
+- P3: AUC 0.55-0.7: **held** for motion and texture (0.69, 0.63); flow inconsistency was uninformative (0.51).
+
+**Verdict under the pre-registered decision rules: inconclusive, not a clear go or no-go.** Rule 1 (do not train a
+selector) is not met, because B_flow20 does fall below A under mild corruption. Rule 2 (worth trying) requires both a
+> 1 dB drop inside corrupted patches (met, 8-16 dB) and 32x32 headroom more than 0.3 dB above the control (not met:
+0.395 minus 0.168-0.203 = 0.19-0.23 dB).
+
+**Interpretation (my reading, not tested further):**
+- **Clean data:** a spatial selector has about 0.2-0.3 dB of genuine headroom at 16-32 px blocks, once the control is
+  subtracted, and the control understates the true noise floor (best/last checkpoints of one run are highly correlated;
+  independent seeds would show more "headroom"). So the clean-data gain is probably smaller, and similar to what the
+  oracle between B_flow20 and B (+0.11 dB) suggests.
+- **Corrupted flows:** the flow-guided models trust the flow almost completely. A wrong motion of a few pixels in a
+  patch is far worse than having no flow, locally by 8-16 dB. With zero flow, B_flow20 falls to 27.4 dB, not back to A's
+  33.7 dB, so B did **not** learn an "A-like" fallback. That is exactly the situation where gating between A and B would
+  help. But the damage is mostly local (outside the patches B_flow20 still beats A until m = 32), which is what a
+  spatial selector would need to exploit.
+- Together: the selector's value hinges on how often and how badly real flow errors occur, which these tests do not
+  measure. On clean validation data the flow-guided model beats A in 79% of triplets, so such errors are not common.
+- The "when does explicit motion help" side is well supported: large motion helps a lot (up to +12 dB per triplet),
+  thin repetitive structures are where flow guidance fails.
+
+**Caveats:**
+- The validation split covers only **4 source-sequence folders** (about 00075-00078), and the extreme examples come
+  from two of them, so the numbers cluster by video and triplet-level uncertainty is understated.
+- One seed per model; the control is weak (see above); the oracle is non-causal; the synthetic corruptions are not
+  SEA-RAFT's real error distribution, and the models were trained on clean flows only. A flow-corruption-augmented
+  Model B, which the proposal lists as an ablation, may remove much of this sensitivity by itself and has **not** been trained.
+- The failure figures show only 8 hand-selected extremes (viewed downscaled), not a systematic sample.
+- Exploration used the validation split; these numbers should not be quoted as test results.
+
+**Proposed next steps from this:** (1) train B with flow-corruption augmentation (needs a new, documented training
+option) and re-run the same sweep, because a selector must beat this; (2) quantify real SEA-RAFT error on the data
+(Sintel ground truth, and harder or custom clips) to place the synthetic corruption levels; (3) only then train a
+benefit-supervised gate, evaluated on held-out corruption types and on the test split once; (4) seeds for A and
+B_flow20 to give the headline numbers error bars.
+
+### 15. Flow-corruption-augmented Model B: design (written BEFORE running)
+Why this step: section 14 showed B and B_flow20 trust the flow almost completely, but they were only ever trained on
+clean flows. The proposal lists "ordinary learned blending and augmentation" as the ablation a selector must beat. If
+simply training B on corrupted flows removes the sensitivity, a selector has far less to fix. The real-error
+measurement on Sintel ground truth cannot be done yet (no Sintel data on this machine; Rahul has it).
+
+**The variant `B_flow20_aug`: exactly `B_flow20` plus flow augmentation, nothing else.** Same backbone, `--flow_scale 20`,
+seed 0, batch 16, lr 1e-4, 100k steps, same data order (augmentation uses its own random generators, so the shuffles
+match `B_flow20`). During training only, each sample is corrupted with probability 0.5 (half clean, half corrupted),
+before both the flow channels and the splatting, with one of two families chosen equally often:
+- *smooth noise*: spatially smooth field (correlation ~16 px), std sigma ~ Uniform(0, 3) px, independent for F01 and F10;
+- *local patches*: 1-4 patches, side ~ 32-96 px, each replaced by a constant vector of length ~ Uniform(0, 24) px in a
+  random direction (independent for F01 and F10).
+Validation, checkpoint selection (clean validation PSNR), and the target are unchanged. Parameters were fixed before
+any result and not tuned: `--aug_p 0.5 --aug_sigma 3 --aug_patch 24`.
+
+**Held-out vs seen corruptions at evaluation** (same sweep as section 14, `selector_headroom.py corrupt`):
+- *Seen families, partly out of training range:* smooth noise (0.5, 1, 2, 4, 8 px; training maximum is 3) and 64 px patches
+  (m = 4, 8, 16, 32; training maximum is 24).
+- *Held out (never in training):* flow scaling (0.5-2), flow from another triplet, zero flow.
+Only the held-out rows say anything about robustness beyond what was trained on.
+
+**Predictions (recorded in advance):**
+- Pa: clean PSNR is slightly below B_flow20 (a cost of 0.1-0.5 dB).
+- Pb: on the seen families the gap to A improves clearly: at 1 px noise `B_flow20_aug − A` is above 0 (>= +0.5 dB), and
+  inside the corrupted patches (m <= 16) it is within a few dB of A instead of 8-16 dB below.
+- Pc: on held-out corruptions it improves only partly: scaling 0.75/1.25 near A (within about 0.5 dB), other-triplet
+  flow and zero flow still clearly below A.
+- Pd: the oracle headroom (32x32) between `B_flow20_aug` and A is no larger than for `B_flow20`.
+
+**Decision rule (thresholds arbitrary):**
+- If clean PSNR is within 0.3 dB of B_flow20 *and* at 1 px noise and patches m <= 16 the model is no longer below A:
+  augmentation alone gives most of the robustness; a selector must then beat `B_flow20_aug`, and its headroom over it
+  must be shown (oracle, with the same-run control) before any selector training.
+- If it is still clearly below A there (> 0.5 dB): augmentation as designed is not enough, and a gate or a different
+  mechanism remains plausible.
+- If clean PSNR falls by more than 0.5 dB: robustness costs accuracy, so report the trade-off, not a free win.
+
+**Limits:** one seed; synthetic corruptions; the 0.5 mixing probability and ranges are single, untuned choices;
+validation split with 4 sequence folders; checkpoint chosen by *clean* validation PSNR (a robustness-oriented selection
+might pick differently).
+
+**Results** (validation split, 2,000 triplets, 1 seed). Training ran to 100,000 steps, exit code 0, no errors;
+commit state: uncommitted code (`flow_aug.py` etc.); log `CSC490/baseline_B_flow20_aug.log`; ~3 h 23 min. Best validation
+PSNR 34.832 dB, reached at the final step, so `best.pth` and `last.pth` are the same model. Raw outputs in
+`CSC490/diag_selector/aug_{oracle,corrupt}.{txt,json}`, produced with
+`selector_headroom.py {oracle,corrupt} ... --extra B_flow20_aug=B_flow20_aug/best.pth`. **The A, B and B_flow20 columns
+of both outputs match section 14 digit for digit**, so the sweep is reproducible and the new column is comparable.
+
+Clean validation PSNR: `B_flow20_aug` 34.832 vs `B_flow20` 34.663 (+0.17 dB), A 33.690. It beats A in 88.6% of triplets
+(B_flow20: 79.3%).
+
+Difference to A (dB; A is constant at 33.690) under flow corruption:
+
+| Condition | B_flow20 − A | B_flow20_aug − A | B_flow20_aug PSNR |
+|---|---|---|---|
+| clean | +0.97 | **+1.14** | 34.83 |
+| smooth noise 0.5 px | +0.17 | +0.72 | 34.40 |
+| smooth noise 1 px | −1.20 | +0.15 | 33.84 |
+| smooth noise 2 px | −3.66 | −0.69 | 33.00 |
+| smooth noise 4 px | −6.58 | −1.57 | 32.12 |
+| smooth noise 8 px | −9.84 | −2.52 | 31.17 |
+| patches m = 4 px | −1.88 | +0.37 | 34.06 |
+| patches m = 8 px | −2.82 | +0.33 | 34.02 |
+| patches m = 16 px | −4.66 | +0.19 | 33.88 |
+| patches m = 32 px | −7.02 | −0.11 | 33.58 |
+| scale 0.75 / 1.25 (held out) | −1.09 / −1.26 | −0.49 / −0.45 | 33.20 / 33.24 |
+| scale 0.5 / 1.5 / 2 (held out) | −3.39 / −3.79 / −6.47 | −1.81 / −1.69 / −3.38 | |
+| other-triplet flow (held out) | −2.20 | −0.57 | 33.12 |
+| zero flow (held out) | −6.28 | −3.25 | 30.45 |
+
+Inside / outside the corrupted 64x64 patches (A: 34.5-34.7 inside, 33.8 outside):
+
+| m (px) | B_flow20 inside | B_flow20_aug inside | B_flow20_aug outside |
+|---|---|---|---|
+| 4 | 26.58 | 32.04 (A − 2.4) | 34.84 |
+| 8 | 24.85 | 32.03 (A − 2.6) | 34.82 |
+| 16 | 22.02 | 31.54 (A − 3.0) | 34.78 |
+| 32 | 19.05 | 30.65 (A − 4.0) | 34.64 |
+
+Oracle headroom on clean data over the better single model (dB; better single model is `B_flow20_aug` for the new rows):
+
+| Block | B_flow20 / A (section 14) | B_flow20_aug / A | B_flow20_aug / B_flow20 |
+|---|---|---|---|
+| pixel | +1.696 | +1.417 | +0.920 |
+| 8x8 | +0.695 | +0.496 | +0.404 |
+| 16x16 | +0.529 | +0.355 | +0.309 |
+| 32x32 | +0.395 | +0.246 | +0.234 |
+| 64x64 | +0.282 | +0.163 | +0.172 |
+| whole image | +0.092 | +0.042 | +0.063 |
+
+The same-run control (best vs last) is **not available** for the augmented model: its best checkpoint is the final one, so
+the pair is the identical model and shows 0.000. The earlier controls (+0.168 for B_flow20, +0.203 for A at 32x32) are
+the nearest reference, so the 32x32 headroom net of control is about +0.04 to +0.08 dB, i.e. about nothing.
+
+**Predictions against outcome:**
+- Pa (clean PSNR drops 0.1-0.5 dB): **did not hold**: it rose by 0.17 dB (within single-seed noise, so no evidence of a gain).
+- Pb (at 1 px noise at least +0.5 dB over A; inside patches within a few dB of A): **partly**: at 1 px it is +0.15 dB, above A but
+  below the predicted +0.5 dB; inside patches it is 2.4-3.0 dB below A for m <= 16 (predicted "a few dB": holds).
+- Pc (held-out corruptions improve only partly; scaling 0.75/1.25 within ~0.5 dB of A; other-triplet and zero flow still
+  clearly below A): scaling **held** (-0.49 / -0.45); zero flow **held** (-3.25); other-triplet flow only slightly below (-0.57). The
+  improvement on held-out types (e.g. +3.0 dB on zero flow, +1.6 dB on other-triplet flow versus B_flow20) was larger than
+  "partly" suggested.
+- Pd (oracle headroom no larger than for B_flow20): **held** (0.246 vs 0.395 dB at 32x32).
+
+**Verdict under the pre-registered rules:** the first rule is met (clean PSNR within 0.3 dB of B_flow20, and at 1 px noise and
+for patches m <= 16 the model is no longer below A). **Augmentation alone provides most of the robustness the proposal's
+selector was meant to supply. Any selector must beat `B_flow20_aug`, not B_flow20,** and must show headroom over it before
+training. On clean data that headroom is about nothing (previous paragraph).
+
+**Interpretation (my reading, not tested further):**
+- Training on corrupted flows is a strong, simple baseline: it removes the below-A regime for noise up to ~1 px and local
+  errors up to ~16-24 px, makes B markedly less brittle even to corruption types it never saw (scaling, other-triplet and zero
+  flow), and did not cost clean accuracy in this run. The remaining weaknesses are large noise (>= 2 px), large flow
+  rescaling, missing flow (zero flow still 3.25 dB below A) and the inside of badly corrupted patches (2.4-4.0 dB below A).
+- Those remaining local gaps are where a gate could still help under corruption. This was **not measured**: the
+  oracle above is on clean data only. A same-style oracle on corrupted flows, between A and `B_flow20_aug`, is the number that
+  would say whether a selector has a case.
+- Because the headline model now looks better than B_flow20, final reporting needs the models listed clearly: A, B (raw),
+  B_flow20, B_flow20_aug, each with its settings; the test-split numbers for `B_flow20_aug` have **not** been computed.
+
+**Caveats:** one seed per model (the +0.17 dB clean gain is within noise); validation split of 4 sequence folders; the
+augmentation settings (probability 0.5, noise <= 3 px, patches <= 24 px) were fixed in advance and not tuned, so other
+settings could do better or worse; synthetic corruptions are not SEA-RAFT's real errors (Rahul's measurement is pending);
+checkpoint = last step; training only used two corruption families, and "held out" means only the three listed types.
+
 ### Plan (in order)
 1. ~~Let the flow cache finish; re-verify.~~ Done, see section 4.
 2. ~~64-triplet `--unc` test~~ done (section 8). Remaining: check the uncertainty against Sintel ground truth

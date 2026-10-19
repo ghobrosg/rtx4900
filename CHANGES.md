@@ -3,6 +3,40 @@
 Notable changes to the project code, newest first. Add an entry whenever you change behaviour,
 file formats, or defaults, so results from different runs stay comparable.
 
+## 2026-10-13 — Opt-in flow-corruption augmentation for Model B (Adriana)
+
+**Why.** Section 14 of the log showed B and B_flow20 trust the flow almost completely and were only trained on clean
+flows. The proposal's selector must beat "ordinary learned blending and augmentation", so we need a Model B trained
+with corrupted flows as the baseline. Design, predictions and decision rules: RESEARCH_LOG.md section 15.
+
+| File | Change |
+|------|--------|
+| `models/frame_interp/flow_aug.py` | New. `augment_flows(f01, f10, gen_dev, gen_cpu, p, sigma_max, patch_max)`: with probability `p` per sample, corrupts both flows with smooth noise (std ~ U(0, `sigma_max`) px, correlation ~16 px) or with 1-4 patches (side 32-96 px) set to a random constant vector (length ~ U(0, `patch_max`) px). Uses its own generators, so it does not change the training loader's shuffling. |
+| `scripts/train_generator.py` | New opt-in `--flow_aug`, `--aug_p` (0.5), `--aug_sigma` (3.0), `--aug_patch` (24.0). Model B only (errors on A). Applied to training batches only; validation stays clean. Recorded in `config.json`. Off by default: existing runs and commands are unchanged. |
+| `scripts/diagnostics/selector_headroom.py` | New `--extra NAME=path` (relative to `--runs`). In `corrupt` mode it evaluates additional checkpoints under the same sweep and corruption seeds, with a per-model table (PSNR, difference to A, win rate) and inside/outside-patch PSNR. In `oracle` mode it adds the pairs (NAME, A), (NAME, B_flow20) and (NAME, NAME_last), where NAME_last is the model's own `last.pth`. A/B/B_flow20 results are unaffected: verified identical to section 14 digit for digit. Caveat: if a run's `best.pth` is its last step (as for `B_flow20_aug`), the best-vs-last control is the same model and shows 0. |
+
+**Tests.** At the real 256x256 crop size (600 samples): 51.2% of samples corrupted, 26% noise-type and 25% patch-type;
+noise std mean 1.61 px (max 2.95), patches cover 15% of the area on average (max 35%) with vector length <= 24 px; the
+noise is smooth (neighbouring-pixel difference std 0.16 vs field std 1.6); inputs are not modified in place; global
+torch random state is untouched; same seed gives identical output. A 60-step training run works and writes the options
+into `config.json`; `--flow_aug` with `--model A` is rejected.
+(A first version of this test used 64x64 frames, where a patch covers most of the frame, and gave misleading
+statistics. It was redone at the real size.)
+
+## 2026-10-13 — Selector go/no-go diagnostics (Adriana)
+
+New analysis scripts only; no existing code or file format changed, and no training is involved. They load
+trained checkpoints from `runs/`, use the validation split, and write nothing into the repo.
+
+| File | Purpose |
+|------|---------|
+| `scripts/diagnostics/selector_headroom.py` | `oracle`: per-block best-of-two-models PSNR (block sizes 1 to whole image), same-run best-vs-last controls, feature AUCs. `corrupt`: PSNR of A / B / B_flow20 / warp blend under flow corruption (smooth noise, scaling, local patches, other-triplet flow, zero flow). |
+| `scripts/diagnostics/failure_cases.py` | Figures of the validation triplets where A beats B_flow20 the most and the reverse, plus `cases.csv`. |
+| `README.md` | Diagnostics line updated. |
+
+Design, predictions and results: RESEARCH_LOG.md section 14. Run from the repo root, e.g.
+`python scripts/diagnostics/selector_headroom.py oracle ../vimeo_triplet ../flows`.
+
 ## 2026-10-12 — Inference reads the checkpoint's flow scale (Adriana)
 
 **Why.** Models trained with `--flow_scale != 1` (e.g. `B_flow20`) must be run with the same scale; the inference
