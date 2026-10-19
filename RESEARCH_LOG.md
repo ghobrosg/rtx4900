@@ -886,6 +886,37 @@ they showed about 46 ms. Their peak memory (203 MB) was measured correctly. The 
 figures are in the paragraph above (from `inference/results/bench_fix/`). PSNR / SSIM / LPIPS and the paired statistics in those reports are not affected.
 Also: in those reports `B_flow20_aug` appears under the label "Model B (flow/20)" because the default label does not show the augmentation flag.
 
+### 17. Extra seeds for A, B_flow20 and B_flow20_aug: design (written BEFORE running; 19 Oct 2026, 19:20)
+Why: every headline gap so far rests on one seed (the test-set CIs cover test-triplet variation only). The claims that need replicating are
+B_flow20_aug − A (+1.06 dB on test), B_flow20 − B (+0.99 dB; section 12) and the small B_flow20_aug − B_flow20 difference (+0.19 dB on test, +0.17 on
+validation). Raw B is not rerun (the proposal's plain B is a tie with A on PSNR and not part of the headline).
+
+**Runs.** Seeds 1 and 2 (seed 0 already exists) for A, B_flow20 and B_flow20_aug: six runs, each exactly the commands of section 11 / 15 with only `--seed`
+changed and a new `--name` (`A_s1`, `A_s2`, `B_flow20_s1`, `B_flow20_s2`, `B_flow20_aug_s1`, `B_flow20_aug_s2`; 100,000 steps, batch 16, lr 1e-4,
+`--workers 8`, same cache and validation split). Seed changes weight initialisation, loader shuffling, crop / flip / reversal draws and the
+augmentation generator (seed + 7). About 3.3 h each when run alone, about 20 h in total. Two training lanes run in parallel on the one GPU
+(peak memory of these runs is small; 32 CPU threads) **if** each lane keeps most of its solo speed; this is checked in the first minutes and the lanes are
+made sequential otherwise. Order: lane 1 = A_s1, A_s2, B_flow20_s1; lane 2 = B_flow20_aug_s1, B_flow20_aug_s2, B_flow20_s2 (the headline pair first).
+
+**Evaluation.** Each new run's `best.pth` (best validation PSNR) is evaluated once on the 3,782 test triplets with `inference/compare.py`; the numbers are
+replicates, no setting or checkpoint is chosen from test. Summary per model: mean and sample standard deviation over the three seeds (seed 0 included) of
+test PSNR, SSIM and LPIPS, plus the per-seed paired differences.
+
+**Predictions (recorded in advance):**
+- Seed-to-seed standard deviation of test PSNR within a model: 0.05-0.15 dB.
+- B_flow20_aug − A stays above +0.8 dB in every seed (the +1.06 dB is not a seed accident).
+- B_flow20 − B (the ÷20 effect) is not re-measured here (no new raw-B runs), so no prediction.
+- B_flow20_aug − B_flow20 (+0.19 dB test) is **not** reliably reproduced: its mean over seeds is below +0.3 dB and its sign differs in at least one seed.
+
+**Decision rules:** a difference between two models is reported as real only if it has the same sign in all three seed pairs and its mean exceeds
+the larger of the two models' seed standard deviations; otherwise it is reported as "not distinguishable from seed noise". Three seeds give only a rough
+standard-deviation estimate, which is stated wherever it is used.
+
+**Limits:** three seeds per model is few; the seeds share the same data, split and cache; the validation split has four sequence folders; training
+randomness is the only variation (not data-split variation); no Sintel flow-accuracy dimension.
+
+**Results:** pending.
+
 ### Plan (in order)
 1. ~~Let the flow cache finish; re-verify.~~ Done, see section 4.
 2. ~~64-triplet `--unc` test~~ done (section 8). Remaining: check the uncertainty against Sintel ground truth
