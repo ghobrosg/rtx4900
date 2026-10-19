@@ -183,8 +183,9 @@ def benchmark(models, raft, dev, iters, H=256, W=448):
     for label, (net, mt) in models.items():
         unet = ms(lambda: net(build_input(mt, x0, x1, f01, f10, net.flow_scale)))  # for B this includes splatting
         if mt == "B":
-            full = lambda: net(build_input(mt, x0, x1, *flows(net.__dict__.get("raft") or raft, x0, x1), net.flow_scale))
-            total = unet + parts["SEA-RAFT (both flows)"]
+            own = net.__dict__.get("raft")  # a Model C generator is timed with its own flow network, not the shared one
+            full = lambda: net(build_input(mt, x0, x1, *flows(own or raft, x0, x1), net.flow_scale))
+            total = unet + (ms(lambda: flows(own, x0, x1)) if own is not None else parts["SEA-RAFT (both flows)"])
         else:
             full = lambda: net(build_input(mt, x0, x1, None, None))
             total = unet

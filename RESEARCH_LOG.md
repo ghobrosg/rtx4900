@@ -844,6 +844,48 @@ gain over the control, the null result is strong; if it does, the settings are d
 triplets with `inference/compare.py` (the control and Model C use their own live TSKH432-M flows at scale 0). Best checkpoints are those chosen on
 validation. The probe is excluded because it diverged. No result from the test split will be used to change this set or any setting.
 
+**Test-split results of the frozen final set** (19 Oct, 18:59-19:06; 3,782 official test triplets; `inference/compare.py --split test --cache ../flows`,
+four comparisons, run once; outputs `inference/results/final_{aug_vs_C,aug_vs_control,control_vs_C,A_vs_aug}/`, console logs `CSC490/final_test_c/`;
+PSNR / SSIM are per-triplet means, LPIPS is AlexNet; CIs are bootstrap over triplets, so they do **not** include training randomness):
+
+| Model | PSNR (dB) | SSIM | LPIPS (lower better) |
+|---|---|---|---|
+| Average of I0, I1 (no learning) | 25.613 | 0.7553 | 0.0989 |
+| Warp blend, spring540-M flow (no learning) | 32.957 | 0.9521 | 0.0411 |
+| A (image only) | 33.507 | 0.9455 | 0.0422 |
+| B_flow20 (spring540-M flow, scale 1; section 12) | 34.386 | 0.9611 | 0.0262 |
+| **B_flow20_aug** (spring540-M flow, scale 1) | **34.571** | **0.9617** | 0.0266 |
+| Control (TSKH432-M frozen, scale 0, adapted generator) | 34.494 | 0.9614 | 0.0271 |
+| Model C (TSKH432-M fine-tuned, scale 0) | 34.492 | 0.9613 | 0.0270 |
+
+Paired differences (second minus first; 95% CI; "win" = share of triplets where the second is better):
+- B_flow20_aug − A: **+1.063 dB** [+1.019, +1.111], win 88.8%; SSIM +0.0162; LPIPS −0.0156 [−0.0169, −0.0144].
+- Model C − B_flow20_aug: −0.079 dB [−0.095, −0.062], win 40.5%; LPIPS +0.0004 [+0.0003, +0.0005].
+- Control − B_flow20_aug: −0.077 dB [−0.094, −0.060], win 40.7%; LPIPS +0.0005 [+0.0004, +0.0006].
+- **Model C − control: −0.001 dB [−0.011, +0.008], win 52.7%; LPIPS −0.0001 [−0.0002, −0.0000]: no difference.**
+
+**Speed and memory** (RTX 5090, 448x256, batch 1, 50 iterations; `bench_fix` run after correcting the benchmark, see below):
+B_flow20_aug with spring540-M at scale 1: generator 8.4 ms + SEA-RAFT, **46.8 ms end to end (21.4 fps), 939 MB peak**.
+Model C with TSKH432-M at scale 0: **24.7 ms end to end (40.6 fps), 203 MB peak**; parameters 7.71M generator plus the 19.7M SEA-RAFT.
+The TSKH432-M pipeline at scale 0 is about 1.9x faster and uses about 4.6x less memory, because scale 0 skips the 2x upsampling.
+
+**Reading:**
+- The pre-registered result is confirmed on the test split: fine-tuning SEA-RAFT through the interpolation loss gives **nothing measurable** (−0.001 dB
+  against its budget-matched control).
+- Our best interpolation quality remains `B_flow20_aug` with spring540-M flow (34.571 dB, +1.06 dB over A). The TSKH432-M pipelines are
+  0.08 dB lower, a small but detectable difference over test triplets (one seed), for **almost half the latency and a fifth of the memory**.
+  So the requested checkpoint is a usable base that trades a little PSNR for speed and memory; it does not improve interpolation.
+- The same ordering held on validation, but validation was optimistic by about 0.26 dB for every B-type model (B_flow20_aug 34.832 vs 34.571 on test;
+  control and Model C best 34.749 / 34.762 vs 34.494 / 34.492). Quote test numbers in the report; the validation split has only 4 source-sequence folders.
+- Caveats: one seed per model (training variance not in the CIs); `lam`, learning rates and the 8,000-step budget untuned; flow accuracy of the
+  fine-tuned network not measured (Sintel check pending); the Warp-blend row uses spring flow, TSKH432-M's own warp blend is about 0.13 dB lower on validation.
+
+**Benchmark bug found and fixed while writing this up.** In the four `final_*` reports the end-to-end time and fps of Model C and the control are
+**invalid**: for B-type models `compare.py` always added the *shared* SEA-RAFT's timing (spring540-M, scale 1, 38 ms), not the model's own network, so
+they showed about 46 ms. Their peak memory (203 MB) was measured correctly. The timing now uses the model's own SEA-RAFT (CHANGES.md); the correct
+figures are in the paragraph above (from `inference/results/bench_fix/`). PSNR / SSIM / LPIPS and the paired statistics in those reports are not affected.
+Also: in those reports `B_flow20_aug` appears under the label "Model B (flow/20)" because the default label does not show the augmentation flag.
+
 ### Plan (in order)
 1. ~~Let the flow cache finish; re-verify.~~ Done, see section 4.
 2. ~~64-triplet `--unc` test~~ done (section 8). Remaining: check the uncertainty against Sintel ground truth

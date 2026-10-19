@@ -17,6 +17,12 @@ project. Vimeo-90K has no ground-truth flow, so SEA-RAFT's own loss cannot be us
 | `inference/compare.py` | A generator with its own SEA-RAFT uses it for its predictions and for the end-to-end timing, instead of the shared or cached flows; its default label gets " + tuned SEA-RAFT". Other models are unaffected. |
 | `scripts/diagnostics/estimator_swap.py` | New. Feeds the already-trained generators live flow from different SEA-RAFT checkpoints and scales and reports warp-blend PSNR, generator PSNR, forward-backward error and distance between flows. `--scales`, `--estimators NAME=HF_ID@CFG`. Uses two calls of batch `--bs` per direction because SEA-RAFT's correlation sampler fails above a batch x feature-map size of about 131k (use `--bs 4` at scale 2). |
 
+**Fix (19 Oct, after the final test pass).** `compare.py` timed a Model C generator end to end with the *shared* SEA-RAFT's latency (the
+benchmark's `total = unet + parts["SEA-RAFT ..."]`), so Model C appeared as slow as the spring540-M pipeline (about 46 ms) although its own
+scale-0 SEA-RAFT is much cheaper. The benchmark now times the generator's own flow network (`ms(lambda: flows(own, x0, x1))`) when it has one.
+Re-measured: Model C 24.7 ms end to end (40.6 fps) vs 46.8 ms (21.4 fps) for B_flow20_aug. Accuracy metrics were never affected; peak memory
+was already measured with the correct network. Reports `inference/results/final_*` produced before the fix carry the wrong timing for Model C.
+
 **Tests.** Live spring540-M flows reproduce the cached-flow results exactly (so live and cached pipelines agree). A 300-step pilot ran
 (batch 16, scale 0): 2.1 steps/s, 24.6 GB peak memory, SEA-RAFT weights change (flow deviation 0.07 px). A Model C checkpoint from the
 pilot loaded through `compare.py` reproduces the training-time validation PSNR (33.11 dB on the last 200 triplets) and is labelled
