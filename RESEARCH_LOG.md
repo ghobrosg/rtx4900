@@ -737,9 +737,112 @@ retraining on train + validation for a final model would remove that option and 
    `raft_last.pth`) with fresh optimisers; this needs a new option (`--init_raft`) that is **not yet implemented** and would be
    documented in CHANGES.md before use. Starting from the 8k checkpoints, the longer pair is a continuation, so its total budget is
    8k + 40k steps; the control must be continued the same way, or the comparison is not matched.
-4. Final reporting: all models evaluated once on the test split with `inference/compare.py`.
+4. **Revised 2026-10-19 (16:30), before any Model C result.** (a) The **test split is used once, for the final model set only**, not on the 8k models
+   and again later; until then Model C results are validation numbers and are labelled as such. (b) *Contingency, recorded in advance:* the control
+   dipped below its own starting PSNR at step 2,000 (34.490 vs 34.679), which suggests a constant generator learning rate of 1e-4 may disturb an
+   already-converged generator. If neither the control nor Model C ever beats the step-0 model on validation (so "best" is the start), the C-versus-control
+   comparison is uninformative, and a lower-rate pair (`--lr_gen 1e-5`, SEA-RAFT rate 1e-6, otherwise identical, 8,000 steps) is run as a documented variant.
+   (c) The longer pair (item 2) is run only if Model C passes the rule; otherwise the GPU time goes to extra seeds of A, B_flow20 and B_flow20_aug, the
+   largest credibility gap in the headline comparison. (d) Not GPU-heavy and not yet queued: a visual comparison of Model C against the control, the Sintel
+   check that fine-tuned flow still tracks real motion (needs Rahul's Sintel data), and the AMT reference. Running the control and Model C at the same time
+   was rejected: peak memory is about 30 of 32 GB and both would slow down.
+5. Final reporting: all models of the final set evaluated once on the test split with `inference/compare.py`.
 
-**Results:** pending.
+**Later, not now: Model C on animation sketches (team goal stated 2026-10-19).** Feasible in principle because the loss needs triplets, not
+ground-truth flow. Prerequisites and risks recorded here so they are not forgotten; nothing below has been checked or built:
+- Data: triplets of consecutive frames; availability and licences of animation datasets (for example ATD-12K, **unverified**) or our own clips
+  must be checked; "sketches" may require line-art extraction. Splits by film / scene to avoid leakage.
+- Code: a dataset adapter (new, small), crop-based training for large frames, and `--init_raft` (planned, not implemented) to start from the
+  Vimeo-tuned generator and SEA-RAFT. Decide which flow the deviation penalty references (Vimeo-tuned or original).
+- Method risks: flow is harder on flat colour and thin lines; eased timing and held frames break the linear-midpoint assumption; zero-shot
+  evaluation of the Vimeo-tuned Model C on animation frames (possible as soon as it finishes; inference loads its SEA-RAFT automatically) is the
+  natural first baseline, with an animation-trained image-only model (A) as the reference.
+- Relevance to the research question: if flow errors are common on drawings, our robustness and selector findings (sections 14-15) matter more there.
+
+**Results, control run** (`C_control_tskh432`: frozen TSKH432-M at scale 0, generator adapting; 8,000 steps; ran 16:13-16:42 on 19 Oct,
+exit 0, about 5.4 steps/s, peak GPU memory 5.7 GB; log `CSC490/C_control.log`; validation split, 2,000 triplets, live flows):
+
+| Step | 0 (start) | 2,000 | 4,000 | 6,000 | 8,000 |
+|---|---|---|---|---|---|
+| Validation PSNR (dB) | 34.679 | 34.490 | 34.664 | **34.749** | 34.650 |
+
+Best checkpoint = step 6,000 (34.749 dB), 0.07 dB above the start; the final step is 0.03 dB below the start. For reference, `B_flow20_aug`
+with its original spring540-M flows scores 34.832. So letting the generator adapt to the new estimator's flow recovers about half of the
+0.15 dB zero-shot loss and ends 0.08 dB below the spring result. **Prediction P1 held** (within 0.3 dB of the pre-swap number). The step-2,000 dip
+(-0.19 dB) recovered by step 4,000, so the contingency for a lower learning rate (item 4b above) is not triggered by the control. The
+checkpoint-to-checkpoint wobble (about 0.1 dB) is the same size as the control's gain over its start, so the control's improvement is
+**not distinguishable from noise**; the practical reading is that the control sits at about its starting level.
+
+**Results, Model C** (`C_tskh432`: TSKH432-M at scale 0 fine-tuned, `lam` 0.01, SEA-RAFT lr 1e-5; 8,000 steps; ran 16:42-17:49 on 19 Oct,
+exit 0, 2.1 steps/s, peak GPU memory 24.6 GB; log `CSC490/C_ft.log`; same validation split and live flows as the control):
+
+| Step | 0 (start) | 2,000 | 4,000 | 6,000 | 8,000 | best |
+|---|---|---|---|---|---|---|
+| Model C, validation PSNR (dB) | 34.679 | 34.533 | **34.762** | 34.675 | 34.688 | 34.762 (step 4,000) |
+| Control, validation PSNR (dB) | 34.679 | 34.490 | 34.664 | 34.749 | 34.650 | 34.749 (step 6,000) |
+| Model C minus control | 0 | +0.043 | +0.098 | −0.074 | +0.038 | **+0.013** (best vs best) |
+| Model C, mean flow deviation from initial flow (px) | 0 | 0.114 | 0.100 | 0.110 | 0.137 | |
+
+- Model C is **not distinguishable from its control**: the differences (−0.07 to +0.10 dB, mean +0.03 dB over the four checkpoints, +0.01 dB best against
+  best) are the same size as the ~0.1 dB checkpoint-to-checkpoint wobble. Both end about 0.07-0.08 dB above their common start, and 0.07-0.08 dB *below*
+  `B_flow20_aug` with its original spring540-M flows (34.832). One seed, validation split only, no test number.
+- The flow barely moved: mean deviation from the initial TSKH432-M flow is only 0.10-0.14 px, so the fine-tuned SEA-RAFT is, to within about
+  a tenth of a pixel, the original one. That is good news for keeping real motion, but it also means the training did little to the flow network.
+- **Predictions:** P2 (C beats the control by 0.1-0.5 dB, flow deviation 0.2-1 px) **did not hold**: the gain is about +0.01 to +0.04 dB, and the deviation is below
+  the predicted range. P3 (any gain small relative to seed noise) **held**.
+- **Pre-registered decision rule** (item 2 above): C must beat the control by more than 0.3 dB with deviation below ~1 px. The gain condition is
+  **not met**, so the 40,000-step pair is **not run**. The lower-rate contingency (item 4b) is also not triggered.
+- What this does and does not show: with a conservative setting (`lam` 0.01, SEA-RAFT lr 1e-5, 8,000 steps, ~2.6 passes) there is no measurable benefit
+  from tuning SEA-RAFT through the interpolation loss. It does **not** show that no setting helps: whether the penalty or the small learning rate is
+  what keeps the flow from moving is untested (next paragraph). Flow accuracy after fine-tuning is **not measured** (needs Sintel ground truth).
+
+**Follow-up probe, designed before running (19 Oct, 17:55): is there any headroom at all?** One run `C_probe_tskh432`: identical to Model C except
+`--lam 0` (no deviation penalty) and `--lr_raft 1e-4` (equal to the generator rate; SEA-RAFT's own training config used 4e-4). Two settings change at once on
+purpose: it is an upper-bound probe of "does tuning the flow network help interpolation under permissive settings", not a tuning step. If it shows no
+gain over the control, the null result is strong; if it does, the settings are disentangled afterwards.
+- Predictions (in advance): validation gain over the control of at most 0.3 dB (best guess 0-0.2 dB); mean flow deviation well above Model C's, probably
+  0.5-2 px, i.e. the flow drifts; a real chance of instability or of a worse result than the control.
+- Decision rule: if the probe beats the control by more than 0.3 dB, there is headroom and the settings need separating (penalty versus rate) before
+  a longer run; if it is within 0.3 dB, conclude that tuning SEA-RAFT through this loss has no practical headroom here, use Model C (or the control) as the
+  Vimeo-adapted base, and spend the GPU time elsewhere. A probe with large flow drift would also be unsuitable as an animation base even if PSNR improves.
+- Cost about 1.2 h (same speed as Model C). Not run in this order for any reason other than the team's stated goal being Model C: seeds of A, B_flow20
+  and B_flow20_aug follow after it.
+
+**Probe result** (`C_probe_tskh432`: `--lam 0 --lr_raft 1e-4`; started 17:50, ended 18:58 on 19 Oct, exit 0 but **the run diverged**; log `CSC490/C_probe.log`):
+
+| Step | 0 | 2,000 | 4,000 | 6,000 | 8,000 |
+|---|---|---|---|---|---|
+| Validation PSNR (dB) | 34.679 | 33.922 | **34.710** | 12.306 | 12.160 |
+| Mean flow deviation from initial flow (px) | 0 | 1.38 | 0.77 | 3.9e9 | 1.2e10 |
+
+- The flow network drifted by 1.4 px by step 2,000, partly recovered, and then **blew up** between steps 4,000 and 6,000 (flow deviations in the billions of
+  pixels, training loss about 0.2, validation PSNR 12 dB). The gradient-norm clip of 1.0 did not prevent it: logged gradient norms stayed around 0.03-0.13
+  (the clip never acted), so the instability is not a large-gradient spike in the usual sense.
+- Best valid checkpoint = step 4,000 at 34.710 dB, which is **below** the control's best (34.749) and Model C's best (34.762), and the surviving
+  checkpoints are within the ~0.1 dB wobble of the control. The probe's `raft_last.pth` is unusable; its `best.pth` is the step-4,000 model.
+- **Predictions:** gain at most 0.3 dB over the control: **held** (it is slightly below). Flow drift 0.5-2 px: **held** (1.4 px at 2,000 steps, then runaway).
+  Instability: **occurred**.
+- **Decision rule:** the probe is within 0.3 dB of the control, so there is no evidence of headroom; **conclusion: tuning SEA-RAFT through this loss has no
+  measurable benefit here, and without the deviation penalty (or with a higher rate) it is unstable.** The probe changed two settings at once (penalty off,
+  rate up), so it cannot say which one caused the divergence; a middle setting (`lam` 0.01 with lr 1e-4) was **not** tested. The penalty in Model C
+  (as in the proposal) is therefore doing real work, or the lower rate is; which, is untested.
+- Model C and its control are unaffected. The probe is **not** part of the final model set.
+
+**Exact commands and artifacts for the three runs above** (all from `rtx4900/`, Git Bash, venv Python; common part
+`--vimeo_root ../vimeo_triplet --init_gen runs/B_flow20_aug/best.pth --out runs --raft_scale 0 --bs 16 --steps 8000 --val_every 2000 --workers 8 --seed 0`):
+- control: `python scripts/train_flow_finetune.py <common> --name C_control_tskh432 --freeze_raft`
+- Model C: `python scripts/train_flow_finetune.py <common> --name C_tskh432`
+- probe: `python scripts/train_flow_finetune.py <common> --name C_probe_tskh432 --lam 0 --lr_raft 1e-4`
+- Code: `scripts/train_flow_finetune.py` and `models/frame_interp/vimeo90k.py` as committed in `6b64474`; neither was edited after the control
+  run started (checked: unchanged in the working tree). SEA-RAFT weights `MemorySlices/Tartan-C-T-TSKH432x960-M`, config `config/eval/sintel-M.json`.
+- Artifacts (gitignored, not in the repository): `runs/<name>/best.pth`, `last.pth` (generator, 31 MB each), `raft_best.pth`, `raft_last.pth`
+  (SEA-RAFT, 79 MB each), `config.json`. Logs: `CSC490/C_control.log`, `C_ft.log`, `C_probe.log`. They must be shared with teammates by hand.
+- Pilot (300 steps, batch 16, validation on the last 200 triplets) outputs were in a scratch folder and are not kept.
+
+**Final model set, frozen before the test pass (19 Oct, 19:00):** A, B, B_flow20, B_flow20_aug (all with cached spring540-M flows at scale 1), the control
+`C_control_tskh432` (best checkpoint, step 6,000) and Model C `C_tskh432` (best checkpoint, step 4,000), each evaluated once on the 3,782 test
+triplets with `inference/compare.py` (the control and Model C use their own live TSKH432-M flows at scale 0). Best checkpoints are those chosen on
+validation. The probe is excluded because it diverged. No result from the test split will be used to change this set or any setting.
 
 ### Plan (in order)
 1. ~~Let the flow cache finish; re-verify.~~ Done, see section 4.
