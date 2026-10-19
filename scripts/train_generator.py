@@ -11,6 +11,7 @@ from torch.utils.data import DataLoader
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))  # repo root, so `models.frame_interp` resolves
 from models.frame_interp.vimeo90k import Vimeo, split_ids
+from models.frame_interp.flow_aug import augment_flows
 from models.frame_interp.inputs import IN_CH, build_input
 from models.frame_interp.metrics import psnr
 from models.frame_interp.unet import UNet
@@ -45,7 +46,14 @@ def main():
     p.add_argument("--flow_scale", type=float, default=1.0,
                    help="divide the flow channels fed to Model B by this (1.0 = original behaviour)")
     p.add_argument("--name", default=None, help="run directory name under --out (default: the model letter)")
+    p.add_argument("--flow_aug", action="store_true",
+                   help="Model B only: corrupt the flows during training (see models/frame_interp/flow_aug.py)")
+    p.add_argument("--aug_p", type=float, default=0.5, help="probability that a sample's flows are corrupted")
+    p.add_argument("--aug_sigma", type=float, default=3.0, help="max std (px) of the smooth-noise corruption")
+    p.add_argument("--aug_patch", type=float, default=24.0, help="max length (px) of the patch-replacement vector")
     a = p.parse_args()
+    if a.flow_aug and a.model != "B":
+        p.error("--flow_aug only applies to Model B")
 
     random.seed(a.seed); np.random.seed(a.seed); torch.manual_seed(a.seed)
     dev = torch.device("cuda" if torch.cuda.is_available() else "cpu")
@@ -62,10 +70,14 @@ def main():
         json.dump(vars(a), f, indent=2)
     print(f"model {a.model}: {sum(p.numel() for p in net.parameters())/1e6:.2f}M params, flow_scale {a.flow_scale}")
 
+    # augmentation has its own generators, so enabling it does not change the training loader's shuffling
+    aug_dev, aug_cpu = torch.Generator(device=dev).manual_seed(a.seed + 7), torch.Generator().manual_seed(a.seed + 7)
     step, best = 0, -1.0
     while step < a.steps:
         for b in tr:
             b = {k: v.to(dev, non_blocking=True) for k, v in b.items()}
+            if a.flow_aug:
+                b["f01"], b["f10"] = augment_flows(b["f01"], b["f10"], aug_dev, aug_cpu, a.aug_p, a.aug_sigma, a.aug_patch)
             pred = net(build_input(a.model, b["i0"], b["i1"], b["f01"], b["f10"], a.flow_scale))
             loss = (pred - b["gt"]).abs().mean()
             opt.zero_grad(set_to_none=True)
