@@ -633,6 +633,114 @@ augmentation settings (probability 0.5, noise <= 3 px, patches <= 24 px) were fi
 settings could do better or worse; synthetic corruptions are not SEA-RAFT's real errors (Rahul's measurement is pending);
 checkpoint = last step; training only used two corruption families, and "held out" means only the three listed types.
 
+### 16. SEA-RAFT checkpoint C-T-TSKH432x960-M: zero-shot swap and Model C fine-tuning (2026-10-19)
+**Context.** Rahul's interim report (13 Oct) compared the 12 released SEA-RAFT checkpoints on 200 Sintel pairs per pass
+and named `C-T-TSKH432x960-M` (mean EPE 0.494) as the top candidate; our default `...-spring540x960-M` scored 1.720 there.
+The team wants that checkpoint trained on Vimeo, as the base for a later animation-sketch project (later changes to
+hyperparameters, augmentation and experiments are explicitly deferred). Rahul's report notes the Sintel numbers are
+partly in-distribution (the checkpoint saw Sintel) and that the Vimeo evaluation itself had not been run, because he could
+not download Vimeo; we have it.
+
+**What "train on Vimeo" can mean.** Vimeo-90K has no ground-truth flow, so SEA-RAFT's own loss (which needs `flow_gt`) cannot
+be used. The option consistent with the proposal is Model C: fine-tune SEA-RAFT through the interpolation task (the
+reconstruction loss flows back through the differentiable splatting into the flow network), with a penalty on deviation from
+the frozen original flow. A purely self-supervised photometric flow loss is the other option and is **not** used here.
+
+**Step 1: zero-shot estimator swap** (`scripts/diagnostics/estimator_swap.py`, validation split, live flows, nothing trained).
+Feeds the already-trained generators flow from each estimator instead of the cached spring540-M flow they were trained on.
+Live spring540-M flows reproduce the cached results exactly (warp blend 33.219, B 33.613, B_flow20 34.663, B_flow20_aug
+34.832, A 33.690), so the live pipeline equals the cache. At the scale used so far (`--scale 1`):
+
+| Estimator (scale 1) | warp blend | B | B_flow20 | B_flow20_aug | fwd-bwd error | mean abs flow | mean distance between the two flows |
+|---|---|---|---|---|---|---|---|
+| spring540-M | 33.219 | 33.613 | 34.663 | 34.832 | 0.483 px | 6.40 px | 0 |
+| TSKH432-M | 32.784 | 33.059 | 34.289 | 34.590 | 1.356 px | 6.82 px | 0.883 px |
+
+Even though TSKH432-M is about 3.5x more accurate on Sintel, its flow gives a lower interpolation PSNR on Vimeo validation:
+the training-free warp blend, which involves no trained generator, loses 0.44 dB, and the generators lose 0.24-0.55 dB.
+So this is not only a train/test mismatch of the generators. Caveat: scale 1 was chosen for the spring checkpoint and may not
+suit TSKH432-M (its config was trained with a different `scale`); results at scales 0 and 2 are in the next paragraph.
+
+**Results of the scale sweep** (validation split, 2,000 triplets, live flows; generators were trained on spring540-M at scale 1;
+output `CSC490/diag_selector/swap_s01.txt`). The first attempt at scales 1/0/2 together failed because SEA-RAFT's
+correlation sampler rejects batch x feature-map sizes above about 131k (cuDNN error); scale 2 needs batch <= 4. Scale 2 was
+started but **stopped without a result**: it costs about 16x the compute of scale 0, so it could not be used for training anyway.
+
+| Estimator, scale | warp blend | B | B_flow20 | B_flow20_aug | fwd-bwd error | mean abs flow |
+|---|---|---|---|---|---|---|
+| spring540-M, 1 (used so far) | 33.219 | 33.613 | 34.663 | 34.832 | 0.483 px | 6.40 |
+| spring540-M, 0 | 33.036 | 33.412 | 34.466 | 34.719 | 0.493 px | 6.36 |
+| TSKH432-M, 1 | 32.784 | 33.059 | 34.289 | 34.590 | 1.355 px | 6.82 |
+| **TSKH432-M, 0** | 32.830 | 33.231 | 34.357 | 34.679 | **0.522 px** | 6.44 |
+
+- The requested checkpoint is much more self-consistent at its own native scale 0 (forward-backward error 0.52 px vs 1.36 px at
+  scale 1) and gives slightly better interpolation (+0.05 dB warp blend, +0.09 dB for `B_flow20_aug`). Scale 0 is also about 4x
+  cheaper (no 2x upsampling). **Decision: TSKH432-M at scale 0.** This was chosen from validation numbers, not from the test split.
+- At its best setting the requested estimator is still 0.39 dB below spring540-M (scale 1) on the training-free warp blend, and
+  0.15 dB below with `B_flow20_aug`, which was trained on spring flows: it does **not** reproduce the Sintel ranking of Rahul's report
+  on Vimeo interpolation, but the gap is small, and the generators have not yet adapted to its flow (what Model C and the
+  control test). The Sintel ranking is partly in-distribution, as that report itself notes; flow accuracy is not what we measure here.
+- `B_flow20_aug` is also the best generator under the new estimator (34.679 vs 34.357 `B_flow20`, 33.231 `B`), supporting it as the start
+  (one seed, validation split; see the caveat in section 15).
+
+**Step 2 pilot and final settings (decided 2026-10-19).** Pilot (300 steps, batch 16, scale 0, validation on the last 200
+triplets only, outputs in scratch): 2.1 steps/s, peak GPU memory 24.6 GB of 32 GB, loss and gradient norm (0.1-0.13, below the clip of 1.0)
+stable, mean flow deviation from the initial flow 0.07 px after 300 steps (so SEA-RAFT's weights are changing). Settings:
+start generator `runs/B_flow20_aug/best.pth`; SEA-RAFT `Tartan-C-T-TSKH432x960-M`, config `sintel-M.json`, **scale 0**; batch 16,
+256x256 crops, `lam` 0.01, generator lr 1e-4, SEA-RAFT lr 1e-5 (AdamW, wd 1e-5, clip 1.0), constant rates, seed 0, **8,000 steps**,
+validation every 2,000 steps on the 2,000-triplet validation split with live flows. The 8,000-step budget (not the 100k used for A/B) was
+chosen for time: from the pilot speed, Model C needs about 1.2 h and the control (no SEA-RAFT backward) about 0.7 h. It is a short
+adaptation budget, so conclusions are limited to "short fine-tuning". Runs: control `C_control_tskh432` first (a usable
+fallback that finishes early), then `C_tskh432`; the same generator, data order and settings; logs `CSC490/C_control.log` and `CSC490/C_ft.log`.
+
+**Results:** pending.
+
+**Step 2: Model C fine-tuning design (written BEFORE any fine-tuning result).**
+- Script `scripts/train_flow_finetune.py`. Loss = L1(reconstruction) + `lam` x mean abs deviation of both flows from a frozen copy of
+  the *initial* SEA-RAFT. Flow computed live, both directions, from the endpoint frames only. Generator initialised from a trained
+  Model B checkpoint. SEA-RAFT BatchNorm statistics stay frozen; weights train with AdamW at one tenth of the generator rate
+  (1e-5 vs 1e-4), gradient-norm clip 1.0 (as in SEA-RAFT's own training). Checkpoint selection: validation PSNR with live flows,
+  and the step-0 model counts as the first candidate. Control (`--freeze_raft`): identical generator, data, steps and learning
+  rate, SEA-RAFT frozen: the proposal's "continue B for the same extra steps".
+- Fixed defaults, not tuned: `lam` = 0.01, batch 8, 256x256 crops, flips and temporal reversal as for A/B, constant learning rates.
+  (The proposal says `lam` should be tuned on validation data; that is deferred as requested.)
+- **Predictions (recorded in advance):**
+  - P1: the control (frozen TSKH432-M, generator adapting) recovers most of the zero-shot loss, ending within about 0.3 dB of the
+    pre-swap numbers, because the generator re-adapts to the new flow statistics.
+  - P2: unfrozen fine-tuning (C) beats its control by 0.1-0.5 dB validation PSNR, since the flow net can learn to give flow that suits
+    the splatting, at the cost of drifting from true motion (mean deviation from the initial flow grows, by roughly 0.2-1 px).
+  - P3: any C-versus-control gain is small relative to seed noise (about 0.1-0.8 dB at short budgets in earlier runs), so with one seed it
+    will probably not be decisive.
+- **Decision rules (arbitrary thresholds):** C is worth keeping only if it beats the control by more than 0.3 dB on validation *and* the
+  flow deviation stays moderate (mean below about 1 px); a gain accompanied by large drift would mean the flow no longer represents
+  motion, which matters for the planned animation use, and is reported as such. The test split is used once, at the end, for the
+  final model set.
+- **Limits:** one seed; validation split of 4 sequence folders; `lam`, learning rates and budget untuned; the comparison is on
+  interpolation quality only, **flow accuracy after fine-tuning is not measured** (no ground-truth flow on Vimeo; Sintel evaluation of
+  the fine-tuned flow would be needed to check it still tracks real motion).
+
+**Data and budget accounting (clarified 2026-10-19).** Model C and its control train on the **whole training split**: 49,313
+triplets (the 51,313 of the official training list minus the 2,000 held-out validation triplets), sampled at random each epoch with
+crop / flip / temporal-reversal augmentation. The 3,782 official test triplets are never used in training. The 8,000-step runs see
+8,000 x 16 = 128,000 samples, about **2.6 passes** over the training split; the A, B and B_flow20_aug runs used 100,000 x 16 = 1.6 M
+samples, about 32 passes. So the short budget is about the *number of passes*, not about data coverage, and the 8k runs are a
+fast adaptation result, not a converged model. The validation triplets stay held out, so checkpoints can still be selected honestly;
+retraining on train + validation for a final model would remove that option and is not planned.
+
+**Timeline and plan for the longer run (decided 2026-10-19, before any result).**
+1. 8,000-step control and Model C run first (about 17:00 and about 18:20 on 19 Oct). They tell us whether tuning SEA-RAFT helps at all and give
+   a result for the presentation.
+2. **Decision rule for a longer pair:** if Model C beats the control by more than 0.3 dB validation PSNR *and* the mean flow deviation from the
+   initial flow stays below about 1 px, run a longer pair, planned as 40,000 steps (about 16 passes): Model C about 5.5 h and control about
+   3 h at the pilot speed (extrapolated, not measured). If not, more steps would not change the conclusion and the GPU time is not spent.
+3. The runs are not resumable (optimiser state is not saved). The longer pair would start from the 8k checkpoints (generator `last.pth` and
+   `raft_last.pth`) with fresh optimisers; this needs a new option (`--init_raft`) that is **not yet implemented** and would be
+   documented in CHANGES.md before use. Starting from the 8k checkpoints, the longer pair is a continuation, so its total budget is
+   8k + 40k steps; the control must be continued the same way, or the comparison is not matched.
+4. Final reporting: all models evaluated once on the test split with `inference/compare.py`.
+
+**Results:** pending.
+
 ### Plan (in order)
 1. ~~Let the flow cache finish; re-verify.~~ Done, see section 4.
 2. ~~64-triplet `--unc` test~~ done (section 8). Remaining: check the uncertainty against Sintel ground truth

@@ -3,6 +3,33 @@
 Notable changes to the project code, newest first. Add an entry whenever you change behaviour,
 file formats, or defaults, so results from different runs stay comparable.
 
+## 2026-10-19 — Model C: fine-tune SEA-RAFT on Vimeo through the interpolation loss (Adriana)
+
+**Why.** The team wants the SEA-RAFT checkpoint `C-T-TSKH432x960-M` trained on Vimeo as the base for a later animation-sketch
+project. Vimeo-90K has no ground-truth flow, so SEA-RAFT's own loss cannot be used; this implements the proposal's Model C
+(step 4) instead. Design, predictions and results: RESEARCH_LOG.md section 16. Nothing here changes existing runs or defaults.
+
+| File | Change |
+|------|--------|
+| `scripts/train_flow_finetune.py` | New. Jointly trains a Model B generator (initialised from a checkpoint) and SEA-RAFT, run live, with loss = L1 reconstruction + `lam` x mean abs deviation from a frozen copy of the initial SEA-RAFT flow. SEA-RAFT: AdamW at one tenth of the generator rate, BatchNorm statistics frozen, gradient-norm clip 1.0. `--freeze_raft` is the budget-matched control (SEA-RAFT frozen). Validates with live flows (step 0 included) and saves `best.pth`/`last.pth` (generator, same format as before), `raft_best.pth`/`raft_last.pth` (SEA-RAFT state_dict) and `config.json` with `kind: "model_c"`. Prints steps/s and peak GPU memory. |
+| `models/frame_interp/vimeo90k.py` | `Vimeo(..., flows=False)` skips the cached flow and returns only `i0, i1, gt` with the same crop / flip / temporal-reversal augmentation (new function `augment_images`). Default `flows=True`: unchanged. |
+| `inference/common.py` | New `load_model_c_raft(ckpt, device)`: if `raft_<tag>.pth` and a `config.json` with `kind: "model_c"` sit next to the generator checkpoint, loads that SEA-RAFT. `load_generator` stores it as `net.__dict__["raft"]` (None for every other checkpoint; kept out of the module tree so parameter counts and `state_dict()` are unchanged). `Interpolator` uses it automatically, so `interpolate.py` works on Model C checkpoints without new options. |
+| `inference/compare.py` | A generator with its own SEA-RAFT uses it for its predictions and for the end-to-end timing, instead of the shared or cached flows; its default label gets " + tuned SEA-RAFT". Other models are unaffected. |
+| `scripts/diagnostics/estimator_swap.py` | New. Feeds the already-trained generators live flow from different SEA-RAFT checkpoints and scales and reports warp-blend PSNR, generator PSNR, forward-backward error and distance between flows. `--scales`, `--estimators NAME=HF_ID@CFG`. Uses two calls of batch `--bs` per direction because SEA-RAFT's correlation sampler fails above a batch x feature-map size of about 131k (use `--bs 4` at scale 2). |
+
+**Tests.** Live spring540-M flows reproduce the cached-flow results exactly (so live and cached pipelines agree). A 300-step pilot ran
+(batch 16, scale 0): 2.1 steps/s, 24.6 GB peak memory, SEA-RAFT weights change (flow deviation 0.07 px). A Model C checkpoint from the
+pilot loaded through `compare.py` reproduces the training-time validation PSNR (33.11 dB on the last 200 triplets) and is labelled
+"+ tuned SEA-RAFT". Not tested: `interpolate.py` on a Model C checkpoint from the command line; resuming a run (not supported: optimiser
+state is not saved); multi-seed behaviour.
+
+**Usage.**
+```
+python scripts/train_flow_finetune.py --vimeo_root ../vimeo_triplet --init_gen runs/B_flow20_aug/best.pth \
+    --name C_tskh432 --raft_scale 0 --bs 16 --steps 8000 --val_every 2000          # Model C
+python scripts/train_flow_finetune.py ... --name C_control_tskh432 --freeze_raft     # budget-matched control
+```
+
 ## 2026-10-13 — Opt-in flow-corruption augmentation for Model B (Adriana)
 
 **Why.** Section 14 of the log showed B and B_flow20 trust the flow almost completely and were only trained on clean

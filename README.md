@@ -77,7 +77,8 @@ models/
 scripts/
   cache_flows.py       step 1: cache float16 SEA-RAFT flows + visualizations (--unc: also uncertainty)
   train_generator.py   steps 2-3: train A or B, select by validation PSNR
-  diagnostics/         read-only checks behind RESEARCH_LOG.md: verify_cache.py, verify_unc.py, reference_psnr.py, selector_headroom.py, failure_cases.py
+  diagnostics/         read-only checks behind RESEARCH_LOG.md: verify_cache.py, verify_unc.py, reference_psnr.py, selector_headroom.py, failure_cases.py, estimator_swap.py
+  train_flow_finetune.py  Model C: joint fine-tuning of SEA-RAFT and the generator (live flows)
 inference/
   interpolate.py       predict middle frames: one pair, a folder of frames, or a video (2x fps)
   compare.py           A vs B on the Vimeo test split: HTML report with stats, charts, examples, timing
@@ -107,6 +108,10 @@ python scripts/train_generator.py --model B --vimeo_root /path/to/vimeo_triplet 
 # python scripts/train_generator.py --model B --name B_flow20 --flow_scale 20 --vimeo_root ... --cache ...
 # --flow_aug additionally corrupts B's flows during training (see CHANGES.md and RESEARCH_LOG.md section 15)
 # python scripts/train_generator.py --model B --name B_flow20_aug --flow_scale 20 --flow_aug --vimeo_root ... --cache ...
+
+# Model C (stretch goal): fine-tune SEA-RAFT with the generator through the interpolation loss, live flows, no cache.
+# --freeze_raft is the matched control. Outputs raft_best.pth next to best.pth; inference/ picks it up automatically.
+# python scripts/train_flow_finetune.py --vimeo_root ... --init_gen runs/B_flow20_aug/best.pth --name C_tskh432 --raft_scale 0
 
 # 4. compare A vs B (report in inference/results/compare_<timestamp>/report.html)
 python inference/compare.py --a runs/A/best.pth --b runs/B/best.pth --vimeo_root /path/to/vimeo_triplet --cache /path/to/flows
