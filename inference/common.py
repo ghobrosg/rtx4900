@@ -61,7 +61,25 @@ def load_generator(ckpt, device):
     net = UNet(in_ch, chs=tuple(chs))
     net.load_state_dict(sd)
     net.flow_scale = read_flow_scale(ckpt, MODEL_OF_CH[in_ch])  # pass to build_input(..., flow_scale=net.flow_scale)
+    # the flow network trained together with this generator (Model C), or None; kept out of the module tree so that
+    # parameter counts and state_dict() still describe the generator only
+    net.__dict__["raft"] = load_model_c_raft(ckpt, device)
     return net.to(device).eval(), MODEL_OF_CH[in_ch]
+
+
+def load_model_c_raft(ckpt, device):
+    """SEA-RAFT fine-tuned jointly with this generator by scripts/train_flow_finetune.py, or None for any other
+    checkpoint. Looks for raft_<tag>.pth next to <tag>.pth, and config.json with kind == "model_c"."""
+    d = os.path.dirname(os.path.abspath(ckpt))
+    raft_path = os.path.join(d, f"raft_{os.path.splitext(os.path.basename(ckpt))[0]}.pth")
+    cfg = os.path.join(d, "config.json")
+    if not (os.path.exists(raft_path) and os.path.exists(cfg)):
+        return None
+    with open(cfg) as f:
+        c = json.load(f)
+    if c.get("kind") != "model_c":
+        return None
+    return load_searaft(device, cfg=c["raft_cfg"], hf_id=c["raft_hf"], ckpt=raft_path, scale=c["raft_scale"])
 
 
 def read_flow_scale(ckpt, model_type):
@@ -96,8 +114,8 @@ class Interpolator:
     def __init__(self, ckpt, device, raft=None, raft_scale=1):
         self.device = device
         self.net, self.model_type = load_generator(ckpt, device)
-        self.raft = raft
-        if self.model_type == "B" and raft is None:
+        self.raft = raft if raft is not None else self.net.__dict__["raft"]  # Model C brings its own flow network
+        if self.model_type == "B" and self.raft is None:
             self.raft = load_searaft(device, scale=raft_scale)
 
     @torch.no_grad()
