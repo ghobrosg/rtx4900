@@ -1247,6 +1247,33 @@ colour: Model C +0.15 dB (A better by more than 1 dB in 5% of triplets), `B_flow
 gating has small headroom (0.15-0.5 dB, larger against the weakest flow model and on line art). **Spatial (per-block) headroom on animation is not measured**; on Vimeo the 32x32 oracle was about four times the triplet-level value
 (section 14), so it could be larger here. Conclusion: the selector is not supported as a stand-alone contribution by the evidence so far; a spatial oracle on animation is the cheap test that would change that.
 
+**Spatial selector oracle on AnimeRun** (20 Oct, 16:24-16:33; `animerun_check.py oracle ... --n 300`; same 300 triplets per modality; no errors; raw output `CSC490/diag_animerun/oracle.txt`). Per-block best-of-two-models PSNR, as
+headroom over the better single model (dB); controls are the same run's `best.pth` versus `last.pth`; non-causal upper bound. Single-model mean PSNR: colour A 24.43, `B_flow20_aug` 25.20, Model C 25.81; contour A 20.76, `B_flow20_aug` 21.47, Model C 21.13.
+
+| Modality, pair | 8x8 | 16x16 | 32x32 | 64x64 | whole triplet |
+|---|---|---|---|---|---|
+| colour: Model C / A | +0.865 | +0.695 | +0.548 | +0.435 | +0.153 |
+| colour: B_flow20_aug / A | +0.802 | +0.656 | +0.523 | +0.417 | +0.173 |
+| colour: B_flow20_aug / Model C | +0.849 | +0.712 | +0.584 | +0.479 | +0.230 |
+| colour controls: Model C best/last, A best/last | +0.449, +0.504 | +0.377, +0.428 | +0.310, +0.353 | +0.252, +0.286 | +0.095, +0.158 |
+| contour: Model C / A | **+0.978** | **+0.848** | **+0.747** | +0.665 | **+0.490** |
+| contour: B_flow20_aug / A | +0.497 | +0.402 | +0.329 | +0.272 | +0.146 |
+| contour: B_flow20_aug / Model C | +0.602 | +0.491 | +0.403 | +0.330 | +0.150 |
+| contour controls: Model C best/last, A best/last | +0.298, +0.215 | +0.240, +0.165 | +0.194, +0.126 | +0.157, +0.094 | +0.079, +0.031 |
+
+Reading: (i) on **colour** frames the headroom of 0.5-0.6 dB at 32x32 is only about 0.2 dB above the controls, the same as on Vimeo (section 14); (ii) on **line-art contour** frames the image-only A and Model C are genuinely complementary:
+the 32x32 headroom (+0.75) exceeds the controls by about 0.55-0.62 dB, and even whole-triplet choice gains +0.49 dB (A is the better model in 60% of contour triplets); (iii) against the strongest single model on contour (`B_flow20_aug`, 21.47 dB), the
+headroom is small (+0.33 over A at 32x32, about 0.15-0.2 dB above the controls). **Verdict:** a selector between A and the flow models has a real but modest ceiling on line art (about 0.5-0.7 dB over noise against the weakest flow model, 0.2-0.3 dB over the strongest
+single model), none worth building as a headline contribution; it remains a documented negative / modest result. Caveats as for section 20 (10 test scenes, Sintel confound, one seed per model, the oracle is non-causal and ignores that a selector must be learned).
+
+**ATD-12K download (20 Oct, 16:33): not obtained automatically.** Google Drive refused the request: "Too many users have viewed or downloaded this file recently" (a quota error, may last up to 24 hours; retry later). The README's OneDrive link redirects to a SharePoint
+viewer and a direct request returns HTTP 403, so it needs a browser session. Neither mirror states a licence for the data (the README states only that the code is MIT). Options: retry `gdown` later; or download manually in a browser into
+`CSC490/atd12k_download/` and extract from there.
+
+**Estimator study, feasibility (20 Oct, 16:40):** all 12 SEA-RAFT checkpoints of the report exist on HuggingFace under `MemorySlices/` (Tartan480x640, Tartan-C368x496, Tartan-C-T432x960, Tartan-C-T-TSKH432x960, Tartan-C-T-TSKH-kitti432x960,
+Tartan-C-T-TSKH-spring540x960, each in S and M), and the repository has `sintel-{S,M}.json`, `kitti-{S,M}.json` and `spring-{S,M}.json` evaluation configs. A training-free study of flow accuracy (Sintel) versus warp-blend interpolation quality (Vimeo,
+AnimeRun) and label-free proxies across the 12 checkpoints is therefore possible without training.
+
 ### Current status and open items (20 Oct 2026)
 **Done:** data and flow cache (section 3-4); Models A, B, B_flow20, B_flow20_aug and seeds (9-12, 15, 17); selector go/no-go (14); Model C, control and probe (16); Sintel flow and uncertainty check (18);
 AnimeRun downloaded and the zero-shot evaluation run (19-20).
