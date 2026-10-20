@@ -1274,6 +1274,24 @@ viewer and a direct request returns HTTP 403, so it needs a browser session. Nei
 Tartan-C-T-TSKH-spring540x960, each in S and M), and the repository has `sintel-{S,M}.json`, `kitti-{S,M}.json` and `spring-{S,M}.json` evaluation configs. A training-free study of flow accuracy (Sintel) versus warp-blend interpolation quality (Vimeo,
 AnimeRun) and label-free proxies across the 12 checkpoints is therefore possible without training.
 
+### 23. Estimator study across the 12 released SEA-RAFT checkpoints: design (written BEFORE any run; 20 Oct 2026, 17:15)
+Question: does flow accuracy on a benchmark (Sintel EPE) predict how well a checkpoint's flow interpolates on other domains, and can label-free proxies measured on the *target* domain (no ground-truth flow) choose a checkpoint better than Sintel EPE?
+Motivation: section 16 and 20 showed the ranking spring540-M versus TSKH432-M inverts between Sintel (and AnimeRun) and Vimeo; the team's interim report (13 Oct) proposed forward-backward error and predicted uncertainty as ground-truth-free proxies and
+validated them only against Sintel EPE. Precedent exists for "more accurate flow is not always better for interpolation" (a Stuttgart study on RAFT versus ProFlow, section 22); a multi-checkpoint, cross-domain version with label-free proxies was not found.
+**Method (no training).** The 12 checkpoints `MemorySlices/{Tartan480x640, Tartan-C368x496, Tartan-C-T432x960, Tartan-C-T-TSKH432x960, Tartan-C-T-TSKH-kitti432x960, Tartan-C-T-TSKH-spring540x960}-{S,M}`, with the architecture config `sintel-S.json` / `sintel-M.json`
+(the spring and kitti evaluation configs differ from sintel only in dataset name, image size, scale and step count, checked for spring-M in section 16). Primary setting: SEA-RAFT input scale 0 (native size) for all; a second setting at scale 1 on Vimeo only (our headline pipeline's setting).
+Per checkpoint: (1) Sintel EPE, 200 evenly spaced pairs per pass at native size (as section 18); (2) **interpolation quality of the training-free warp blend** (splat both frames to the midpoint with that checkpoint's flows, average) on 500 evenly spaced Vimeo validation triplets
+(PSNR, SSIM) at scale 0 and scale 1, and on 150 evenly spaced AnimeRun test triplets per modality (colour, contour) at scale 0, which also gives the **ground-truth EPE on AnimeRun**; (3) label-free proxies on each target set: mean predicted uncertainty (the project's map),
+forward-backward error, and photometric warp error (all pixels). Then Spearman rank correlations across the 12 checkpoints between each predictor and the interpolation PSNR of the same domain. No generator is involved, so only the flow differs between rows.
+**Predictions (recorded in advance):**
+- P1: Sintel EPE correlates only weakly or moderately with Vimeo warp-blend PSNR (|rho| below 0.6), because spring540-M and kitti recipes interpolate well on Vimeo despite poorer Sintel accuracy.
+- P2: on AnimeRun, ground-truth EPE correlates strongly with warp-blend PSNR (rho below -0.7, i.e. lower EPE gives higher PSNR), because motion is large there and flow errors dominate.
+- P3: label-free proxies measured on the target domain predict that domain's interpolation PSNR better than Sintel EPE does; predicted uncertainty is the best of them (|rho| above 0.7 on both Vimeo and AnimeRun).
+- P4: S versus M differences are small compared with differences between training recipes.
+**Decision rules:** a proxy is called usable for estimator selection if |rho| is at least 0.7 with the interpolation PSNR of the same domain on **both** Vimeo and AnimeRun colour, and its sign agrees across domains; if it is below 0.5 or changes sign, it is reported as unreliable. Because n = 12, rank correlations carry wide
+uncertainty (a rho of 0.7 has a 95% interval of roughly 0.2 to 0.9) and this is stated with every value. **Limits:** 12 checkpoints, one run each; Sintel is in the training data of the TSKH family (section 21 confound); the warp blend is one way of using flow (a trained generator may change the ranking, as the
+generators of section 16 did slightly); Vimeo validation (4 sequence folders) and 10 AnimeRun scenes are small; scale 0 is not the best scale for every checkpoint (the spring checkpoint prefers scale 1 on Vimeo); AnimeRun frames are rendered animation.
+
 ### Current status and open items (20 Oct 2026)
 **Done:** data and flow cache (section 3-4); Models A, B, B_flow20, B_flow20_aug and seeds (9-12, 15, 17); selector go/no-go (14); Model C, control and probe (16); Sintel flow and uncertainty check (18);
 AnimeRun downloaded and the zero-shot evaluation run (19-20).
