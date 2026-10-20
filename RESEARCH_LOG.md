@@ -963,6 +963,39 @@ Test split (3,782 triplets; each run's best-validation checkpoint evaluated once
 
 **Results:** B_flow20 seeds pending.
 
+### 18. Sintel check of the fine-tuned flow and of the uncertainty map: design (written BEFORE running; 20 Oct 2026, 12:30)
+**Correction to earlier statements.** Sections 8, 14, 15 and 16 describe the Sintel checks as waiting on "Rahul's data and results". His interim report
+(13 Oct, the only material he has) is already his full result, so nothing further is coming from him. What the report does give (200 Sintel training pairs per pass,
+clean and final, native resolution, `--scale` as in the SEA-RAFT eval configs, mean EPE over both passes, occluded pixels not excluded; seen-in-training caveat as stated there):
+TSKH432x960-M mean EPE 0.494 (clean 0.420, final 0.567), spring540x960-M 1.720; and, for uncertainty, a **model-level** rank correlation of +0.97 between the mean predicted
+uncertainty and true EPE across the 12 checkpoints, with a **per-pixel** correlation within a single model of only about 0.41 on average, so uncertainty "is better for ranking
+models than for locating individual mistakes". It does **not** contain: the EPE of *our* fine-tuned SEA-RAFT, the EPE of the pipeline we actually used (spring540-M at
+scale 1 on Vimeo-sized frames), or per-pixel uncertainty measured with our `estimate_flow_unc` map. Those are what we still need.
+We therefore obtain Sintel ourselves: the official `MPI-Sintel-complete.zip` (5.6 GB, public, free for research; terms to be confirmed on the Sintel site and used for
+evaluation only, not redistributed) is downloaded to `CSC490/sintel_download/`, extracted (training folders only) to a separate new folder, and read with isolated Python.
+
+**Questions and design** (200 evenly spaced training pairs per pass, clean and final, as in the report, no training, no Vimeo):
+1. *Did fine-tuning damage the flow?* EPE (mean over pixels, then over pairs; also % pixels > 1 px and > 3 px) of: the original TSKH432-M at scale 0; Model C's
+   fine-tuned SEA-RAFT (`raft_best.pth`, step 4,000); spring540-M at scale 1 (the flow our headline pipeline uses). The probe's SEA-RAFT is not evaluated (it diverged and is
+   excluded from the final set).
+2. *Does our uncertainty map track real error?* Per-pixel Spearman correlation between `estimate_flow_unc` and EPE per pair (mean over pairs), and a
+   sparsification curve: EPE of the retained pixels as the most uncertain 10/20/50% are removed.
+3. Native resolution first (comparable to the report), then a Vimeo-like 448x256 downscale with flow rescaled, to see whether conclusions change at our working size.
+
+**Predictions (recorded in advance):**
+- P1: Model C's EPE is within 0.02 px of the original TSKH432-M (the flow moved only 0.1 px on Vimeo; if Sintel moves it more, that is a flag), i.e. fine-tuning on Vimeo
+  did not damage Sintel flow accuracy.
+- P2: our pipeline's estimator (spring540-M, scale 1) has clearly higher EPE than TSKH432-M on Sintel, consistent with the report (1.72 vs 0.49), even though it interpolated
+  slightly better on Vimeo; this decouples flow accuracy from interpolation quality.
+- P3: per-pixel Spearman correlation between our uncertainty map and EPE averages 0.3-0.5 (the report found 0.41), and the sparsification curve falls monotonically (removing
+  uncertain pixels lowers the EPE of the rest).
+**Decision rules:** if Model C's EPE is more than 0.05 px above the original, report that fine-tuning degraded the flow; if the sparsification curve is not monotonic or the
+correlation is below 0.2, the map is not usable as a selector input without a different formulation. Limits: Sintel is seen-in-training for both TSKH432-M and spring540-M
+(Spring and Sintel respectively), so absolute EPE is optimistic, only comparisons between checkpoints are meaningful; synthetic data; 200 pairs per pass; one seed of
+fine-tuning; no result here says anything about animation.
+
+**Results:** pending (download in progress).
+
 ### Plan (in order)
 1. ~~Let the flow cache finish; re-verify.~~ Done, see section 4.
 2. ~~64-triplet `--unc` test~~ done (section 8). Remaining: check the uncertainty against Sintel ground truth
