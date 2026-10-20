@@ -1232,6 +1232,21 @@ Its recommendations against the current state of the project:
 | Fine-tune on animation data, region/segment matching, distance-transform module, diffusion approaches, user study (3) | Not started; the unfreezing ablation for the animation stage is planned (section 16). |
 The report's order of work (metrics and statistics now, zero-shot ATD-12K next, Chamfer and region matching later) agrees with the plan in section 19.
 
+### 22. Quick novelty check and selector headroom on animation (20 Oct 2026, 16:10)
+**Novelty check (three web searches; NOT a literature review, and an absence of hits is not evidence of novelty).**
+- *Gating between flow-based and flow-free prediction by a confidence signal:* no paper found that does exactly this. Nearest neighbours: Zoom-In-to-Check (predicts a per-pixel blending mask between two warped images,
+  interpretable as an occlusion confidence; arxiv.org/abs/1812.01210), FLAVR (flow-free, avoids flow sensitivity; WACV 2023), AdaCoF (adaptive kernels and offsets; arxiv.org/abs/1907.10244), and, from the proposal,
+  error-aware ensembles (Chi et al.) and uncertainty guidance (Plack et al.). The proposed distinction "supervise the *relative benefit* under controlled motion errors" is not ruled out, and not confirmed.
+- *Flow accuracy versus interpolation quality:* a Stuttgart study (elib.uni-stuttgart.de, "Analysing the quality of interframe interpolation with optical flow") reports that RAFT flow does not always give better interpolated frames
+  than the less accurate ProFlow, on Middlebury, KITTI and Sintel. So "EPE does not predict interpolation quality" has precedent; a systematic multi-checkpoint, cross-domain version with label-free proxies was not found.
+- *Training flow-guided interpolation with corrupted flow:* nothing found that does this directly (nearest: a thesis on robustness to obstructions, and a semi-supervised scheme that generates frames and flows, arxiv.org/abs/2403.18092).
+  The search engine returned many patents, so coverage is poor; treat as "no direct precedent seen".
+**Selector headroom on animation, triplet level (from `diag_animerun/interp_per_triplet.csv`, no new run).** Oracle choice per triplet between the image-only A and a flow model, gain over the better single model:
+colour: Model C +0.15 dB (A better by more than 1 dB in 5% of triplets), `B_flow20_aug` +0.17, control +0.14, vanilla TSKH432-M warp blend +0.35; contour: Model C +0.48 (A better by more than 1 dB in 14%),
+`B_flow20_aug` +0.14, control +0.24, warp blend +0.69. A three-way oracle (A, `B_flow20_aug`, Model C) gives +0.28 dB (colour) and +0.27 dB (contour) over the best single model. So even where flow errors are common, whole-triplet
+gating has small headroom (0.15-0.5 dB, larger against the weakest flow model and on line art). **Spatial (per-block) headroom on animation is not measured**; on Vimeo the 32x32 oracle was about four times the triplet-level value
+(section 14), so it could be larger here. Conclusion: the selector is not supported as a stand-alone contribution by the evidence so far; a spatial oracle on animation is the cheap test that would change that.
+
 ### Current status and open items (20 Oct 2026)
 **Done:** data and flow cache (section 3-4); Models A, B, B_flow20, B_flow20_aug and seeds (9-12, 15, 17); selector go/no-go (14); Model C, control and probe (16); Sintel flow and uncertainty check (18);
 AnimeRun downloaded and the zero-shot evaluation run (19-20).
