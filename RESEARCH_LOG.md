@@ -18,7 +18,8 @@ Each entry says what is **verified** (checked with evidence), **not verified**, 
    on Sintel but its uncertainty output is damaged (16, 18). The requested checkpoint (TSKH432-M, scale 0) costs 0.08 dB against the spring540-M pipeline but is about 1.9× faster and 4.6× lighter.
 5. **Sintel accuracy does not predict Vimeo interpolation quality** (16, 18).
 6. **Animation (zero-shot, AnimeRun test scenes, section 20):** Model C beats the vanilla TSKH432-M warp blend by +0.40 dB PSNR on colour frames (LPIPS better on colour and contour) but not in PSNR on line-art contour frames, so "better than vanilla SEA-RAFT" is modest and mixed; our Vimeo-headline pipeline (spring540-M) is 0.6-0.7 dB behind the TSKH432-M pipelines on colour; Vimeo fine-tuning of SEA-RAFT did not help (EPE +0.59 px, PSNR slightly below the frozen control). Every SEA-RAFT checkpoint here was trained on Sintel, so zero-shot claims on animation are partly confounded (21).
-7. **Bugs found and fixed along the way:** inverted uncertainty map (8), Model C benchmark timing (16). **Main limits:** three seeds is few; the validation split has four sequence folders and was optimistic by about 0.26 dB;
+7. **Estimator study (12 SEA-RAFT checkpoints, training-free, section 23):** benchmark accuracy (Sintel EPE) is a poor guide to interpolation quality on other domains (rank correlation about -0.4 with Vimeo PSNR); the team's proposed proxies (predicted uncertainty, forward-backward error) do not predict it; the photometric warp error between the two input frames does (rho -0.68 to -0.97 across four settings, partly by construction). On Vimeo all checkpoints with Chairs-and-Things pre-training or more are within about 0.2 dB.
+8. **Bugs found and fixed along the way:** inverted uncertainty map (8), Model C benchmark timing (16). **Main limits:** three seeds is few; the validation split has four sequence folders and was optimistic by about 0.26 dB;
    most analyses are on Vimeo only.
 
 
@@ -1291,6 +1292,47 @@ forward-backward error, and photometric warp error (all pixels). Then Spearman r
 **Decision rules:** a proxy is called usable for estimator selection if |rho| is at least 0.7 with the interpolation PSNR of the same domain on **both** Vimeo and AnimeRun colour, and its sign agrees across domains; if it is below 0.5 or changes sign, it is reported as unreliable. Because n = 12, rank correlations carry wide
 uncertainty (a rho of 0.7 has a 95% interval of roughly 0.2 to 0.9) and this is stated with every value. **Limits:** 12 checkpoints, one run each; Sintel is in the training data of the TSKH family (section 21 confound); the warp blend is one way of using flow (a trained generator may change the ranking, as the
 generators of section 16 did slightly); Vimeo validation (4 sequence folders) and 10 AnimeRun scenes are small; scale 0 is not the best scale for every checkpoint (the spring checkpoint prefers scale 1 on Vimeo); AnimeRun frames are rendered animation.
+
+**Results of the estimator study** (20 Oct, 17:09-17:53, exit 0, no errors; `scripts/diagnostics/estimator_study.py` with 200 Sintel pairs per pass, 500 Vimeo validation triplets, 150 AnimeRun triplets per modality; raw output `CSC490/diag_estimator/study.{txt,json}`;
+warp-blend PSNR in dB, input scale 0 unless stated; the AnimeRun EPE is the ground-truth flow error in px):
+
+| Checkpoint | Sintel EPE | Vimeo PSNR s0 / s1 | AnimeRun colour PSNR (EPE) | AnimeRun contour PSNR |
+|---|---|---|---|---|
+| Tartan480x640-S / -M | 3.59 / 3.70 | 32.22 / 32.09, 32.26 / 32.16 | 24.96 (7.44), 25.05 (7.01) | 20.34, 20.57 |
+| Tartan-C368x496-S / -M | 3.11 / 3.44 | 32.24 / 32.10, 32.27 / 31.81 | 25.13 (6.69), 25.15 (6.47) | 20.14, 20.57 |
+| Tartan-C-T432x960-S / -M | 2.36 / 2.51 | 32.96 / 33.05, 32.96 / 32.84 | 25.30 (5.65), 25.38 (5.33) | 20.83, 20.96 |
+| Tartan-C-T-TSKH432x960-S / -M | 0.64 / **0.50** | 32.86 / 32.71, 32.81 / 32.74 | 25.33 (4.88), 25.38 (**4.42**) | 21.14, 21.18 |
+| ...-TSKH-kitti432x960-S / -M | 1.24 / 0.76 | 32.91 / 32.81, 32.93 / 32.79 | 25.14 (8.15), 25.32 (5.79) | 21.08, 21.13 |
+| ...-TSKH-spring540x960-S / -M | 2.13 / 1.72 | 32.95 / **33.20**, 33.00 / **33.21** | 24.54 (12.41), 24.97 (10.75) | 20.87, 21.18 |
+
+Ranges across the 12 checkpoints: Sintel EPE 0.49-3.70 (7x), Vimeo warp-blend PSNR 32.22-33.00 at scale 0 (spread **0.78 dB**; 1.4 dB at scale 1), AnimeRun colour PSNR 24.54-25.38 (0.84 dB) while its GT EPE spans 4.4-12.4 px, contour PSNR 20.14-21.18. S versus M differs by at most 0.05 dB on Vimeo within any recipe.
+
+Spearman rank correlation across the 12 checkpoints between a predictor and the interpolation PSNR of the same domain (a predictor of "worse flow" is expected to give a *negative* rho; n = 12, so a rho of 0.7 has a 95% interval of roughly 0.2-0.9):
+
+| Predictor | Vimeo s0 | Vimeo s1 | AnimeRun colour | AnimeRun contour |
+|---|---|---|---|---|
+| Sintel EPE | −0.43 | −0.44 | −0.47 | −0.87 |
+| ground-truth EPE on AnimeRun | | | −0.92 | −0.86 |
+| predicted uncertainty | −0.31 | −0.42 | **+0.20** | −0.35 |
+| forward-backward error | −0.28 | −0.50 | **+0.62** | **+0.22** |
+| **photometric warp error** | **−0.68** | **−0.85** | **−0.97** | **−0.94** |
+
+Extra correlations (same data): on AnimeRun, photometric error also tracks the ground-truth EPE (rho +0.89 colour, +0.87 contour) while uncertainty (−0.39, −0.08) and forward-backward error (−0.44, −0.47) point the *wrong way*; on Vimeo, Sintel EPE correlates with photometric error and uncertainty at +0.74 and with forward-backward error at +0.39; Sintel EPE versus the AnimeRun
+ground-truth EPE: only +0.35.
+
+**Predictions against outcome:**
+- P1 (Sintel EPE weakly or moderately correlated with Vimeo PSNR, |rho| below 0.6): **held** (−0.43, −0.44).
+- P2 (ground-truth EPE strongly correlated with PSNR on AnimeRun, rho below −0.7): **held** (−0.92, −0.86).
+- P3 (label-free proxies on the target domain predict that domain's PSNR better than Sintel EPE, with uncertainty best and |rho| above 0.7 on both): **did not hold for uncertainty or forward-backward error** (weak on Vimeo, wrong sign on AnimeRun). The **photometric warp error** was the best predictor of all, better than Sintel EPE and on AnimeRun better than the ground-truth EPE itself.
+- P4 (S versus M small compared with recipes): **held** (at most 0.05 dB within a recipe on Vimeo, against 0.8 dB between recipes).
+**Decision rule** (usable if |rho| is at least 0.7 with same-domain PSNR on both Vimeo and AnimeRun colour with agreeing sign): photometric warp error **meets it at three of four settings** (Vimeo s1 −0.85, AnimeRun colour −0.97, contour −0.94) and **just misses at Vimeo scale 0 (−0.68)**; uncertainty and forward-backward error are **unreliable** (below 0.5 on Vimeo, wrong sign on AnimeRun).
+
+**Reading:** (1) On natural video, flow accuracy barely matters for warp-based interpolation here: a 7x spread in Sintel EPE moves Vimeo PSNR by under 1 dB, and every checkpoint with Chairs-and-Things pre-training or more lands within about 0.2 dB. On animation the flow errors are much larger and rank-correlate strongly with PSNR, but the PSNR spread is still only about 1 dB. (2) The benchmark
+ranking (Sintel EPE) is a poor guide to other domains, even for flow accuracy itself (+0.35 against the AnimeRun EPE). (3) The proxies the team's interim report proposed, predicted uncertainty and forward-backward consistency, which were validated against Sintel EPE only, do **not** predict interpolation quality across checkpoints on Vimeo or AnimeRun; the simple **photometric error between the two input frames after warping**
+did, and needs no ground truth and not even the middle frame. **Important caveat:** the photometric error is close to what the warp blend's PSNR measures (agreement of the warped frames), so its high correlation with interpolation PSNR is partly by construction; it is still a label-free selector for warp-based interpolation, and its correlation with the true flow error on AnimeRun (+0.88) shows it is
+not only a restatement. (4) Practical guideline suggested by this study (not yet validated beyond these domains): to pick a SEA-RAFT checkpoint for warping-based interpolation on a new domain without ground truth, rank candidates by photometric warp error on a few hundred unlabeled frame pairs, not by benchmark EPE or predicted uncertainty.
+**Caveats:** only 12 checkpoints and one run each, so every rank correlation is imprecise and differences between neighbouring checkpoints are within noise; the training-free warp blend is one use of flow (a trained generator reshuffled the ranking slightly in section 16); Sintel is in the training data of the TSKH family (section 21); the Vimeo validation split has four sequence folders and AnimeRun has 10 scenes; scale 0 is not each checkpoint's best scale;
+no confidence intervals were computed for the correlations. Novelty is **not** established (section 22: precedent exists for accuracy not predicting interpolation quality; no precedent seen for the proxy comparison, from three quick searches only).
 
 ### 24. ATD-12K: provenance and zero-shot evaluation design (written BEFORE any result; 20 Oct 2026, 17:34)
 **Provenance and checks.** Obtained from the authors' own OneDrive link in the AnimeInterp README (`github.com/lisiyao21/AnimeInterp`, "Data (OneDrive)"), by `curl` with `download=1` and a browser-like user agent (Google Drive refused the request: "Too many users have viewed or downloaded
