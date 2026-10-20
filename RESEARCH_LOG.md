@@ -1106,7 +1106,7 @@ SEA-RAFT against the ground truth, on colour and on contour frames; (2) interpol
 and Model C; (3) only then decide on animation-stage training (the unfreezing ablation of section 16). Limits already known: 30 clips is small; consecutive rendered frames may not match the eased,
 held-frame timing of hand-drawn animation; contour frames are rendered lines, not hand sketches.
 
-**AnimeRun downloaded and inspected (20 Oct, 15:20).** `AnimeRun_data.zip`, 22,307,813,808 bytes (22.3 GB; much larger than the "small" the frame count suggested), via `gdown`; 51,368 files,
+**AnimeRun downloaded and inspected (20 Oct, 15:18).** `AnimeRun_data.zip`, 22,307,813,808 bytes (22.3 GB; much larger than the "small" the frame count suggested), via `gdown`; 51,368 files,
 top folder `AnimeRun_v2/{train,test}/` with `Frame_Anime` (colour frames; per scene `color_1`, `color_2`, `color_3` for the Agent 327 scenes and `original` for the others), `contour` (one
 line-art PNG per frame), `Flow/<scene>/{forward,backward}/*.flo` (ground-truth optical flow), `LineArea`, `Segment`, `SegMatching`, `UnmatchedForward/Backward`. **The split is by scene**: 20
 train scenes and 10 test scenes (test: agent_basement1_descent, agent_indoor2_fighting, cami_02_05_A, cami_03_01_A, cami_06_04_A, cami_07_01_A_part1, cami_07_01_A_part2, cami_10_1_A,
@@ -1115,7 +1115,7 @@ sprite_050_0150_A, sprite_080_0010_A), but the same three films appear in train 
 `CSC490/animerun_data/`. Not checked yet: frame size, `.flo` header, and which frame pair a flow file belongs to (the file numbering is not the same across scenes, e.g. `Image0187.flo`
 versus `0092.flo`); this is verified with a warp test, as for the Vimeo flows, before any number is trusted.
 
-### 20. Zero-shot animation evaluation on AnimeRun test scenes: design (written BEFORE any result; 20 Oct 2026, 15:25)
+### 20. Zero-shot animation evaluation on AnimeRun test scenes: design (written BEFORE any result; 20 Oct 2026, 15:19)
 Question: on animation frames, how good is the Vimeo-trained pipeline, and does Model C beat the vanilla SEA-RAFT baselines? No training, no animation data used for fitting anything.
 Data: AnimeRun test scenes only (10 scenes), two modalities: **colour** (`color_1` / `original`) and **contour** (line-art frames).
 
