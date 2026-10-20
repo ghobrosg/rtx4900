@@ -748,6 +748,14 @@ retraining on train + validation for a final model would remove that option and 
    was rejected: peak memory is about 30 of 32 GB and both would slow down.
 5. Final reporting: all models of the final set evaluated once on the test split with `inference/compare.py`.
 
+**Open item (20 Oct): the spring540-M versus TSKH432-M comparison is not budget-matched.** `B_flow20_aug` with spring540-M flow had 100,000 training steps on
+those flows; the TSKH432-M models (control, Model C) are that same generator plus only 8,000 steps of adaptation to the new flow. The 0.08 dB test gap in
+favour of spring (section 16) may therefore partly reflect the short adaptation, not the estimator. Is 8,000 steps "enough"? For the question asked (does
+tuning SEA-RAFT through the loss help at these conservative settings) yes: validation PSNR and flow deviation are flat after step 4,000 and the test
+difference to the control is -0.001 dB. For a claim about which estimator is better for interpolation it is not. A matched test would cache TSKH432-M scale-0
+flows for all triplets (about 1 h) and train `B_flow20_aug` from scratch on them for 100,000 steps (about 3.4 h solo); not run, not required for the team's
+plan of using the 8k-step model as a base, to be run only if that claim matters.
+
 **Later, not now: Model C on animation sketches (team goal stated 2026-10-19).** Feasible in principle because the loss needs triplets, not
 ground-truth flow. Prerequisites and risks recorded here so they are not forgotten; nothing below has been checked or built:
 - Data: triplets of consecutive frames; availability and licences of animation datasets (for example ATD-12K, **unverified**) or our own clips
