@@ -1156,6 +1156,61 @@ animation" result is therefore partly confounded by prior exposure to rendered a
 animation; contour frames are rendered lines, not hand sketches; consecutive rendered frames may not show the eased or held timing of hand-drawn animation; the generator and A were trained on
 Vimeo only; Sintel-style checkpoints saw synthetic data, Model C's fine-tuning saw Vimeo.
 
+**Results of the zero-shot AnimeRun evaluation** (20 Oct, flow 15:21-15:25, interpolation 15:25-15:33; `scripts/diagnostics/animerun_check.py {flow,interp} ... --n 300`; 300 evenly spaced pairs / triplets
+per modality from the 10 test scenes; no errors; raw outputs `CSC490/diag_animerun/{flow.txt,interp.txt,interp_per_triplet.csv}`). Mean ground-truth motion of the sampled pairs 18.2 px (Vimeo: about 6 px;
+Agent 327 scenes above 30 px). Flow files are named by source frame, forward `k.flo` maps frame k to k+1 (verified with a warp test, section 19).
+
+*Part 1, flow error (EPE, px; all pixels; native frame size):*
+
+| Variant | colour | contour | > 1 px / > 3 px (colour, %) | colour by film: agent / cami / sprite |
+|---|---|---|---|---|
+| TSKH432-M original, scale 0 | **5.53** | 6.68 | 30.2 / 17.1 | 7.39 / 5.98 / 1.02 |
+| Model C SEA-RAFT (tuned), scale 0 | 6.12 | 6.94 | 30.6 / 17.5 | 9.33 / 6.22 / 1.03 |
+| spring540-M, scale 1 (our headline pipeline) | 13.65 | 11.91 | 59.7 / 44.5 | 24.52 / 11.88 / 4.61 |
+| spring540-M, scale 0 | 11.33 | 11.22 | 54.9 / 36.1 | 19.61 / 10.25 / 3.42 |
+
+*Part 2, interpolation (mean over 300 triplets per modality; PSNR dB / SSIM / LPIPS; models are the Vimeo-trained ones, unchanged):*
+
+| Method | colour PSNR / SSIM / LPIPS | contour PSNR / SSIM / LPIPS |
+|---|---|---|
+| Frame average | 20.99 / 0.732 / 0.209 | 17.49 / 0.650 / 0.219 |
+| Warp blend, TSKH432-M flow (no learning) | 25.40 / 0.865 / 0.122 | 21.17 / 0.824 / 0.146 |
+| Warp blend, spring540-M flow (no learning) | 24.64 / 0.850 / 0.167 | 21.26 / 0.823 / 0.180 |
+| A (image only) | 24.43 / 0.839 / 0.194 | 20.79 / 0.808 / 0.206 |
+| B_flow20_aug (spring flow, scale 1) | 25.20 / 0.856 / 0.150 | 21.49 / 0.833 / 0.155 |
+| Control (TSKH432-M frozen) | **25.92** / 0.865 / 0.119 | **21.48** / 0.837 / 0.137 |
+| Model C (TSKH432-M tuned) | 25.80 / **0.869** / **0.113** | 21.16 / **0.838** / **0.131** |
+
+Per film, colour PSNR of Model C: agent 23.05, cami 28.53, sprite 19.13 (agent scenes have the largest motion; sprite frames are the hardest per pixel).
+Paired differences, first minus second (95% bootstrap CI over triplets; **triplets are clustered by scene, so the CIs are optimistic**):
+- Model C − warp blend TSKH432-M: colour PSNR **+0.396** [+0.263, +0.519] (win 67%), LPIPS −0.0088 [−0.0112, −0.0063]; contour PSNR −0.006 [−0.199, +0.161], LPIPS −0.0147 [−0.0174, −0.0119].
+- Model C − warp blend spring540-M: colour PSNR +1.160 [+0.978, +1.351], LPIPS −0.054; contour PSNR −0.102 [−0.309, +0.080], LPIPS −0.048.
+- Model C − A: colour +1.368 [+1.093, +1.626], LPIPS −0.082; contour +0.373 [+0.135, +0.622], LPIPS −0.075.
+- Model C − control: colour −0.122 [−0.249, −0.011], LPIPS −0.0062; contour −0.321 [−0.380, −0.267], LPIPS −0.0061 (the control is slightly ahead in PSNR, Model C slightly ahead in LPIPS).
+- B_flow20_aug − Model C: colour −0.598 [−0.796, −0.399], LPIPS +0.037; contour +0.332 [+0.231, +0.436], LPIPS +0.024.
+- B_flow20_aug − A: colour +0.769, contour +0.704 (both with LPIPS clearly better).
+
+**Predictions against outcome:**
+- P1 (flow, colour): TSKH432-M below spring540-M **held** (5.5 vs 13.6 px); EPE far above Sintel's (0.5 px) **held** (animation: large motion, flat colour); Model C within 0.1 px of the original **did not hold**:
+  it is **0.59 px worse** on colour (+11%, and 0.26 px worse on contour), so the Vimeo-tuned flow generalises slightly *worse* to animation.
+- P2 (contour EPE at least twice the colour EPE) **did not hold**: contour is only about 1.2x colour for TSKH432-M (6.68 vs 5.53) and lower than colour for spring540-M scale 1; large-motion errors dominate on both.
+- P3 (every learned model beats the vanilla warp blend of its own estimator; Model C about equal to its control; B_flow20_aug within 0.3 dB of Model C): partly. Model C beats the TSKH432-M warp blend by +0.40 dB and
+  B_flow20_aug beats the spring warp blend by +0.56 dB on colour (**held**); Model C is within 0.12 dB of the control (**held**); B_flow20_aug is **0.60 dB below** Model C on colour (**did not hold**).
+- P4 (flow-guided advantage over A shrinks on contour; everything scores lower than on Vimeo): **held**: Model C − A falls from +1.37 (colour) to +0.37 (contour); all methods score 21-26 dB against 34-35 dB on Vimeo.
+- P5 (Model C beats the vanilla TSKH432-M warp blend by more than 1 dB on colour): **did not hold** (+0.40 dB). It beats the *spring540-M* warp blend (our headline estimator) by +1.16 dB.
+**Decision rule for "Model C is better than the vanilla SEA-RAFT baseline on animation"** (ahead in PSNR and LPIPS, CI excluding 0, on both modalities): **not met**. Against the vanilla TSKH432-M warp blend, Model C is ahead on both
+metrics on **colour** frames (+0.40 dB, LPIPS −0.009) but only ahead in LPIPS on **contour** frames (PSNR difference −0.006 dB, CI spans 0). Result to report: **modest and mixed**, better perceptually (LPIPS) on both modalities, a
+small PSNR gain on colour only, no PSNR gain on line art.
+
+**Reading:**
+- On animation the *flow estimator* matters much more than on Vimeo: our Vimeo-headline pipeline (spring540-M, scale 1) has a 13.6 px EPE here and is 0.6-0.7 dB behind the TSKH432-M pipelines on colour, the reverse of
+  the Vimeo ranking (section 16). Large motion (agent scenes, 18 px mean) is where all methods lose most.
+- Fine-tuning SEA-RAFT on Vimeo did not help on animation either: the tuned network has a higher EPE than the original (+0.59 px colour) and Model C is slightly behind its frozen control in PSNR (−0.12 / −0.32 dB), though not in
+  LPIPS. This supports keeping SEA-RAFT frozen as the default for the animation stage and testing unfreezing only as the planned ablation (section 16).
+- Absolute quality is low (about 25 dB colour, 21 dB contour): a large domain gap plus large motion; the contour modality shows the smallest gains from flow guidance.
+- **Caveats:** every checkpoint was trained on Sintel (section 21 confound); only 10 test scenes of three films, so scene-level clustering makes the CIs optimistic; 300 of about 1,000 triplets per modality; rendered 3D-to-2D
+  animation, not hand-drawn; contour frames are rendered lines; consecutive frames, so no eased or held-frame timing; zero-shot, one seed per model; flow EPE is on all pixels including occluded ones.
+
 ### 21. Teammate literature report in `docs/` (pushed 20 Oct) and how it maps onto what exists
 Two PDFs by a teammate: a two-page summary and a twelve-page report ("Better Metrics and Sketch Interpolation"; "Evaluation Metrics, Datasets, and Methods for Video/Animation Frame
 Interpolation"). The text is written in the second person and states that the sources were checked via arXiv; it flags its own unverified items (the SNU-FILM original paper, the "AutoInbetween"
