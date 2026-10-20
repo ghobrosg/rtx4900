@@ -17,6 +17,7 @@ Each entry says what is **verified** (checked with evidence), **not verified**, 
 4. **Model C (SEA-RAFT tuned through the interpolation loss) gave no measurable gain** over its frozen-SEA-RAFT control (test −0.001 dB); without the deviation penalty it diverged; the fine-tuned flow stays about as accurate
    on Sintel but its uncertainty output is damaged (16, 18). The requested checkpoint (TSKH432-M, scale 0) costs 0.08 dB against the spring540-M pipeline but is about 1.9× faster and 4.6× lighter.
 5. **Sintel accuracy does not predict Vimeo interpolation quality** (16, 18).
+6a. **Animation, ATD-12K (zero-shot, 2,000 test triplets, section 24):** Model C beats the vanilla TSKH432-M warp blend by +0.50 dB PSNR and 0.008 LPIPS (both CIs exclude 0) and the image-only A by +1.30 dB; the gain over the warp blend shrinks from +0.82 (easy) to +0.06 (hardest level); no comparison with published methods yet.
 6. **Animation (zero-shot, AnimeRun test scenes, section 20):** Model C beats the vanilla TSKH432-M warp blend by +0.40 dB PSNR on colour frames (LPIPS better on colour and contour) but not in PSNR on line-art contour frames, so "better than vanilla SEA-RAFT" is modest and mixed; our Vimeo-headline pipeline (spring540-M) is 0.6-0.7 dB behind the TSKH432-M pipelines on colour; Vimeo fine-tuning of SEA-RAFT did not help (EPE +0.59 px, PSNR slightly below the frozen control). Every SEA-RAFT checkpoint here was trained on Sintel, so zero-shot claims on animation are partly confounded (21).
 7. **Estimator study (12 SEA-RAFT checkpoints, training-free, section 23):** benchmark accuracy (Sintel EPE) is a poor guide to interpolation quality on other domains (rank correlation about -0.4 with Vimeo PSNR); the team's proposed proxies (predicted uncertainty, forward-backward error) do not predict it; the photometric warp error between the two input frames does (rho -0.68 to -0.97 across four settings, partly by construction). On Vimeo all checkpoints with Chairs-and-Things pre-training or more are within about 0.2 dB.
 8. **Bugs found and fixed along the way:** inverted uncertainty map (8), Model C benchmark timing (16). **Main limits:** three seeds is few; the validation split has four sequence folders and was optimistic by about 0.26 dB;
@@ -1351,6 +1352,38 @@ breakdowns by difficulty `level` and by `general_motion_type`; paired bootstrap 
 - P4: PSNR on the motion region of interest is lower than on the full frame for every method.
 **Decision rule:** "Model C is better than the vanilla SEA-RAFT baseline on ATD-12K" is stated only if Model C is ahead in PSNR **and** LPIPS over all 2,000 triplets with 95% CIs excluding 0 against the vanilla TSKH432-M warp blend; the breakdown by level is reported descriptively. Which flow estimator is better is judged by interpolation here (no ground-truth flow is used from ATD-12K).
 **Limits:** zero-shot, one seed per model; every SEA-RAFT checkpoint was trained on Sintel (section 21 confound); 540p frames, models run at native 960x540; the difficulty levels and RoI are the dataset authors' annotations; license unstated; evaluation only, no animation-trained model yet.
+
+**Results of the ATD-12K zero-shot evaluation** (20 Oct, 17:35-19:10, exit 0, no errors; `scripts/diagnostics/atd12k_check.py`, all 2,000 test triplets at 540p, target `frame2`; raw output `CSC490/diag_atd12k/{atd12k.txt,atd12k_per_triplet.csv}`).
+Levels in the test set: 798 triplets of level 0, 634 of level 1, 568 of level 2; motion types: Translation 1,056, Rotation 556, Deformation 275, Scaling 113.
+
+| Method | PSNR | SSIM | LPIPS | PSNR on motion RoI | PSNR level 0 / 1 / 2 |
+|---|---|---|---|---|---|
+| Frame average | 24.82 | 0.871 | 0.124 | 21.86 | 26.47 / 24.52 / 22.84 |
+| Warp blend, TSKH432-M flow (no learning) | 28.37 | 0.9225 | 0.0898 | 25.33 | 30.61 / 27.98 / 25.64 |
+| Warp blend, spring540-M flow (no learning) | 27.96 | 0.9216 | 0.0962 | 24.91 | 30.59 / 27.45 / 24.83 |
+| A (image only) | 27.57 | 0.9168 | 0.1173 | 24.51 | 30.49 / 26.82 / 24.30 |
+| B_flow20_aug (spring flow, scale 1) | 28.24 | 0.9241 | 0.0933 | 25.19 | 31.17 / 27.75 / 24.69 |
+| Control (TSKH432-M frozen) | 28.68 | 0.9211 | 0.0905 | 25.65 | 31.38 / 28.29 / 25.31 |
+| **Model C** (TSKH432-M tuned) | **28.87** | **0.9258** | **0.0817** | **25.79** | **31.43 / 28.47 / 25.70** |
+
+Paired differences, first minus second (95% bootstrap CI over triplets; win = first better; by level 0 / 1 / 2):
+- Model C − warp blend TSKH432-M: PSNR **+0.500** [+0.451, +0.546], win 79%, LPIPS −0.0081 [−0.0092, −0.0070]; by level +0.82 / +0.49 / +0.06.
+- Model C − warp blend spring540-M: PSNR +0.906 [+0.850, +0.960], LPIPS −0.0146; by level +0.84 / +1.02 / +0.86.
+- Model C − A: PSNR +1.295 [+1.212, +1.386], win 86%, LPIPS −0.0356; by level +0.95 / +1.64 / +1.40.
+- Model C − control: PSNR +0.189 [+0.144, +0.234], win 59%, LPIPS −0.0089 [−0.0104, −0.0075]; by level +0.06 / +0.18 / +0.38.
+- B_flow20_aug − Model C: PSNR −0.620 [−0.673, −0.567], LPIPS +0.0116; B_flow20_aug − A: PSNR +0.675 [+0.613, +0.742], LPIPS −0.0240.
+
+**Predictions against outcome:** P1 (24-31 dB): **held** (24.8-28.9). P2 (Model C and the control at or above `B_flow20_aug`; Model C within 0.3 dB of the control; Model C ahead of the vanilla TSKH432-M warp blend by 0.2-0.8 dB; A below all flow-guided learned models): **held on every part**
+(28.87 and 28.68 against 28.24; +0.19; +0.50; A 27.57 below 28.24-28.87). P3 (flow advantage over A grows with the difficulty level): **only partly**: Model C − A rises from +0.95 (level 0) to +1.64 (level 1) but falls to +1.40 (level 2), and `B_flow20_aug` − A is not monotonic (+0.68 / +0.92 / +0.39).
+P4 (RoI PSNR below full-frame PSNR for every method): **held** (by about 2.5-3.0 dB).
+**Decision rule** ("Model C is better than the vanilla SEA-RAFT baseline on ATD-12K": ahead in PSNR **and** LPIPS over all 2,000 triplets with 95% CIs excluding 0): **met**, against the vanilla TSKH432-M warp blend (PSNR +0.50, LPIPS −0.008) and against the vanilla spring540-M warp blend (+0.91 dB, LPIPS −0.015).
+
+**Reading and caveats:**
+- On ATD-12K the claim from the team's goal holds, modestly: **+0.5 dB and a lower LPIPS over vanilla SEA-RAFT (TSKH432-M) warping, +1.3 dB over the image-only model**. This is better than on AnimeRun (section 20), where the PSNR gain was only +0.40 on colour and none on contour; ATD-12K has real anime frames and many more triplets.
+- The advantage over the plain warp blend is **largest on easy triplets (+0.82 dB at level 0) and almost vanishes on the hardest (+0.06 at level 2)**: where flow is hardest, the Vimeo-trained generator adds nothing on top of the warp. Frame average and A degrade fastest with difficulty, as expected.
+- Model C is ahead of its frozen control here (+0.19 dB, growing with difficulty), whereas on AnimeRun colour the control was ahead by 0.12 dB (section 20) and on Vimeo they were identical (section 16). So the effect of fine-tuning on Vimeo is small and **dataset-dependent (±0.2 dB)**, from a single fine-tuning run each; the CIs cover test triplets only, not fine-tuning randomness, so no firm conclusion about fine-tuning.
+- **No comparison with published methods was made.** Their numbers are not in this log; the protocol (resolution, full frame versus region of interest, per-triplet versus pooled PSNR, which test split) must be checked in their papers before any comparison, and our models are zero-shot from Vimeo with a SEA-RAFT trained on Sintel (section 21 confound).
+- Other limits: one seed per model; 540p frames; license of the data unstated; no animation-trained model yet; `B_flow20_aug` was run with scale-1 spring flow at 1920x1080 internally.
 
 ### Current status and open items (20 Oct 2026)
 **Done:** data and flow cache (section 3-4); Models A, B, B_flow20, B_flow20_aug and seeds (9-12, 15, 17); selector go/no-go (14); Model C, control and probe (16); Sintel flow and uncertainty check (18);
