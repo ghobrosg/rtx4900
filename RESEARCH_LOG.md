@@ -1089,6 +1089,23 @@ is that the interpolation loss supervises only the two flow channels of the six-
 accurate than TSKH432-M on Sintel at our working size, and the Sintel ranking does not predict interpolation quality on Vimeo. Limits: Sintel is seen-in-training for both families; 200 pairs; no
 CIs; one fine-tuned model; synthetic data; nothing here concerns animation.
 
+### 19. Animation data: what was checked and the next step (20 Oct 2026, 14:00)
+**Checked from the datasets' own pages (fetched 20 Oct; terms must still be read in full before any redistribution; both are used for evaluation and research only):**
+- **AnimeRun** (project page `lisiyao21.github.io/projects/AnimeRun`): "Dataset is released under CC-BY-NC 4.0 License" (non-commercial; fine for coursework), code MIT. Content as stated on the
+  page: renderings of three open-source films (Agent 327: 8 clips / 741 frames; Caminandes 3: 16 clips / 1,565 frames; Sprite Fright: 6 clips / 513 frames; total 30 clips, 2,891 frames),
+  colour frames, **black-and-white contour-line frames**, and **pixel-level ground-truth optical flow** plus region-level segment matching. Frame size, flow format and train/test split are
+  not stated on the page (to be checked after download). Download: one Google Drive file linked from the page.
+- **ATD-12K** (`github.com/lisiyao21/AnimeInterp`): 12,000 animation triplets (folders `train_10k`, `test_2k_ann` imply about 10,000 train and 2,000 annotated test triplets, JSON
+  annotations for the test set, precomputed SGM flows); download links on Google Drive and OneDrive; **the README states a licence only for the code (MIT), none for the data**; a third-party
+  mirror lists the archive at about 17 GB. Not downloaded.
+**Decision:** AnimeRun first. It is small, has ground-truth flow (so vanilla SEA-RAFT against Model C's SEA-RAFT can be compared as flow estimators, not only through interpolation) and has
+contour-line frames, the closest thing to the "sketch" data of the team's goal. ATD-12K afterwards as the larger interpolation set once its terms are clearer. The archive is downloaded with
+`gdown` (installed into the project venv, version 6.4.2; its CLI takes the file ID, not `--fuzzy`; the first attempt with `--fuzzy` failed with an argument error and downloaded nothing) into `CSC490/animerun_download/` (new empty folder, untrusted data), extracted to a separate folder and read with isolated Python.
+**Plan after download (all zero-shot, no training; design to be written down with predictions before results):** (1) flow error (EPE) of vanilla SEA-RAFT (TSKH432-M and spring540-M) and Model C's
+SEA-RAFT against the ground truth, on colour and on contour frames; (2) interpolation on consecutive-frame triplets (t, t+1, t+2) split by film: vanilla SEA-RAFT warp blend, A, B_flow20_aug, the control
+and Model C; (3) only then decide on animation-stage training (the unfreezing ablation of section 16). Limits already known: 30 clips is small; consecutive rendered frames may not match the eased,
+held-frame timing of hand-drawn animation; contour frames are rendered lines, not hand sketches.
+
 ### Plan (in order)
 1. ~~Let the flow cache finish; re-verify.~~ Done, see section 4.
 2. ~~64-triplet `--unc` test~~ done (section 8). Remaining: check the uncertainty against Sintel ground truth
