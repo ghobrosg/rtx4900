@@ -1106,6 +1106,40 @@ SEA-RAFT against the ground truth, on colour and on contour frames; (2) interpol
 and Model C; (3) only then decide on animation-stage training (the unfreezing ablation of section 16). Limits already known: 30 clips is small; consecutive rendered frames may not match the eased,
 held-frame timing of hand-drawn animation; contour frames are rendered lines, not hand sketches.
 
+**AnimeRun downloaded and inspected (20 Oct, 15:20).** `AnimeRun_data.zip`, 22,307,813,808 bytes (22.3 GB; much larger than the "small" the frame count suggested), via `gdown`; 51,368 files,
+top folder `AnimeRun_v2/{train,test}/` with `Frame_Anime` (colour frames; per scene `color_1`, `color_2`, `color_3` for the Agent 327 scenes and `original` for the others), `contour` (one
+line-art PNG per frame), `Flow/<scene>/{forward,backward}/*.flo` (ground-truth optical flow), `LineArea`, `Segment`, `SegMatching`, `UnmatchedForward/Backward`. **The split is by scene**: 20
+train scenes and 10 test scenes (test: agent_basement1_descent, agent_indoor2_fighting, cami_02_05_A, cami_03_01_A, cami_06_04_A, cami_07_01_A_part1, cami_07_01_A_part2, cami_10_1_A,
+sprite_050_0150_A, sprite_080_0010_A), but the same three films appear in train and test, so it is **not a film-level split**. The test subset needed for the zero-shot evaluation
+(test `contour`, `Flow`, and `Frame_Anime` variants `color_1` / `original` only) is extracted by an isolated Python process (`-I`; `zipfile` verifies each member's CRC while reading) to
+`CSC490/animerun_data/`. Not checked yet: frame size, `.flo` header, and which frame pair a flow file belongs to (the file numbering is not the same across scenes, e.g. `Image0187.flo`
+versus `0092.flo`); this is verified with a warp test, as for the Vimeo flows, before any number is trusted.
+
+### 20. Zero-shot animation evaluation on AnimeRun test scenes: design (written BEFORE any result; 20 Oct 2026, 15:25)
+Question: on animation frames, how good is the Vimeo-trained pipeline, and does Model C beat the vanilla SEA-RAFT baselines? No training, no animation data used for fitting anything.
+Data: AnimeRun test scenes only (10 scenes), two modalities: **colour** (`color_1` / `original`) and **contour** (line-art frames).
+
+**Part 1, flow accuracy** (ground-truth flow, forward direction, endpoint error in px, mean over all pixels then over pairs, plus % above 1 and 3 px): vanilla TSKH432-M (scale 0), vanilla
+spring540-M (scale 1 and 0), and Model C's SEA-RAFT (scale 0), on colour and on contour frames, at native frame size, on up to 300 evenly spaced pairs per modality.
+**Part 2, interpolation** on consecutive-frame triplets (t, t+1, t+2; target t+1), up to 300 evenly spaced triplets per modality: PSNR, SSIM, LPIPS (AlexNet) of: the training-free warp blend
+with vanilla TSKH432-M flow and with vanilla spring540-M flow; the image-only A; B_flow20_aug (live spring540-M flow, scale 1, as in our headline pipeline); the control; and Model C (own live
+flow, scale 0), all as trained on Vimeo, plus the frame average. Paired differences with bootstrap CIs over triplets. Models are fully convolutional; frames are padded to a multiple of 8.
+
+**Predictions (recorded in advance):**
+- P1 (flow, colour frames): TSKH432-M has lower EPE than spring540-M (as on Sintel); EPE on animation is higher than on Sintel at comparable size (flat colour regions); Model C's EPE is
+  within 0.1 px of the original's.
+- P2 (flow, contour frames): EPE at least twice as high as on colour frames for every variant (line art has little texture to match).
+- P3 (interpolation, colour): every learned model beats the vanilla warp blend of the *same* estimator; Model C is about equal to the control; B_flow20_aug is within 0.3 dB of Model C.
+- P4 (interpolation, contour): the advantage of flow-guided models over the image-only A shrinks or reverses compared with colour frames (flow is less reliable on line art), and all models score
+  lower on animation than on Vimeo (domain shift).
+- P5 (the team's goal, "ours beats SEA-RAFT"): Model C beats the vanilla TSKH432-M warp blend by more than 1 dB on colour frames; on contour frames the margin is smaller and could be negative.
+**Decision rules:** the statement "Model C is better than the vanilla SEA-RAFT baseline on animation" is made only if, on the same triplets, Model C is ahead in PSNR **and** LPIPS with a paired
+95% CI excluding 0, on **both** modalities; otherwise the result is reported as mixed and per modality. Which flow estimator is better on animation is judged by the ground-truth EPE of Part 1, not by
+interpolation PSNR (section 18 showed the two can disagree).
+**Limits:** 10 test scenes from three films, so triplets are strongly clustered by scene and the CIs over triplets are optimistic; zero-shot only; rendered 3D-to-2D animation, not hand-drawn
+animation; contour frames are rendered lines, not hand sketches; consecutive rendered frames may not show the eased or held timing of hand-drawn animation; the generator and A were trained on
+Vimeo only; Sintel-style checkpoints saw synthetic data, Model C's fine-tuning saw Vimeo.
+
 ### Plan (in order)
 1. ~~Let the flow cache finish; re-verify.~~ Done, see section 4.
 2. ~~64-triplet `--unc` test~~ done (section 8). Remaining: check the uncertainty against Sintel ground truth
