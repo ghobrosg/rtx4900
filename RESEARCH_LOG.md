@@ -961,7 +961,28 @@ Test split (3,782 triplets; each run's best-validation checkpoint evaluated once
 - These replicate the seed-0 numbers (section 12, 15): A 33.507 and B_flow20_aug 34.571 were seed 0 and sit near the middle of their seed ranges.
 - Still pending: the B_flow20 seeds, needed for the B_flow20_aug − B_flow20 comparison (prediction: not reliably reproduced) and for the B_flow20 mean and spread.
 
-**Results:** B_flow20 seeds pending.
+**Final seed results** (20 Oct, 13:46). `B_flow20_s1` ran 07:24-12:48 (best validation 34.684) and `B_flow20_s2` 08:54-13:45 (best validation 34.678), exit 0, no errors; each
+best-validation checkpoint evaluated once on the 3,782 test triplets (`inference/results/seeds_{4,5}/`, aggregate `CSC490/seeds/summary.json`, produced by
+`scripts/diagnostics/seed_summary.py "inference/results/seeds_*"`). All three models now have three seeds (0, 1, 2).
+
+| Model | PSNR seed 0 / 1 / 2 | mean | std | SSIM mean | LPIPS mean (std) |
+|---|---|---|---|---|---|
+| A | 33.507 / 33.431 / 33.604 | 33.514 | 0.087 | 0.9456 | 0.0420 (0.0009) |
+| B_flow20 | 34.386 / 34.416 / 34.356 | 34.386 | 0.030 | 0.9610 | 0.0266 (0.0007) |
+| **B_flow20_aug** | 34.571 / 34.561 / 34.521 | **34.551** | 0.026 | 0.9615 | 0.0271 (0.0009) |
+
+Per-seed paired differences in test PSNR (dB), same seed in both models:
+- B_flow20_aug − A: +1.063 / +1.130 / +0.916, mean **+1.037**: same sign in all seeds, larger than both models' seed std: **real by the rule**.
+- B_flow20 − A: +0.879 / +0.985 / +0.752, mean **+0.872**: **real by the rule** (the ÷20 flow scaling variant also beats A in every seed).
+- B_flow20_aug − B_flow20: +0.184 / +0.145 / +0.165, mean **+0.165**: same sign in all seeds, larger than both seed stds: **real by the rule**, but small.
+
+**Predictions against outcome:** seed std 0.05-0.15 dB: A 0.087 **held**; B_flow20 0.030 and B_flow20_aug 0.026 were *below* the predicted range (these models are more stable than
+predicted). B_flow20_aug − A above +0.8 in every seed: **held** (smallest +0.916). B_flow20_aug − B_flow20 "not reliably reproduced: mean below +0.3 and sign differing in at least one seed":
+the mean part **held** (+0.165), the sign part **did not** (all three positive): the augmentation gives a small but consistent gain.
+**Conclusions that now have seed support:** flow guidance (÷20 scaling) beats the image-only model by about +0.9 dB and flow guidance trained with flow corruption by about +1.0 dB on the test
+split; the augmentation adds about +0.17 dB on top of the scaling. **Caveats:** three seeds per model is few, so the standard deviations are rough (the rule compares a mean difference with them);
+the seeds share data, split and flow cache; test-triplet confidence intervals in earlier sections do not include training variance, these seed results do for the three models. Raw B was not rerun
+(one seed only), so statements about raw B remain single-seed.
 
 ### 18. Sintel check of the fine-tuned flow and of the uncertainty map: design (written BEFORE running; 20 Oct 2026, 12:30)
 **Correction to earlier statements.** Sections 8, 14, 15 and 16 describe the Sintel checks as waiting on "Rahul's data and results". His interim report
