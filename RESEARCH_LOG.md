@@ -915,7 +915,28 @@ standard-deviation estimate, which is stated wherever it is used.
 **Limits:** three seeds per model is few; the seeds share the same data, split and cache; the validation split has four sequence folders; training
 randomness is the only variation (not data-split variation); no Sintel flow-accuracy dimension.
 
-**Results:** pending.
+**Results so far** (20 Oct, 10:35; A and B_flow20_aug have all three seeds; B_flow20 seeds 1 and 2 were still training: steps 56,000 and 28,000 of 100,000
+at 10:23). Runs `A_s1`, `A_s2`, `B_flow20_aug_s1`, `B_flow20_aug_s2` ran 19 Oct 19:40 to 20 Oct 08:54 in the two lanes (exit 0, no errors; logs
+`CSC490/seeds/*.log`; run time 5.7-7.0 h each). Concurrency note: the two lanes each ran at roughly 55-60% of the solo speed, so total throughput was
+about the same as sequential runs; the check promised above (compare lane speeds in the first minutes) was **not** carried out at the time, and the
+lanes simply ran to completion. Best validation PSNR (dB): A 33.690 / 33.556 / 33.744 (seeds 0/1/2); B_flow20_aug 34.832 / 34.823 / 34.799.
+
+Test split (3,782 triplets; each run's best-validation checkpoint evaluated once with `compare.py --labels ... --no_bench`; outputs
+`inference/results/seeds_{1,2,3}/`, console logs `CSC490/seeds/eval_*.txt`; aggregated with `scripts/diagnostics/seed_summary.py`):
+
+| Model | PSNR seed 0 / 1 / 2 | mean | std (3 seeds) | SSIM mean | LPIPS mean |
+|---|---|---|---|---|---|
+| A | 33.507 / 33.431 / 33.604 | 33.514 | 0.087 | 0.9456 | 0.0420 |
+| B_flow20_aug | 34.571 / 34.561 / 34.521 | 34.551 | 0.026 | 0.9615 | 0.0271 |
+
+- **B_flow20_aug − A: +1.063 / +1.130 / +0.916 dB (mean +1.037)**: same sign in all three seeds and larger than either model's seed standard deviation,
+  so it is **real by the decision rule** (three seeds; the standard deviations are rough). The prediction "above +0.8 dB in every seed" **held** (smallest +0.916).
+- Seed standard deviation: A 0.087 dB (inside the predicted 0.05-0.15 range); B_flow20_aug 0.026 dB (below it, i.e. more stable than predicted).
+  A varies more between seeds than the augmented model: A's range is 0.17 dB on test, B_flow20_aug's 0.05 dB.
+- These replicate the seed-0 numbers (section 12, 15): A 33.507 and B_flow20_aug 34.571 were seed 0 and sit near the middle of their seed ranges.
+- Still pending: the B_flow20 seeds, needed for the B_flow20_aug − B_flow20 comparison (prediction: not reliably reproduced) and for the B_flow20 mean and spread.
+
+**Results:** B_flow20 seeds pending.
 
 ### Plan (in order)
 1. ~~Let the flow cache finish; re-verify.~~ Done, see section 4.
