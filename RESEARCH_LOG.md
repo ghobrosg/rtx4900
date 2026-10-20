@@ -1006,7 +1006,22 @@ validation and evaluated once on a frozen test split: (1) frozen SEA-RAFT (contr
 lr 1e-5, (3) encoders only (context and feature encoders, about 16.5M parameters; the domain shift to line art is mostly appearance, a hypothesis), (4) update block and
 flow head only (about 2.1M parameters; least room to drift). Preconditions: the zero-shot animation evaluation and this Sintel check.
 
-**Results:** pending (download in progress).
+**Progress (20 Oct, 12:50).** Sintel downloaded (5,627,783,629 bytes, equal to the size the server advertised; every zip member passed its CRC check) and only
+`training/clean`, `training/final`, `training/flow` extracted (23 sequences; 1,064 + 1,064 frames, 1,041 flow files) to `CSC490/sintel_data/`. The evaluation script is
+`scripts/diagnostics/sintel_flow_check.py` (200 evenly spaced pairs per pass; `--down 0.4375` gives a Vimeo-like 448 px width). A 6-pair smoke test (not a result)
+showed three things that change the design:
+- The original TSKH432-M gave mean EPE 0.489 on those 6 pairs, close to the 0.494 of the report, so the evaluation path looks right.
+- **Protocol:** spring540-M at scale 1 on native 1024x436 Sintel frames gave EPE about 9 px, because 2x upsampling to 2048 px is far outside its working range. That is
+  not our pipeline's regime (Vimeo frames are 448 px wide, upsampled to 896). The fair test of our pipeline is therefore the **Vimeo-like protocol** (`--down 0.4375`); the
+  native protocol is kept only for comparability with the report. Both are run.
+- Model C's uncertainty map looked degraded on those 6 pairs (negative Spearman, a sparsification curve that rises again). This was **not** predicted, so it is added
+  now as a prediction before the full run:
+  P4 (added before the full results): the fine-tuned SEA-RAFT's *uncertainty* is worse than the original's (lower per-pixel Spearman with the true error, and a
+  non-monotonic sparsification curve), even if its EPE is close to the original's, because the interpolation loss supervises only the two flow channels of the flow head's six
+  output channels; the mixture-weight and log-scale channels, which share the same head, receive no supervision and can drift. If true, a fine-tuned SEA-RAFT must not be used as an uncertainty
+  source (for example for a selector) without re-training or re-calibrating that part.
+
+**Results:** pending (full 200-pair runs in progress).
 
 ### Plan (in order)
 1. ~~Let the flow cache finish; re-verify.~~ Done, see section 4.
