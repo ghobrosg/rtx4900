@@ -994,6 +994,18 @@ correlation is below 0.2, the map is not usable as a selector input without a di
 (Spring and Sintel respectively), so absolute EPE is optimistic, only comparisons between checkpoints are meaningful; synthetic data; 200 pairs per pass; one seed of
 fine-tuning; no result here says anything about animation.
 
+**Which SEA-RAFT parameters Model C trains (answered 20 Oct).** All of them: 19.66M of 19.66M parameters have `requires_grad` (one AdamW, lr 1e-5, weight decay 1e-5,
+gradient clip 1.0), with the BatchNorm statistics frozen (the network runs in eval mode). A one-batch backward pass on a real Vimeo pair (scale 0) gave a gradient to every
+module and a non-zero gradient to about 95% of individual weights: context encoder 94%, feature encoder 99%, update block 87%, initial convolution 100%, upsampling weights
+100%, flow head 63% (single batch, indicative). So the small movement of the flow (0.1 px) comes from the small learning rate, the 0.01 deviation penalty and the short budget,
+not from freezing layers.
+**Decision (deferred, pre-registered):** keep full unfreezing with the penalty as the documented Model C, since it is the proposal's definition and the only stable setting found
+(the permissive probe diverged). Partial unfreezing is **untested** and not chosen. On Vimeo the choice cannot be decided, because tuning the flow made no difference there (every
+variant would tie). It becomes testable on animation, where the flow may need to change. Planned arms at that stage, with identical data, seed and step budget, selected on animation
+validation and evaluated once on a frozen test split: (1) frozen SEA-RAFT (control; if it matches the others, freezing is the best choice), (2) all parameters with the penalty at
+lr 1e-5, (3) encoders only (context and feature encoders, about 16.5M parameters; the domain shift to line art is mostly appearance, a hypothesis), (4) update block and
+flow head only (about 2.1M parameters; least room to drift). Preconditions: the zero-shot animation evaluation and this Sintel check.
+
 **Results:** pending (download in progress).
 
 ### Plan (in order)
