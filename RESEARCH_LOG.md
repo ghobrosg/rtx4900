@@ -767,6 +767,23 @@ ground-truth flow. Prerequisites and risks recorded here so they are not forgott
   natural first baseline, with an animation-trained image-only model (A) as the reference.
 - Relevance to the research question: if flow errors are common on drawings, our robustness and selector findings (sections 14-15) matter more there.
 
+**Animation comparison: framing and plan (20 Oct, stated goal: Model C should beat SEA-RAFT on animation frames).**
+- *What can be compared.* SEA-RAFT estimates flow and does not interpolate, so the like-for-like baseline is the **training-free warp blend with vanilla
+  SEA-RAFT flow** (on Vimeo test: 32.96 dB with spring540-M flow; Model C 34.49 dB, +1.5 dB). Other references: the image-only model A trained on the same data, the
+  frame average, and the pretrained AMT model (proposal). If ground-truth flow exists, flow error (EPE) of vanilla SEA-RAFT against Model C's SEA-RAFT is a second,
+  separate comparison.
+- *Expectation, stated honestly in advance.* Beating the vanilla warp blend on animation is plausible because the generator repairs warping artefacts; that is a weak
+  bar. A better flow estimator after Vimeo tuning is **not** expected: Model C's flow moved only 0.1 px from the original (section 16). Gains on animation would have
+  to come from training on animation data; more Vimeo steps are not the lever (curves flat after 4,000 steps). "Ours is better" is a hypothesis to test with a
+  frozen split and baselines, not an outcome to engineer; a loss to a baseline is also a result.
+- *Candidate data (found by web search 20 Oct; **licences and current download links not confirmed**, to be checked before use):* ATD-12K (Siyao et al., CVPR 2021,
+  AnimeInterp): 12,000 animation triplets, about 10,000 train and 2,000 test, test set annotated with difficulty and motion regions, about 17 GB on a mirror;
+  AnimeRun (Siyao et al., NeurIPS 2022 Datasets and Benchmarks): 2D-styled renderings of open-source 3D movies with ground-truth correspondence, usable for flow
+  error. These are cartoon animation, not necessarily line-art "sketches"; sketches may need conversion or other data.
+- *Order of work:* (1) verify licences and download; (2) a **zero-shot evaluation, no training**: vanilla SEA-RAFT warp blend, A, B_flow20_aug, the control and
+  Model C on animation test triplets, to measure the domain gap and whether the claim already holds; (3) animation-stage fine-tuning only then, with a stable recipe
+  (penalty on; the learning-rate / penalty middle setting is untested), split by film, evaluated once on a frozen test split.
+
 **Results, control run** (`C_control_tskh432`: frozen TSKH432-M at scale 0, generator adapting; 8,000 steps; ran 16:13-16:42 on 19 Oct,
 exit 0, about 5.4 steps/s, peak GPU memory 5.7 GB; log `CSC490/C_control.log`; validation split, 2,000 triplets, live flows):
 
