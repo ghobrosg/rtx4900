@@ -1385,6 +1385,23 @@ P4 (RoI PSNR below full-frame PSNR for every method): **held** (by about 2.5-3.0
 - **No comparison with published methods was made.** Their numbers are not in this log; the protocol (resolution, full frame versus region of interest, per-triplet versus pooled PSNR, which test split) must be checked in their papers before any comparison, and our models are zero-shot from Vimeo with a SEA-RAFT trained on Sintel (section 21 confound).
 - Other limits: one seed per model; 540p frames; license of the data unstated; no animation-trained model yet; `B_flow20_aug` was run with scale-1 spring flow at 1920x1080 internally.
 
+### 25. Animation-stage training on ATD-12K (SEA-RAFT frozen): design (written BEFORE any training; 20 Oct 2026, 19:45)
+Question: how much does training on animation data help, and does a flow-guided generator keep its advantage over an image-only generator that gets exactly the same animation training? (Section 24's zero-shot comparison is unfair to the image-only model, which never saw animation.)
+**Data:** `train_10k` of ATD-12K (10,000 triplets from 9,916 distinct clips; 1920x1080 JPG frames, Disney 5,119, Japan 4,543, Hayao 338), extracted to `CSC490/atd12k_data/`. Frames are downscaled 2x (area) to 960x540, the resolution of the test set's PNGs, then random 256x256 crops with the usual flips and temporal reversal.
+Validation: 500 training triplets (every 20th triplet of the sorted list; clips are nearly unique per triplet, so there is no clip leakage inside the training set), full 960x540 frames. **The 2,000 test triplets are not used for training or selection.** Training frames are JPG and test frames PNG (a small compression mismatch, stated as a limit).
+**Models, both initialised from Vimeo-trained generators, 20,000 steps, batch 16, Adam lr 1e-4 constant, L1, seed 0, validation every 2,000 steps, best checkpoint by validation PSNR (step 0 included as a candidate):**
+- `A_atd`: image-only generator, from `runs/A/best.pth` (6 input channels), animation images only.
+- `B_atd_frozen`: flow-guided generator, from `runs/C_control_tskh432/best.pth` (the generator already adapted to TSKH432-M flows, flow input divided by 20), with the **frozen** TSKH432-M SEA-RAFT at scale 0 computing both flows live from the endpoint frames. SEA-RAFT is not trained (it was no better than frozen in sections 16 and 20; the unfreezing ablation of section 16 is a possible follow-up).
+No flow-corruption augmentation is used in this stage (an ablation candidate). Script `scripts/train_animation.py`, new dataset class `models/frame_interp/atd12k.py`; run as two parallel lanes on the one GPU.
+**Evaluation (after training, once):** the 2,000 ATD-12K test triplets, as in section 24, with the same baselines (the vanilla TSKH432-M warp blend, the Vimeo-trained control and Model C) and the two new models; paired bootstrap CIs; breakdown by difficulty level.
+**Predictions (recorded in advance):**
+- P1: both models improve clearly on ATD-12K test over their Vimeo-trained starts: `A_atd` by at least +1.0 dB over `A` (27.57), `B_atd_frozen` by at least +1.0 dB over the control (28.68).
+- P2: the gap between flow-guided and image-only models **shrinks** after animation training (zero-shot gap +1.1 dB between the control and A): `B_atd_frozen` stays ahead of `A_atd` by 0.3-1.0 dB.
+- P3: `B_atd_frozen` beats the vanilla TSKH432-M warp blend by more than the zero-shot margin of +0.5 dB (predicted +1.5 to +3 dB).
+- P4: the gains are larger at the higher difficulty levels than at level 0.
+**Decision rules:** "animation training helps" is stated if the paired 95% CI of `A_atd` minus `A` and of `B_atd_frozen` minus the control excludes 0 in the positive direction on the test set; "flow guidance still helps after animation training" if `B_atd_frozen` minus `A_atd` has a CI above 0 in PSNR and LPIPS. Otherwise the result is reported as mixed.
+**Limits:** one seed per model; one training set and one test set (the authors' split; the same studios appear on both sides); frozen SEA-RAFT trained on Sintel (section 21 confound); lr and steps untuned; 540p only; the test PNG versus training JPG mismatch; no comparison with published methods.
+
 ### Current status and open items (20 Oct 2026)
 **Done:** data and flow cache (section 3-4); Models A, B, B_flow20, B_flow20_aug and seeds (9-12, 15, 17); selector go/no-go (14); Model C, control and probe (16); Sintel flow and uncertainty check (18);
 AnimeRun downloaded and the zero-shot evaluation run (19-20).
