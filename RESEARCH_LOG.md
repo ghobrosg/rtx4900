@@ -17,7 +17,7 @@ Each entry says what is **verified** (checked with evidence), **not verified**, 
 4. **Model C (SEA-RAFT tuned through the interpolation loss) gave no measurable gain** over its frozen-SEA-RAFT control (test −0.001 dB); without the deviation penalty it diverged; the fine-tuned flow stays about as accurate
    on Sintel but its uncertainty output is damaged (16, 18). The requested checkpoint (TSKH432-M, scale 0) costs 0.08 dB against the spring540-M pipeline but is about 1.9× faster and 4.6× lighter.
 5. **Sintel accuracy does not predict Vimeo interpolation quality** (16, 18).
-6. **Animation:** AnimeRun downloaded and a zero-shot evaluation pre-registered; results pending (19-20). Every SEA-RAFT checkpoint here was trained on Sintel, so zero-shot claims on animation are partly confounded (20-21).
+6. **Animation (zero-shot, AnimeRun test scenes, section 20):** Model C beats the vanilla TSKH432-M warp blend by +0.40 dB PSNR on colour frames (LPIPS better on colour and contour) but not in PSNR on line-art contour frames, so "better than vanilla SEA-RAFT" is modest and mixed; our Vimeo-headline pipeline (spring540-M) is 0.6-0.7 dB behind the TSKH432-M pipelines on colour; Vimeo fine-tuning of SEA-RAFT did not help (EPE +0.59 px, PSNR slightly below the frozen control). Every SEA-RAFT checkpoint here was trained on Sintel, so zero-shot claims on animation are partly confounded (21).
 7. **Bugs found and fixed along the way:** inverted uncertainty map (8), Model C benchmark timing (16). **Main limits:** three seeds is few; the validation split has four sequence folders and was optimistic by about 0.26 dB;
    most analyses are on Vimeo only.
 
@@ -1234,8 +1234,8 @@ The report's order of work (metrics and statistics now, zero-shot ATD-12K next, 
 
 ### Current status and open items (20 Oct 2026)
 **Done:** data and flow cache (section 3-4); Models A, B, B_flow20, B_flow20_aug and seeds (9-12, 15, 17); selector go/no-go (14); Model C, control and probe (16); Sintel flow and uncertainty check (18);
-AnimeRun downloaded and zero-shot evaluation designed (19-20; results pending).
-**Open:** (1) AnimeRun zero-shot results and their reading against the pre-registered predictions (20); (2) ATD-12K download and its terms; (3) FloLPIPS / DISTS and Chamfer-style metrics, tOF, a small
+AnimeRun downloaded and the zero-shot evaluation run (19-20).
+**Open:** (1) animation: decide the training recipe for the animation stage (frozen SEA-RAFT is the default after section 20; unfreezing ablation in section 16), and a larger or second animation test set (ATD-12K) because 10 scenes are few; (2) ATD-12K download and its terms; (3) FloLPIPS / DISTS and Chamfer-style metrics, tOF, a small
 user study (21); (4) animation-stage training with the unfreezing ablation (16); (5) the budget-matched TSKH432-M baseline, if the claim "which estimator is better for interpolation" matters (16); (6) the AMT
 reference model required by the proposal (not run); (7) an oracle for a selector under corrupted flows, and the selector decision (14-15); (8) the full `--unc` pass (not run, and the fine-tuned network's
 uncertainty is degraded, 18); (9) raw-flow Model B has a single seed; (10) the validation split is not exactly sequence-aligned (5); (11) the literature check on the selector's novelty (proposal references 10-12).

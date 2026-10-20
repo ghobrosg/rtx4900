@@ -60,7 +60,7 @@ The allocation below is proposed and subject to team confirmation. All members c
 | Adriana | SEA-RAFT integration, generator training     | Method, training plan, and motivation    |
 | Rahul   | Metrics, reference model, visual comparisons | Evaluation plan and related work         |
 
-**Status (20 Oct 2026).** Data, flow cache (all 55,095 Vimeo triplets), Models A, B, B with scaled flow input, B with flow-corruption augmentation, and Model C are done and evaluated, the Sintel flow check is done, and the zero-shot AnimeRun evaluation is under way. Full record: [RESEARCH_LOG.md](RESEARCH_LOG.md). Pending: AMT reference, FloLPIPS/Chamfer-style metrics for animation, ATD-12K, user study (see `docs/`).
+**Status (20 Oct 2026).** Data, flow cache (all 55,095 Vimeo triplets), Models A, B, B with scaled flow input, B with flow-corruption augmentation, and Model C are done and evaluated, the Sintel flow check is done, and a zero-shot AnimeRun evaluation is done (Model C's gain over vanilla SEA-RAFT on animation is modest and mixed; RESEARCH_LOG.md section 20). Full record: [RESEARCH_LOG.md](RESEARCH_LOG.md). Pending: AMT reference, FloLPIPS/Chamfer-style metrics for animation, ATD-12K, user study (see `docs/`).
 
 ### Results so far (test split, 3,782 Vimeo triplets; three training seeds per model; details and caveats in RESEARCH_LOG.md sections 12, 16, 17)
 
