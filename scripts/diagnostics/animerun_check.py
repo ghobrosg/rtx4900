@@ -1,6 +1,6 @@
 """Zero-shot evaluation on AnimeRun test scenes (RESEARCH_LOG.md section 20). No training.
 
-usage: python -I scripts/diagnostics/animerun_check.py {flow,interp} ANIMERUN_TEST_DIR [--runs runs] [--n 300] [--out OUT_DIR]
+usage: python -I scripts/diagnostics/animerun_check.py {flow,interp,oracle} ANIMERUN_TEST_DIR [--runs runs] [--n 300] [--out OUT_DIR]
   ANIMERUN_TEST_DIR = .../AnimeRun_v2/test containing Frame_Anime/<scene>/original, contour/<scene>, Flow/<scene>/{forward,backward}.
 
 Modalities: "colour" (Frame_Anime/<scene>/original) and "contour" (line-art frames). Frames: 8- or 16-bit PNG, alpha (fully opaque) ignored.
@@ -9,6 +9,8 @@ Flow files are named by their source frame: forward/<k>.flo maps frame k to k+1 
 flow  : endpoint error of SEA-RAFT variants against the ground-truth forward flow, on up to --n evenly spaced pairs per modality, at native size.
 interp: PSNR / SSIM / LPIPS of interpolation methods on up to --n evenly spaced consecutive triplets (t, t+1, t+2; target t+1) per modality,
         with paired bootstrap CIs and a per-film breakdown. Per-triplet values are written to OUT_DIR/interp_per_triplet.csv.
+oracle: per-block best-of-two-models PSNR (non-causal upper bound for a spatial selector) between the image-only A and flow-guided models, on the same
+        triplets, with same-run best-vs-last controls; block sizes 8/16/32/64 and the whole image (cf. RESEARCH_LOG.md section 14).
 """
 import argparse
 import csv
@@ -167,16 +169,49 @@ def run_interp(a, dev):
             print(f"  {x} - {y}: PSNR {dp.mean():+.3f} [{lo:+.3f}, {hi:+.3f}] win {100 * (dp > 0).mean():.0f}% | LPIPS {dl.mean():+.4f} [{llo:+.4f}, {lhi:+.4f}]")
 
 
+def run_oracle(a, dev):
+    import torch.nn.functional as F
+    from common import Interpolator
+    triplets = sample([(s, k) for s in sorted(os.listdir(os.path.join(a.root, "Flow"))) for k in frames_of(a.root, s)[:-2]], a.n)
+    gens = {"A": "A/best.pth", "A_last": "A/last.pth", "aug": "B_flow20_aug/best.pth",
+            "C": "C_tskh432/best.pth", "C_last": "C_tskh432/last.pth"}
+    interps = {n: Interpolator(os.path.join(a.runs, p), dev) for n, p in gens.items()}
+    pairs = [("C", "A"), ("aug", "A"), ("aug", "C"), ("C", "C_last"), ("A", "A_last")]
+    gs = [8, 16, 32, 64, None]
+    mse2psnr = lambda m: float(-10 * np.log10(max(float(m), 1e-10)))
+    for md in MODS:
+        single = {n: [] for n in gens}
+        orc = {(pr, g): [] for pr in pairs for g in gs}
+        for s, k in triplets:
+            i0, gt, i1 = (load_img(a.root, s, md, j)[None].to(dev) for j in (k, k + 1, k + 2))
+            with torch.no_grad():
+                err = {n: ((it(i0, i1) - gt) ** 2).mean(1, keepdim=True) for n, it in interps.items()}
+            H, W = err["A"].shape[-2:]
+            err = {n: e[..., : H // 64 * 64, : W // 64 * 64] for n, e in err.items()}  # same region for every number
+            for n, e in err.items():
+                single[n].append(mse2psnr(e.mean()))
+            blk = lambda e, g: e.mean((2, 3), keepdim=True) if g is None else F.avg_pool2d(e, g)
+            for pr in pairs:
+                for g in gs:
+                    orc[(pr, g)].append(mse2psnr(torch.minimum(blk(err[pr[0]], g), blk(err[pr[1]], g)).mean()))
+        print(f"\n===== {md}: {len(triplets)} triplets; single-model mean PSNR " + ", ".join(f"{n} {np.mean(v):.3f}" for n, v in single.items()))
+        print("oracle headroom over the better single model (dB); controls = same run, best vs last checkpoint")
+        print(f"{'pair':16s} " + " ".join(f"{('image' if g is None else f'{g}x{g}'):>8s}" for g in gs))
+        for pr in pairs:
+            base = max(np.mean(single[pr[0]]), np.mean(single[pr[1]]))
+            print(f"{pr[0] + ' / ' + pr[1]:16s} " + " ".join(f"{np.mean(orc[(pr, g)]) - base:+8.3f}" for g in gs))
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("part", choices=["flow", "interp"])
+    p.add_argument("part", choices=["flow", "interp", "oracle"])
     p.add_argument("root")
     p.add_argument("--runs", default="runs")
     p.add_argument("--n", type=int, default=300)
     p.add_argument("--out", default="animerun_out")
     a = p.parse_args()
     dev = torch.device("cuda")
-    (run_flow if a.part == "flow" else run_interp)(a, dev)
+    {"flow": run_flow, "interp": run_interp, "oracle": run_oracle}[a.part](a, dev)
 
 
 if __name__ == "__main__":
