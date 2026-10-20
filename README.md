@@ -8,7 +8,7 @@ Repository: https://github.com/ghobrosg/rtx4900
 
 We predict a missing middle frame Î₁/₂ from two surrounding RGB frames I₀, I₁. The real middle frame is a training target, never an inference input. We compare an image-only U-Net with a generator that uses bidirectional motion estimates from pretrained [SEA-RAFT](https://github.com/princeton-vl/SEA-RAFT) [1], an efficient successor to RAFT [2]. Joint fine-tuning is a stretch goal.
 
-**Primary data: Vimeo-90K triplets** ([toflow.csail.mit.edu](https://toflow.csail.mit.edu/)). 73,171 triplets at 448 × 256 [3]. We keep the official test split and reserve several hundred training examples for validation, grouped by source sequence.
+**Primary data: Vimeo-90K triplets** ([toflow.csail.mit.edu](https://toflow.csail.mit.edu/)). 73,171 triplets at 448 × 256 [3]. We keep the official test split (3,782 triplets) and hold out the last 2,000 triplets of the training list for validation (four source-sequence folders; one folder straddles the train/validation boundary, so it is close to, but not exactly, a split by source sequence).
 
 **MPI Sintel** ([sintel.is.tue.mpg.de](https://sintel.is.tue.mpg.de/)) supplies rendered sequences and flow annotations for diagnostics [4]. Results must disclose overlap with SEA-RAFT's Sintel training data.
 
@@ -60,15 +60,32 @@ The allocation below is proposed and subject to team confirmation. All members c
 | Adriana | SEA-RAFT integration, generator training     | Method, training plan, and motivation    |
 | Rahul   | Metrics, reference model, visual comparisons | Evaluation plan and related work         |
 
-**Status:** Adriana, Rahul, and Lehshak are downloading the dataset (Lehshak leads). George is setting up the repo and README.
+**Status (20 Oct 2026).** Data, flow cache (all 55,095 Vimeo triplets), Models A, B, B with scaled flow input, B with flow-corruption augmentation, and Model C are done and evaluated, the Sintel flow check is done, and the zero-shot AnimeRun evaluation is under way. Full record: [RESEARCH_LOG.md](RESEARCH_LOG.md). Pending: AMT reference, FloLPIPS/Chamfer-style metrics for animation, ATD-12K, user study (see `docs/`).
+
+### Results so far (test split, 3,782 Vimeo triplets; three training seeds per model; details and caveats in RESEARCH_LOG.md sections 12, 16, 17)
+
+| Model | PSNR (dB), mean ± std over 3 seeds | Note |
+|---|---|---|
+| Frame average (no learning) | 25.61 | |
+| Warp blend of splatted frames (no learning, spring540-M flow) | 32.96 | |
+| A, image only | 33.51 ± 0.09 | |
+| B, flow ÷ 20 (`--flow_scale 20`) | 34.39 ± 0.03 | +0.87 dB over A, same sign in every seed |
+| **B, flow ÷ 20 + flow-corruption augmentation** | **34.55 ± 0.03** | +1.04 dB over A; +0.17 dB over B÷20 |
+| Model C (SEA-RAFT TSKH432-M tuned through the loss, scale 0) | 34.49 (1 seed) | identical to its frozen-SEA-RAFT control (−0.001 dB); 1.9× faster and 4.6× less memory than the spring540-M pipeline |
+
+- Flow guidance helps most at large motion (+2.0 dB in the fastest quartile); it fails on thin repetitive structures and when the flow is wrong (very sensitive to flow errors unless trained with corrupted flows).
+- Fine-tuning SEA-RAFT through the interpolation loss gave no measurable gain; without the deviation penalty it diverged. The fine-tuned network's *uncertainty* output degrades (RESEARCH_LOG.md section 18).
+- Sintel EPE does not predict Vimeo interpolation quality. All SEA-RAFT checkpoints used here were trained on Sintel, so zero-shot claims on animation are partly confounded (see `docs/`).
+- A raw-flow Model B (as originally specified, no ÷20 scaling) is not distinguishable from A on PSNR (one seed).
 
 ## 6. Repository layout and usage
 
 ```
 models/
   SEA-RAFT/            vendored upstream SEA-RAFT (frozen flow estimator)
-  frame_interp/        our generators (Models A and B)
-    searaft.py           load frozen SEA-RAFT, estimate flow (and optionally uncertainty)
+  frame_interp/        our generators (Models A, B and C)
+    searaft.py           load SEA-RAFT (frozen or trainable), estimate flow (and optionally uncertainty)
+    flow_aug.py          training-time flow corruption for Model B (--flow_aug)
     splatting.py         forward splatting to the midpoint (collisions + holes)
     inputs.py            Model A (6 ch) / Model B (16 ch) input construction
     unet.py              shared U-Net backbone (only the first conv differs)
@@ -77,8 +94,12 @@ models/
 scripts/
   cache_flows.py       step 1: cache float16 SEA-RAFT flows + visualizations (--unc: also uncertainty)
   train_generator.py   steps 2-3: train A or B, select by validation PSNR
-  diagnostics/         read-only checks behind RESEARCH_LOG.md: verify_cache.py, verify_unc.py, reference_psnr.py, selector_headroom.py, failure_cases.py, estimator_swap.py
   train_flow_finetune.py  Model C: joint fine-tuning of SEA-RAFT and the generator (live flows)
+  run_sea_raft_smoke_test.py  SEA-RAFT smoke test on the bundled example images
+  diagnostics/         analysis scripts behind RESEARCH_LOG.md (no training): verify_cache.py, verify_unc.py, reference_psnr.py,
+                       selector_headroom.py, failure_cases.py, estimator_swap.py, seed_summary.py,
+                       sintel_flow_check.py (needs Sintel), animerun_check.py (needs AnimeRun)
+docs/                  literature reports on metrics and sketch/animation interpolation (PDF)
 inference/
   interpolate.py       predict middle frames: one pair, a folder of frames, or a video (2x fps)
   compare.py           A vs B on the Vimeo test split: HTML report with stats, charts, examples, timing
@@ -86,7 +107,7 @@ inference/
   results/             output of both scripts, one timestamped folder per run (gitignored)
 ```
 
-Model C (end-to-end SEA-RAFT fine-tuning) is not implemented yet.
+Model C (end-to-end SEA-RAFT fine-tuning, `scripts/train_flow_finetune.py`) is implemented and evaluated; see RESEARCH_LOG.md section 16.
 
 Use Python 3.10-3.12 (PyTorch has no wheels for 3.15 yet). For NVIDIA RTX 50-series GPUs install the CUDA 12.8 build first:
 

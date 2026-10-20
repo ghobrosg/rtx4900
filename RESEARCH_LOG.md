@@ -8,6 +8,20 @@ Each entry says what is **verified** (checked with evidence), **not verified**, 
 
 ---
 
+## Summary of findings (as of 20 Oct 2026; sections cited in brackets)
+1. **Flow guidance beats an image-only model on Vimeo.** On the 3,782 test triplets, three seeds each: B with flow ÷ 20 and flow-corruption augmentation 34.55 ± 0.03 dB, B with flow ÷ 20 34.39 ± 0.03,
+   image-only A 33.51 ± 0.09 (+1.04 and +0.87 dB over A, same sign in every seed). The original raw-flow B ties A (one seed). The flow input needed rescaling (÷ 20) to train well (sections 10-12, 15, 17).
+2. **Where flow helps and fails:** large motion (+2.0 dB in the fastest quartile, up to +12 dB per triplet); thin repetitive structures and wrong flow hurt (12, 14).
+3. **The models are very sensitive to flow errors** (below the image-only model at about 1 px of smooth noise); training with corrupted flows removes most of that at no cost to clean accuracy. A learned selector
+   would have to beat that, and its clean-data headroom is about zero (14-15).
+4. **Model C (SEA-RAFT tuned through the interpolation loss) gave no measurable gain** over its frozen-SEA-RAFT control (test −0.001 dB); without the deviation penalty it diverged; the fine-tuned flow stays about as accurate
+   on Sintel but its uncertainty output is damaged (16, 18). The requested checkpoint (TSKH432-M, scale 0) costs 0.08 dB against the spring540-M pipeline but is about 1.9× faster and 4.6× lighter.
+5. **Sintel accuracy does not predict Vimeo interpolation quality** (16, 18).
+6. **Animation:** AnimeRun downloaded and a zero-shot evaluation pre-registered; results pending (19-20). Every SEA-RAFT checkpoint here was trained on Sintel, so zero-shot claims on animation are partly confounded (20-21).
+7. **Bugs found and fixed along the way:** inverted uncertainty map (8), Model C benchmark timing (16). **Main limits:** three seeds is few; the validation split has four sequence folders and was optimistic by about 0.26 dB;
+   most analyses are on Vimeo only.
+
+
 ## 2026-10-12 — Environment, data, flow cache, first review (Adriana)
 
 ### 1. Environment
@@ -23,7 +37,7 @@ Each entry says what is **verified** (checked with evidence), **not verified**, 
   `eb97ef34ba5d856c3fa2cdcd073150c057ac8b69` (the commit that was downloaded; `load_searaft` does not pin it,
   so a later upstream update could change the weights).
 - Code base: all runs in this log used repo HEAD `41d5bdd` plus the uncommitted edits listed in CHANGES.md.
-  Nothing is committed yet, so a commit hash can't be cited for these results.
+  Nothing was committed yet at the time, so no commit hash could be cited for these first results (everything is committed since 13 Oct; later sections cite their commits).
 - Windows: DataLoader scripts need an `if __name__ == "__main__":` guard (see CHANGES.md).
 - Diagnostic scripts used for sections 4, 8 and 9 are in `scripts/diagnostics/` (first run from a temp
   folder, then moved into the repo and re-run to confirm identical output).
@@ -630,7 +644,7 @@ training. On clean data that headroom is about nothing (previous paragraph).
 
 **Caveats:** one seed per model (the +0.17 dB clean gain is within noise); validation split of 4 sequence folders; the
 augmentation settings (probability 0.5, noise <= 3 px, patches <= 24 px) were fixed in advance and not tuned, so other
-settings could do better or worse; synthetic corruptions are not SEA-RAFT's real errors (Rahul's measurement is pending);
+settings could do better or worse; synthetic corruptions are not SEA-RAFT's real errors (real errors were later measured on Sintel, section 18);
 checkpoint = last step; training only used two corruption families, and "held out" means only the three listed types.
 
 ### 16. SEA-RAFT checkpoint C-T-TSKH432x960-M: zero-shot swap and Model C fine-tuning (2026-10-19)
@@ -692,8 +706,7 @@ validation every 2,000 steps on the 2,000-triplet validation split with live flo
 chosen for time: from the pilot speed, Model C needs about 1.2 h and the control (no SEA-RAFT backward) about 0.7 h. It is a short
 adaptation budget, so conclusions are limited to "short fine-tuning". Runs: control `C_control_tskh432` first (a usable
 fallback that finishes early), then `C_tskh432`; the same generator, data order and settings; logs `CSC490/C_control.log` and `CSC490/C_ft.log`.
-
-**Results:** pending.
+(Results of both runs follow further below in this section.)
 
 **Step 2: Model C fine-tuning design (written BEFORE any fine-tuning result).**
 - Script `scripts/train_flow_finetune.py`. Loss = L1(reconstruction) + `lam` x mean abs deviation of both flows from a frozen copy of
@@ -903,7 +916,7 @@ The TSKH432-M pipeline at scale 0 is about 1.9x faster and uses about 4.6x less 
 - The same ordering held on validation, but validation was optimistic by about 0.26 dB for every B-type model (B_flow20_aug 34.832 vs 34.571 on test;
   control and Model C best 34.749 / 34.762 vs 34.494 / 34.492). Quote test numbers in the report; the validation split has only 4 source-sequence folders.
 - Caveats: one seed per model (training variance not in the CIs); `lam`, learning rates and the 8,000-step budget untuned; flow accuracy of the
-  fine-tuned network not measured (Sintel check pending); the Warp-blend row uses spring flow, TSKH432-M's own warp blend is about 0.13 dB lower on validation.
+  fine-tuned network not measured at that point (done later, section 18); the Warp-blend row uses spring flow, TSKH432-M's own warp blend is about 0.13 dB lower on validation.
 
 **Benchmark bug found and fixed while writing this up.** In the four `final_*` reports the end-to-end time and fps of Model C and the control are
 **invalid**: for B-type models `compare.py` always added the *shared* SEA-RAFT's timing (spring540-M, scale 1, 38 ms), not the model's own network, so
@@ -1136,32 +1149,43 @@ flow, scale 0), all as trained on Vimeo, plus the frame average. Paired differen
 **Decision rules:** the statement "Model C is better than the vanilla SEA-RAFT baseline on animation" is made only if, on the same triplets, Model C is ahead in PSNR **and** LPIPS with a paired
 95% CI excluding 0, on **both** modalities; otherwise the result is reported as mixed and per modality. Which flow estimator is better on animation is judged by the ground-truth EPE of Part 1, not by
 interpolation PSNR (section 18 showed the two can disagree).
+**Confound to state with any result (from the teammate's literature report, section 21):** every SEA-RAFT checkpoint used here was trained on data that includes MPI-Sintel ("S" in
+TSKH, and the spring checkpoint is a TSKH fine-tune), a computer-animated open movie made with the same kind of pipeline as AnimeRun's sources (open-source 3D films). A "zero-shot on
+animation" result is therefore partly confounded by prior exposure to rendered animation and must not be described as clean zero-shot generalisation.
 **Limits:** 10 test scenes from three films, so triplets are strongly clustered by scene and the CIs over triplets are optimistic; zero-shot only; rendered 3D-to-2D animation, not hand-drawn
 animation; contour frames are rendered lines, not hand sketches; consecutive rendered frames may not show the eased or held timing of hand-drawn animation; the generator and A were trained on
 Vimeo only; Sintel-style checkpoints saw synthetic data, Model C's fine-tuning saw Vimeo.
 
-### Plan (in order)
-1. ~~Let the flow cache finish; re-verify.~~ Done, see section 4.
-2. ~~64-triplet `--unc` test~~ done (section 8). Remaining: check the uncertainty against Sintel ground truth
-   (expected: higher where flow error is higher), then the full `--unc` pass. Not yet done.
-3. ~~Short pilot~~ and ~~diagnostic pilot~~ done (sections 9-10). Raw-flow B lags A early; dividing the flow input by 20
-   gives +3.1 dB at 4k steps. Speed ~7.5 steps/s (~3.8 h per 100k-step run).
-4. ~~Train A, B, B_flow20 and compare on test~~ done (sections 11-12). Original wording for reference: train baseline A and B (flow_scale 1.0) and the variant B_flow20 (`--name B_flow20 --flow_scale 20`), same seed
-   and 100k steps; run `inference/compare.py`; save the report. The earlier blocker (inference ignoring the flow
-   scale) is fixed and tested, see CHANGES.md; `compare.py` takes two checkpoints at a time, so the three models
-   need two or three invocations (e.g. A vs B, then A vs B_flow20, same `--split test --cache`).
-5. Remaining variants, one change each: (b) sequence-aligned validation split; any other scalings.
-6. Add LPIPS; literature review on the selector idea (novelty unverified; closest work is refs 10-12).
+### 21. Teammate literature report in `docs/` (pushed 20 Oct) and how it maps onto what exists
+Two PDFs by a teammate: a two-page summary and a twelve-page report ("Better Metrics and Sketch Interpolation"; "Evaluation Metrics, Datasets, and Methods for Video/Animation Frame
+Interpolation"). The text is written in the second person and states that the sources were checked via arXiv; it flags its own unverified items (the SNU-FILM original paper, the "AutoInbetween"
+name, the author attribution of the "Improving the Perceptual Quality of 2D Animation Interpolation" paper). **I have not independently checked the citations or the quoted claims** (for example the
+Spearman correlation below 0.6 of LPIPS with human ratings, or the 2025 PSNR-DIV and EDEN references); spot-check before citing in the report.
+Its recommendations against the current state of the project:
 
-### Next steps proposed after section 12 (not started)
-1. More seeds for A, B and B_flow20 (about 3.3 h per run, so ~20 h for two more seeds each) or a shorter
-   budget per seed, to put real error bars on the B_flow20 vs A gap and settle B vs A.
-2. Spatial oracle / learned gate: per-patch best-of-(A, B) headroom, then the benefit-supervised selector with
-   controlled flow corruptions from the proposal, which is where guidance should hurt most.
-3. Sintel ground-truth check of the SEA-RAFT uncertainty, then the full `--unc` pass.
-4. Look at the failure examples in the reports (large motion where A collapses, and the few triplets where
-   B_flow20 loses by 3-4 dB); AMT reference model; sequence-aligned validation split; LPIPS is already in `compare.py`.
+| Recommendation (tier) | State |
+|---|---|
+| Report more than PSNR / SSIM / LPIPS: FloLPIPS, optionally DISTS (1) | **Not done**: only PSNR, SSIM and LPIPS(AlexNet). Candidate next step; no code yet. |
+| Results by motion-size bucket, SNU-FILM style (1) | **Done on Vimeo** by motion quartile (section 12: +0.3 dB at small motion, +2.0 dB in the fastest quartile); not on animation yet. |
+| tOF / temporal consistency over sequences (1) | Not done; AnimeRun has sequences, so it is feasible there. |
+| Runtime and memory table (1) | **Done** (sections 12, 16; the benchmark timing bug for Model C was found and fixed). |
+| Bootstrap CIs and at least 2 seeds (1) | **Done**: bootstrap CIs everywhere; three seeds for A, B_flow20, B_flow20_aug (section 17). |
+| State the SEA-RAFT / Sintel training-data caveat (1) | **Done in the log** (sections 6, 16, 18, 20) and in the README; it is a limitation of any animation result. |
+| Flow-corruption robustness (listed as "our design") (1) | **Already done** (sections 14-15: very sensitive to flow errors, largely fixed by augmentation). |
+| Zero-shot cross-domain test on ATD-12K (2) | **Started on AnimeRun instead** (section 20); ATD-12K not downloaded, its README states no data licence. |
+| Chamfer / weighted Chamfer distance on line maps (3) | **Not done.** AnimeRun's contour frames give line maps directly, so it is feasible for the contour modality. |
+| Fine-tune on animation data, region/segment matching, distance-transform module, diffusion approaches, user study (3) | Not started; the unfreezing ablation for the animation stage is planned (section 16). |
+The report's order of work (metrics and statistics now, zero-shot ATD-12K next, Chamfer and region matching later) agrees with the plan in section 19.
+
+### Current status and open items (20 Oct 2026)
+**Done:** data and flow cache (section 3-4); Models A, B, B_flow20, B_flow20_aug and seeds (9-12, 15, 17); selector go/no-go (14); Model C, control and probe (16); Sintel flow and uncertainty check (18);
+AnimeRun downloaded and zero-shot evaluation designed (19-20; results pending).
+**Open:** (1) AnimeRun zero-shot results and their reading against the pre-registered predictions (20); (2) ATD-12K download and its terms; (3) FloLPIPS / DISTS and Chamfer-style metrics, tOF, a small
+user study (21); (4) animation-stage training with the unfreezing ablation (16); (5) the budget-matched TSKH432-M baseline, if the claim "which estimator is better for interpolation" matters (16); (6) the AMT
+reference model required by the proposal (not run); (7) an oracle for a selector under corrupted flows, and the selector decision (14-15); (8) the full `--unc` pass (not run, and the fine-tuned network's
+uncertainty is degraded, 18); (9) raw-flow Model B has a single seed; (10) the validation split is not exactly sequence-aligned (5); (11) the literature check on the selector's novelty (proposal references 10-12).
 
 ### Open questions
-- Is a single seed enough? A small A-vs-B gap may be within run-to-run noise; consider more seeds.
-- Does B actually beat A, and where (occlusions, fast motion, thin structures)? Not yet measured.
+- Can Model C beat vanilla SEA-RAFT on animation frames, and by what measure? (20)
+- Does the augmentation's +0.17 dB survive other seeds of the generator and on animation? (17)
+- Is a selector worth building at all once flow-corruption augmentation is used? (14-15)

@@ -3,6 +3,21 @@
 Notable changes to the project code, newest first. Add an entry whenever you change behaviour,
 file formats, or defaults, so results from different runs stay comparable.
 
+## 2026-10-20 — Seed summary, Sintel and AnimeRun diagnostics (Adriana)
+
+New analysis scripts only (no training, no change to existing code or file formats). All write outside the repository and read data kept outside it (`CSC490/sintel_data`,
+`CSC490/animerun_data`, both gitignored by location).
+
+| File | Purpose |
+|------|---------|
+| `scripts/diagnostics/seed_summary.py` | Aggregates the `per_sample.csv` files written by `inference/compare.py` for models labelled `<base>`, `<base>_s1`, `<base>_s2`: per-seed test PSNR, mean and sample std, and the per-seed paired differences with the sign-and-std decision rule of RESEARCH_LOG.md section 17. |
+| `scripts/diagnostics/sintel_flow_check.py` | EPE, outlier rates and per-pixel uncertainty quality (Spearman and sparsification curves, using `estimate_flow_unc`) of SEA-RAFT variants on 200 evenly spaced Sintel pairs per pass; `--down 0.4375` gives a Vimeo-like frame width. Reproduces the published numbers of the team's interim report. Run with `python -I`. Section 18. |
+| `scripts/diagnostics/animerun_check.py` | Zero-shot AnimeRun evaluation: `flow` (EPE against ground-truth flow, colour and contour frames) and `interp` (PSNR / SSIM / LPIPS of seven methods on consecutive-frame triplets, paired bootstrap CIs, per-film breakdown). Flow files are named by their source frame (verified with a warp test). Section 20. |
+| `README.md` | Results summary, status, layout and the `docs/` folder added; stale statements corrected ("Model C not implemented", validation split description, status line). |
+
+Environment note: `gdown` 6.4.2 was installed into the local venv to download AnimeRun from Google Drive; it is **not** in `requirements.txt` because nothing in the training or
+inference code needs it. Downloaded archives and extracted data are kept outside the repository and treated as untrusted (isolated Python, `zipfile` extraction of selected members only).
+
 ## 2026-10-19 — Model C: fine-tune SEA-RAFT on Vimeo through the interpolation loss (Adriana)
 
 **Why.** The team wants the SEA-RAFT checkpoint `C-T-TSKH432x960-M` trained on Vimeo as the base for a later animation-sketch
@@ -163,5 +178,6 @@ python scripts/cache_flows.py --vimeo_root /path/to/vimeo_triplet --cache /path/
   It shows the map is high where flow changes sharply; it does not show it predicts actual flow error.
 - The values come from the checkpoint `Tartan-C-T-TSKH-spring540x960-M`, which was trained on Sintel,
   Spring and KITTI. Do not read its Sintel uncertainty or EPE as unseen-data performance.
-- Not yet verified against Sintel ground truth that `log_b` correlates with actual flow error.
+- Checked against Sintel ground truth on 20 Oct (RESEARCH_LOG.md section 18): for the original checkpoints the map is positive but only weakly rank-correlated with the
+  true error (Spearman 0.1-0.3) while the sparsification curves are monotonic and strong; for a SEA-RAFT fine-tuned with `train_flow_finetune.py` the map degrades.
   Do that before using it as a selector input.
