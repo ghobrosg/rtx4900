@@ -1274,7 +1274,7 @@ viewer and a direct request returns HTTP 403, so it needs a browser session. Nei
 Tartan-C-T-TSKH-spring540x960, each in S and M), and the repository has `sintel-{S,M}.json`, `kitti-{S,M}.json` and `spring-{S,M}.json` evaluation configs. A training-free study of flow accuracy (Sintel) versus warp-blend interpolation quality (Vimeo,
 AnimeRun) and label-free proxies across the 12 checkpoints is therefore possible without training.
 
-### 23. Estimator study across the 12 released SEA-RAFT checkpoints: design (written BEFORE any run; 20 Oct 2026, 17:15)
+### 23. Estimator study across the 12 released SEA-RAFT checkpoints: design (written BEFORE any run; 20 Oct 2026, 17:07)
 Question: does flow accuracy on a benchmark (Sintel EPE) predict how well a checkpoint's flow interpolates on other domains, and can label-free proxies measured on the *target* domain (no ground-truth flow) choose a checkpoint better than Sintel EPE?
 Motivation: section 16 and 20 showed the ranking spring540-M versus TSKH432-M inverts between Sintel (and AnimeRun) and Vimeo; the team's interim report (13 Oct) proposed forward-backward error and predicted uncertainty as ground-truth-free proxies and
 validated them only against Sintel EPE. Precedent exists for "more accurate flow is not always better for interpolation" (a Stuttgart study on RAFT versus ProFlow, section 22); a multi-checkpoint, cross-domain version with label-free proxies was not found.
