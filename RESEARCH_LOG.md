@@ -1021,7 +1021,52 @@ showed three things that change the design:
   output channels; the mixture-weight and log-scale channels, which share the same head, receive no supervision and can drift. If true, a fine-tuned SEA-RAFT must not be used as an uncertainty
   source (for example for a selector) without re-training or re-calibrating that part.
 
-**Results:** pending (full 200-pair runs in progress).
+**Results** (20 Oct, 12:43-12:54; `scripts/diagnostics/sintel_flow_check.py --pairs 200`, 200 evenly spaced pairs of 1,041 per pass, clean and final; native run 8 min,
+Vimeo-like run 3 min; raw outputs `CSC490/diag_sintel/{native,vimeolike}.{txt,json}`; no training; Sintel is in the training data of both checkpoints, so absolute EPE is
+optimistic and only the comparison between variants is meaningful). EPE in px, mean over all pixels (occluded included) and then over pairs.
+
+*Native resolution (1024x436), comparable to Rahul's report:*
+
+| Variant | EPE clean / final / mean | > 1 px (clean / final %) | > 3 px (%) | Spearman(unc, EPE) clean / final |
+|---|---|---|---|---|
+| TSKH432-M original, scale 0 | 0.421 / 0.568 / **0.495** | 4.17 / 5.99 | 1.69 / 2.44 | +0.109 / +0.148 |
+| Model C SEA-RAFT (tuned), scale 0 | 0.472 / 0.602 / **0.537** | 4.30 / 6.30 | 1.78 / 2.53 | **−0.184 / −0.156** |
+| spring540-M, scale 0 | 1.284 / 2.162 / 1.723 | 7.28 / 13.11 | 3.57 / 6.63 | +0.255 / +0.293 |
+| spring540-M, scale 1 (our pipeline's setting) | 3.022 / 3.760 / 3.391 | 8.31 / 15.19 | 5.90 / 10.75 | +0.249 / +0.260 |
+
+*Vimeo-like (frames and flow rescaled to 448 px wide; our working size), the fair test of the pipeline we used:*
+
+| Variant | EPE clean / final / mean | > 1 px (clean / final %) | > 3 px (%) | Spearman(unc, EPE) clean / final |
+|---|---|---|---|---|
+| TSKH432-M original, scale 0 | 0.495 / 0.847 / **0.671** | 6.42 / 8.86 | 2.51 / 4.20 | +0.137 / +0.184 |
+| Model C SEA-RAFT (tuned), scale 0 | 0.487 / 0.808 / **0.647** | 6.48 / 8.86 | 2.54 / 4.23 | **−0.212 / −0.149** |
+| spring540-M, scale 1 (our pipeline) | 0.565 / 1.000 / **0.782** | 5.17 / 9.10 | 2.60 / 4.68 | +0.223 / +0.272 |
+| spring540-M, scale 0 | 0.696 / 1.073 / 0.884 | 7.75 / 10.98 | 3.29 / 5.38 | +0.229 / +0.268 |
+
+Sparsification (mean EPE of the pixels left after removing the 0 / 10 / 20 / 50% most uncertain; clean | final), native: original 0.421 0.134 0.106 0.097 | 0.568 0.205 0.148
+0.120; Model C 0.472 0.159 0.144 0.167 | 0.602 0.236 0.193 0.209. Vimeo-like: original 0.495 0.227 0.170 0.138 | 0.847 0.487 0.345 0.193; Model C 0.487 0.250 0.216 0.244 | 0.808 0.495 0.385 0.306.
+
+**Checks:** the evaluation path reproduces the report: original TSKH432-M 0.495 vs 0.494 in the report (clean 0.421 vs 0.420, final 0.568 vs 0.567), spring540-M at scale 0
+1.723 vs 1.720. Our per-pixel Spearman values (0.1-0.3) are lower than the 0.41 mean quoted in the report; the definitions differ (ours: the project's uncertainty map, rank correlation
+over 50,000 random pixels per pair), so the numbers are not directly comparable.
+
+**Predictions against outcome:**
+- P1 (Model C within 0.02 px of the original): **did not hold, but the sign depends on the protocol**. Native: +0.042 px worse (0.537 vs 0.495, +8.5%); Vimeo-like: 0.024 px *better*
+  (0.647 vs 0.671, -3.6%). Both are below the pre-registered 0.05 px "degraded" threshold, so fine-tuning on Vimeo neither clearly damaged nor clearly improved Sintel accuracy
+  (200 pairs, no confidence intervals computed, one fine-tuning seed). The small shifts go in the direction one would expect from training on small frames.
+- P2 (our pipeline's estimator clearly worse on Sintel than TSKH432-M): **held**: native 3.39 vs 0.50; Vimeo-like 0.782 vs 0.671 (+0.11 px, +17%). Yet on Vimeo interpolation the spring
+  pipeline was slightly *better* (warp blend 33.22 vs 32.83 dB on validation; B_flow20_aug 34.83 vs 34.68). **Flow accuracy on Sintel does not rank the checkpoints by interpolation
+  quality on Vimeo.**
+- P3 (per-pixel Spearman 0.3-0.5, sparsification monotonic): **mostly not**: for the original and spring checkpoints the correlation is positive but only 0.11-0.29, while the
+  sparsification curves are monotonic and strong (removing the 10% most uncertain pixels cuts the EPE by 54-68%); the rank correlation understates a map that is mostly near zero with a few large values.
+- P4 (the fine-tuned uncertainty is worse): **held**: Model C's per-pixel correlation is *negative* in all four cells (-0.15 to -0.21), and its sparsification curve rises again beyond
+  20% removal (native clean and final, Vimeo-like clean). It still finds the worst 10% of pixels (EPE 0.47 to 0.16 at native, clean).
+
+**Decision-rule outcome and reading:** fine-tuning did **not** degrade the flow by the 0.05 px rule, so Model C's SEA-RAFT remains a usable flow estimator; its **uncertainty output is
+damaged** and must not be used as an uncertainty source (for example for a selector) without re-training or re-calibrating that part of the head. The cause is not tested; the plausible one
+is that the interpolation loss supervises only the two flow channels of the six-channel head. For presentations: our Vimeo pipeline's estimator (spring540-M at scale 1) is about 17% less
+accurate than TSKH432-M on Sintel at our working size, and the Sintel ranking does not predict interpolation quality on Vimeo. Limits: Sintel is seen-in-training for both families; 200 pairs; no
+CIs; one fine-tuned model; synthetic data; nothing here concerns animation.
 
 ### Plan (in order)
 1. ~~Let the flow cache finish; re-verify.~~ Done, see section 4.
