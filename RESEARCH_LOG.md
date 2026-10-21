@@ -1532,3 +1532,15 @@ Queue: `overnight/driver2.sh` waits for the first queue to finish (GPU memory: t
 Decision rule: a gain counts if the paired bootstrap CI excludes 0 and LPIPS does not worsen. Caveats: single seed; checkpoint selection on a validation
 subset of the training folders (optimistic by about 0.26 dB for the earlier split); AMT is CC BY-NC (research use only); not run: flow-guided AMT
 (next lever, only if F1 holds).
+
+### Section 29 result: AMT zero-shot on the ATD-12K test set (2,000 triplets; raw output `diag_external/amt.txt`)
+| model | PSNR | SSIM | LPIPS | RoI PSNR | Chamfer | L0 / L1 / L2 |
+|---|---|---|---|---|---|---|
+| AMT-S | 28.880 | 0.9361 | 0.0725 | 25.82 | 10.17 | 31.69 / 28.54 / 25.32 |
+| AMT-L | 28.949 | 0.9373 | 0.0720 | 25.88 | 10.64 | 31.77 / 28.64 / 25.34 |
+| AMT-G | 29.066 | 0.9380 | 0.0716 | 26.00 | 11.00 | 31.83 / 28.80 / 25.48 |
+Ours (same test set): A_atd 28.03, Control 28.68, Model C 28.87, B_atd_frozen 29.15.
+Paired differences (AMT minus ours, 95% bootstrap CI): vs B_atd_frozen PSNR S -0.271 [-0.336, -0.206], L -0.201 [-0.272, -0.132], G -0.084 [-0.154, -0.020]; LPIPS better for all three AMT models by 0.013-0.014 (CIs exclude 0). vs A_atd PSNR +0.85 to +1.04. vs Model C: S +0.015 (CI includes 0), G +0.20.
+
+**Against the pre-registered predictions.** E1 confirmed (all in 28.0-30.5; G >= L >= S). **E2 refuted:** the best AMT model does NOT beat `B_atd_frozen` in PSNR; it is 0.08-0.27 dB below it (CIs exclude 0), though AMT is clearly better in LPIPS and Chamfer is lower for AMT-S (10.2 vs. ours not compared here; unverified). E3 confirmed (animation-trained B_atd_frozen is above every zero-shot AMT model in PSNR). E4 not tested (AnimeInterp not run).
+**Reading.** A small flow-guided model trained on animation matches or exceeds zero-shot AMT in PSNR but is perceptually worse (LPIPS). That is a trade-off, not a win; the claim must be reported with both metrics. Caveats: single seed for B_atd_frozen at this point (seeds are in the overnight queue); AMT trained on Vimeo only; PSNR vs LPIPS disagreement is not yet explained. Consequence for section 30: F3 (fine-tuned AMT reaches B_atd_frozen) is now plausible, since the zero-shot gap in PSNR is only 0.08-0.27 dB.
