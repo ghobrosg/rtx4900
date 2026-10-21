@@ -5,7 +5,8 @@ compute: for every triplet of a split, run AMT-S with weights theta(a) = (1-a) t
          (px) and mean SEA-RAFT uncertainty. Splits: val (500 held-out training triplets) and test (2,000 test triplets).
 analyze: offline policy evaluation on the stored per-triplet table (see the pre-registration): constant-a curve, oracle a, tercile policies fitted on val.
 
-usage: python -I scripts/diagnostics/dynamic_alpha.py compute ATD12K_DATA --amt_dir ../external/AMT --ft runs/AMT-S_atd/best.pth --split val|test --out OUT_DIR
+usage: python -I scripts/diagnostics/dynamic_alpha.py compute ATD12K_DATA --amt_dir ../external/AMT --ft runs/AMT-S_atd/best.pth --split val|test --stage stats|metrics --out OUT_DIR
+       (run --stage stats first for each split; the two stages are separate processes because AMT and SEA-RAFT both define a top-level package named utils)
        python -I scripts/diagnostics/dynamic_alpha.py analyze OUT_DIR
 """
 import argparse
@@ -25,21 +26,11 @@ STATS = ("mag", "unc")
 
 
 def compute(a):
-    import lpips
+    """Two stages, run as separate processes: AMT and SEA-RAFT both ship a top-level package called "utils", so they cannot be imported together."""
     from atd12k_check import chamfer, load_rgb
-    from external_baselines import load_amt
     from models.frame_interp.atd12k import Atd12k, split_atd
-    from models.frame_interp.metrics import psnr
-    from models.frame_interp.searaft import estimate_flow_unc, load_searaft
     dev = torch.device("cuda")
-    amt_dir = os.path.abspath(a.amt_dir)
-    model = load_amt(amt_dir, "S", dev)
-    zs = {k: v.detach().cpu().clone() for k, v in model.state_dict().items()}
-    ft = torch.load(a.ft, map_location="cpu", weights_only=True)
-    sys.path.insert(0, amt_dir)
-    from utils.utils import InputPadder
-    lp = lpips.LPIPS(net="alex", verbose=False).to(dev).eval()
-    raft = load_searaft(dev, cfg="config/eval/sintel-M.json", hf_id="MemorySlices/Tartan-C-T-TSKH432x960-M", scale=0)
+    stats_path = os.path.join(a.out, f"stats_{a.split}.csv")
     if a.split == "val":
         _, names = split_atd(a.data, 500)
         ds = Atd12k(a.data, names, False)
@@ -52,12 +43,29 @@ def compute(a):
         for i in idx:
             f1, f2, f3 = (load_rgb(os.path.join(base, nm[i], f"frame{k}.png")) for k in (1, 2, 3))
             items.append((nm[i], f1, f2, f3))  # (name, frame1, middle frame2, frame3)
+    os.makedirs(a.out, exist_ok=True)
+    if a.stage == "stats":
+        from models.frame_interp.searaft import estimate_flow_unc, load_searaft
+        raft = load_searaft(dev, cfg="config/eval/sintel-M.json", hf_id="MemorySlices/Tartan-C-T-TSKH432x960-M", scale=0)
+        with torch.no_grad(), open(stats_path, "w", newline="") as f:
+            w = csv.writer(f)
+            w.writerow(["triplet", "mag", "unc"])
+            for n, i0, gt, i1 in items:
+                fl, u = estimate_flow_unc(raft, i0[None].to(dev), i1[None].to(dev))
+                w.writerow([n, fl.norm(dim=1).mean().item(), u.mean().item()])
+        return
+    stats = [(float(r["mag"]), float(r["unc"])) for r in csv.DictReader(open(stats_path))]
+    import lpips
+    from external_baselines import load_amt
+    from models.frame_interp.metrics import psnr
+    amt_dir = os.path.abspath(a.amt_dir)
+    model = load_amt(amt_dir, "S", dev)
+    zs = {k: v.detach().cpu().clone() for k, v in model.state_dict().items()}
+    ft = torch.load(a.ft, map_location="cpu", weights_only=True)
+    sys.path.insert(0, amt_dir)
+    from utils.utils import InputPadder
+    lp = lpips.LPIPS(net="alex", verbose=False).to(dev).eval()
     emb = torch.tensor(0.5).float().view(1, 1, 1, 1).to(dev)
-    stats = []
-    with torch.no_grad():
-        for n, i0, gt, i1 in items:
-            f, u = estimate_flow_unc(raft, i0[None].to(dev), i1[None].to(dev))
-            stats.append((f.norm(dim=1).mean().item(), u.mean().item()))
     res = {al: ([], [], []) for al in ALPHAS}
     for al in ALPHAS:
         model.load_state_dict({k: ((1 - al) * zs[k].float() + al * ft[k].float()).to(zs[k].dtype) if zs[k].is_floating_point() else zs[k] for k in zs})
@@ -72,7 +80,6 @@ def compute(a):
                 res[al][1].append(lp(pr * 2 - 1, gt * 2 - 1).item())
                 res[al][2].append(chamfer(pr, gt))
         print(f"a={al} done", flush=True)
-    os.makedirs(a.out, exist_ok=True)
     with open(os.path.join(a.out, f"{a.split}.csv"), "w", newline="") as f:
         w = csv.writer(f)
         w.writerow(["triplet", "mag", "unc"] + [f"{q}_a{al}" for al in ALPHAS for q in ("psnr", "lpips", "cd")])
@@ -145,6 +152,7 @@ def main():
     c.add_argument("--ft", required=True)
     c.add_argument("--split", choices=["val", "test"], required=True)
     c.add_argument("--n", type=int, default=2000)
+    c.add_argument("--stage", choices=["stats", "metrics"], required=True, help="stats: SEA-RAFT flow statistics; metrics: AMT at every alpha (needs the stats file)")
     c.add_argument("--out", required=True)
     an = sub.add_parser("analyze")
     an.add_argument("dir")
