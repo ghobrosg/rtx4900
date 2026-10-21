@@ -141,6 +141,8 @@ python inference/compare.py --a runs/A/best.pth --b runs/B/best.pth --vimeo_root
 # interpolate your own frames or video (CUDA, Apple MPS or CPU); output in inference/results/
 python inference/interpolate.py --ckpt runs/B/best.pth --frames f0.png f1.png
 python inference/interpolate.py --ckpt runs/B/best.pth --video in.mp4
+# frame-rate multiplier 2, 4, 8 or 16 (powers of two; repeats the midpoint model; see RESEARCH_LOG.md section 28)
+python inference/interpolate.py --ckpt runs/B/best.pth --video in.mp4 --multiplier 4
 ```
 
 Project records: [RESEARCH_LOG.md](RESEARCH_LOG.md) (experiments, checks, decisions) and [CHANGES.md](CHANGES.md) (code and file-format changes).

@@ -1466,6 +1466,24 @@ in animation interpolation (the AnimeInterp and AnimeRun papers do it), so by it
 - *Practical estimator-selection guideline* from section 23 (rank estimators by photometric warp error on unlabeled frame pairs), presented as a finding with its caveats, not as a method.
 **Honest position:** nothing here is guaranteed to be novel (the literature check was three searches); "extraordinary" cannot be promised, a well-evidenced combination of the findings above with one new component tested against pre-registered predictions is what the data can support. Per-triplet estimator selection and the proposal's relative-benefit selector have low measured headroom and are not the way.
 
+### 28. Frame-rate multiplier (suggested by the team) and a measurement of repeating the midpoint model (20 Oct 2026, late evening)
+**Feature.** `inference/interpolate.py --multiplier {2,4,8,16}`: powers of two only, implemented by applying the midpoint model recursively (`between`: the midpoint of a pair, then of each half), so a clip of N frames becomes (N−1)·multiplier + 1 frames and the video frame rate is multiplied. Default 2 reproduces the old behaviour. Other multipliers (3, 5, 2.5, for example 12 to 60 fps = 5x, or 24 to 60 = 2.5x) need a model that predicts
+arbitrary times and are rejected with an explanatory message. Tested on a 5-frame AnimeRun clip with a `B_atd_frozen` checkpoint: 9, 17 and 33 frames at 2x, 4x and 8x (as expected), about 5 frames per second at 960x540; an invalid multiplier (3) is rejected. Not tested: video files end to end with a fresh clip at 4x, CPU or MPS.
+**Measurement (`scripts/diagnostics/multiplier_check.py`, 80 clips of 5 consecutive AnimeRun test frames, evenly spaced; inputs = frames k and k+4, targets = the real frames k+1..k+3 at times 1/4, 1/2, 3/4; PSNR dB; no training; smoke check of the feature, not a pre-registered experiment):**
+
+| Method | colour 1/4, 1/2, 3/4 (mean) | contour 1/4, 1/2, 3/4 (mean) |
+|---|---|---|
+| `A_atd` (image-only, recursive) | 21.80, 21.00, 21.90 (21.57) | 18.92, 18.61, 18.93 (18.82) |
+| `B_atd_frozen` (recursive) | 22.44, 21.84, 22.41 (22.23) | 18.91, 18.84, 18.82 (18.86) |
+| Control (recursive) | 22.62, 21.75, 22.52 (22.30) | 19.46, 19.03, 19.42 (19.30) |
+| **time-aware warp blend, vanilla TSKH432-M flow, no learning** | 22.56, 21.66, 22.55 (**22.26**) | 19.34, 18.90, 19.39 (**19.21**) |
+| linear blend of the two inputs | 19.40, 18.56, 19.42 (19.13) | 16.43, 16.20, 16.47 (16.37) |
+| nearest input | 18.57, 18.56, 18.55 (18.56) | 15.58, 16.20, 15.61 (15.80) |
+
+Reading: (i) the learned models beat the naive baselines by about 3 dB, so the feature is useful; (ii) **repeating the midpoint model gives no gain over the training-free time-aware warp blend at a four-frame gap** (22.23-22.30 versus 22.26 dB on colour; 18.86-19.30 versus 19.21 on contour): the generator, trained on one-frame gaps, adds almost nothing when the gap is larger and the input
+to the second level is a generated frame; (iii) the frames at 1/4 and 3/4 score higher than the midpoint for every method, including the baselines, because they are closer to an input frame, so the per-time PSNR cannot by itself show error accumulation; the like-for-like comparison is against a method given the same two inputs, as here.
+**Implication (hypothesis, not tested):** a generator trained for arbitrary times and larger gaps (conditioned on t, trained on real intermediate frames such as AnimeRun's consecutive frames, or on a multi-frame dataset such as Vimeo septuplets, not downloaded) could improve on the warp baseline at four-frame gaps; this is also the arbitrary-time prediction that the proposal needs for 24-to-60 fps conversion. Caveats: 80 clips from 10 test scenes (clustered), rendered 3D-to-2D animation, models trained on colour frames evaluated on contour frames, a four-frame gap is a hard setting.
+
 ### Current status and open items (20 Oct 2026)
 **Done:** data and flow cache (section 3-4); Models A, B, B_flow20, B_flow20_aug and seeds (9-12, 15, 17); selector go/no-go (14); Model C, control and probe (16); Sintel flow and uncertainty check (18);
 AnimeRun downloaded and the zero-shot evaluation run (19-20).

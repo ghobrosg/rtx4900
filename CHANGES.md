@@ -3,6 +3,13 @@
 Notable changes to the project code, newest first. Add an entry whenever you change behaviour,
 file formats, or defaults, so results from different runs stay comparable.
 
+## 2026-10-20 (late) — Frame-rate multiplier (Adriana)
+
+| File | Change |
+|------|--------|
+| `inference/interpolate.py` | New `--multiplier` (2, 4, 8, 16; default 2 = the previous behaviour): the midpoint model is applied recursively (`between`, `expanded`; `doubled` kept as a wrapper). Works for a folder of frames, a video (output fps multiplied, file named `_<m>x.mp4`) and a single pair (writes all new frames and a strip when the multiplier is above 2). Non-power-of-two values are rejected with a message. |
+| `scripts/diagnostics/multiplier_check.py` | New. PSNR of the recursive 4x frames against the real in-between frames of AnimeRun clips (inputs k and k+4), with a training-free time-aware warp blend, a linear blend and nearest-input baselines. RESEARCH_LOG.md section 28. |
+
 ## 2026-10-20 (night) — Animation-stage training and evaluation tooling (Adriana)
 
 Supports RESEARCH_LOG.md sections 24-26. Defaults of every existing command are unchanged.
