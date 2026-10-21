@@ -1,0 +1,19 @@
+{
+  "model": "B",
+  "vimeo_root": "../vimeo_triplet",
+  "cache": "../flows",
+  "out": "runs",
+  "steps": 100000,
+  "bs": 16,
+  "lr": 0.0001,
+  "val_every": 2000,
+  "n_val": 2000,
+  "workers": 8,
+  "seed": 2,
+  "flow_scale": 20.0,
+  "name": "B_flow20_aug_s2",
+  "flow_aug": true,
+  "aug_p": 0.5,
+  "aug_sigma": 3.0,
+  "aug_patch": 24.0
+}

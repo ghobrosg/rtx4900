@@ -1,0 +1,21 @@
+{
+  "atd_root": "../atd12k_data",
+  "model": "A",
+  "init_gen": "runs/A/best.pth",
+  "name": "A_atd",
+  "out": "runs",
+  "raft_hf": "MemorySlices/Tartan-C-T-TSKH432x960-M",
+  "raft_cfg": "config/eval/sintel-M.json",
+  "raft_scale": 0,
+  "steps": 20000,
+  "bs": 16,
+  "crop": 256,
+  "lr": 0.0001,
+  "val_every": 2000,
+  "n_val": 500,
+  "val_bs": 1,
+  "workers": 12,
+  "seed": 0,
+  "flow_scale": 1.0,
+  "kind": "animation_A"
+}

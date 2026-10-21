@@ -1,0 +1,21 @@
+{
+  "atd_root": "../atd12k_data",
+  "model": "B",
+  "init_gen": "runs/C_control_tskh432/best.pth",
+  "name": "B_atd_frozen_s2",
+  "out": "runs",
+  "raft_hf": "MemorySlices/Tartan-C-T-TSKH432x960-M",
+  "raft_cfg": "config/eval/sintel-M.json",
+  "raft_scale": 0,
+  "steps": 20000,
+  "bs": 16,
+  "crop": 256,
+  "lr": 0.0001,
+  "val_every": 2000,
+  "n_val": 500,
+  "val_bs": 1,
+  "workers": 12,
+  "seed": 2,
+  "flow_scale": 20.0,
+  "kind": "model_c"
+}
