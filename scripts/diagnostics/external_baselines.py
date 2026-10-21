@@ -117,6 +117,20 @@ def main():
         pm = np.array(rows[m]["psnr"])
         print(f"{m:12s} {pm.mean():7.3f} {np.mean(rows[m]['ssim']):7.4f} {np.mean(rows[m]['lpips']):7.4f} {np.mean(rows[m]['roi']):9.3f} {np.nanmean(rows[m]['cd']):8.3f} {np.mean(rows[m]['ef']):6.3f} {np.mean(rows[m]['ecount']):6.3f} | "
               + " / ".join(f"{pm[level == l].mean():.2f}" for l in np.unique(level)))
+    ref = "AMT-S_base"
+    if ref in rows:  # paired differences of every other arm against the reference arm (loss study, RESEARCH_LOG.md section 43)
+        rng0 = np.random.RandomState(0)
+        print(f"\npaired differences against {ref} (arm minus reference; 95% bootstrap CI over triplets):")
+        for m in rows:
+            if m == ref:
+                continue
+            out = []
+            for q, fmt in (("psnr", "+.3f"), ("lpips", "+.4f"), ("cd", "+.3f"), ("ef", "+.4f")):
+                d = np.array(rows[m][q]) - np.array(rows[ref][q])
+                d = d[~np.isnan(d)]
+                lo, hi = boot(d, rng0)
+                out.append(f"{q} {d.mean():{fmt}} [{lo:{fmt}}, {hi:{fmt}}]")
+            print(f"  {m}: " + " | ".join(out) + f" | EdgeN {np.mean(rows[m]['ecount']):.3f}")
     if a.ours:
         ours = {r["triplet"]: r for r in csv.DictReader(open(a.ours))}
         keys = [k[:-5] for k in next(iter(ours.values())) if k.endswith("|psnr")]
