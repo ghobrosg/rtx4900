@@ -30,6 +30,7 @@ import torch
 from torch.utils.data import DataLoader
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))  # repo root, so `models.frame_interp` resolves
+from models.frame_interp.atd12k import Atd12k, split_atd
 from models.frame_interp.inputs import build_input
 from models.frame_interp.metrics import psnr
 from models.frame_interp.searaft import estimate_flow, load_searaft
@@ -65,7 +66,10 @@ def validate(net, raft, ref, loader, dev, flow_scale):
     for b in loader:
         i0, i1, gt = (b[k].to(dev) for k in ("i0", "i1", "gt"))
         f01, f10 = estimate_flow(raft, i0, i1), estimate_flow(raft, i1, i0)
-        pred = net(build_input("B", i0, i1, f01, f10, flow_scale)).clamp(0, 1)
+        x = build_input("B", i0, i1, f01, f10, flow_scale)
+        H, W = x.shape[-2:]
+        x = torch.nn.functional.pad(x, (0, (-W) % 8, 0, (-H) % 8), mode="replicate")  # no-op when H and W are multiples of 8 (Vimeo); the U-Net pools 3 times
+        pred = net(x)[..., :H, :W].clamp(0, 1)
         tot += psnr(pred, gt, reduce=False).sum().item()
         if ref is not None:
             dev_px += ((f01 - estimate_flow(ref, i0, i1)).norm(dim=1).mean((1, 2)) +
@@ -77,7 +81,11 @@ def validate(net, raft, ref, loader, dev, flow_scale):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--vimeo_root", required=True)
+    p.add_argument("--vimeo_root", default=None, help="required with --dataset vimeo")
+    p.add_argument("--dataset", choices=["vimeo", "atd12k"], default="vimeo")
+    p.add_argument("--atd_root", default=None, help="folder containing datasets/train_10k; required with --dataset atd12k")
+    p.add_argument("--train_parts", choices=["all", "encoders", "heads"], default="all",
+                   help="which SEA-RAFT parameters train: all; encoders (cnet, fnet, init_conv); heads (update_block, flow_head, upsample_weight)")
     p.add_argument("--init_gen", required=True, help="Model B generator checkpoint, e.g. runs/B_flow20_aug/best.pth")
     p.add_argument("--name", required=True, help="run directory name under --out")
     p.add_argument("--out", default="runs")
@@ -99,22 +107,37 @@ def main():
     p.add_argument("--workers", type=int, default=8)
     p.add_argument("--seed", type=int, default=0)
     a = p.parse_args()
+    if (a.dataset == "vimeo" and not a.vimeo_root) or (a.dataset == "atd12k" and not a.atd_root):
+        p.error(f"--dataset {a.dataset} needs {'--vimeo_root' if a.dataset == 'vimeo' else '--atd_root'}")
+    if a.freeze_raft and a.train_parts != "all":
+        p.error("--train_parts has no effect with --freeze_raft")
 
     random.seed(a.seed); np.random.seed(a.seed); torch.manual_seed(a.seed)
     dev = torch.device("cuda")
     net, flow_scale = load_generator_ckpt(a.init_gen, dev)
     raft = load_searaft(dev, cfg=a.raft_cfg, hf_id=a.raft_hf, scale=a.raft_scale, freeze=a.freeze_raft)
     raft.eval()  # BatchNorm statistics stay frozen (small batches); weights are still trained unless --freeze_raft
+    if a.train_parts != "all":
+        group = {"encoders": ("cnet", "fnet", "init_conv"), "heads": ("update_block", "flow_head", "upsample_weight")}[a.train_parts]
+        for nm, prm in raft.named_parameters():
+            prm.requires_grad_(nm.split(".")[0] in group)
+        n_tr = sum(prm.numel() for prm in raft.parameters() if prm.requires_grad)
+        print(f"training SEA-RAFT parts {group}: {n_tr / 1e6:.2f}M of {sum(prm.numel() for prm in raft.parameters()) / 1e6:.2f}M parameters", flush=True)
     ref = None
     if not a.freeze_raft:
         ref = copy.deepcopy(raft).eval().requires_grad_(False)
-    tr_ids, va_ids = split_ids(a.vimeo_root, a.n_val)
-    tr = DataLoader(Vimeo(a.vimeo_root, None, tr_ids, True, crop=(a.crop, a.crop), flows=False), a.bs, shuffle=True,
-                    num_workers=a.workers, drop_last=True, persistent_workers=a.workers > 0)
-    va = DataLoader(Vimeo(a.vimeo_root, None, va_ids, False, flows=False), a.val_bs, num_workers=a.workers)
+    if a.dataset == "vimeo":
+        tr_ids, va_ids = split_ids(a.vimeo_root, a.n_val)
+        tr_ds, va_ds, val_bs = (Vimeo(a.vimeo_root, None, tr_ids, True, crop=(a.crop, a.crop), flows=False),
+                                Vimeo(a.vimeo_root, None, va_ids, False, flows=False), a.val_bs)
+    else:  # ATD-12K: validation frames have different widths, so batch 1
+        tr_names, va_names = split_atd(a.atd_root, a.n_val)
+        tr_ds, va_ds, val_bs = Atd12k(a.atd_root, tr_names, True, a.crop), Atd12k(a.atd_root, va_names, False), 1
+    tr = DataLoader(tr_ds, a.bs, shuffle=True, num_workers=a.workers, drop_last=True, persistent_workers=a.workers > 0)
+    va = DataLoader(va_ds, val_bs, num_workers=min(a.workers, 4) if a.dataset == "atd12k" else a.workers)
 
     opt_g = torch.optim.Adam(net.parameters(), lr=a.lr_gen)
-    opt_r = None if a.freeze_raft else torch.optim.AdamW(raft.parameters(), lr=a.lr_raft, weight_decay=a.wd_raft)
+    opt_r = None if a.freeze_raft else torch.optim.AdamW([prm for prm in raft.parameters() if prm.requires_grad], lr=a.lr_raft, weight_decay=a.wd_raft)
     run = os.path.join(a.out, a.name)
     os.makedirs(run, exist_ok=True)
     with open(os.path.join(run, "config.json"), "w") as f:

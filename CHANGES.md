@@ -3,6 +3,18 @@
 Notable changes to the project code, newest first. Add an entry whenever you change behaviour,
 file formats, or defaults, so results from different runs stay comparable.
 
+## 2026-10-20 (night) — Animation-stage training and evaluation tooling (Adriana)
+
+Supports RESEARCH_LOG.md sections 24-26. Defaults of every existing command are unchanged.
+
+| File | Change |
+|------|--------|
+| `models/frame_interp/atd12k.py` | New. `Atd12k` dataset for the authors' `atd_12k.zip` layout (`datasets/train_10k/<triplet>/frame{1,2,3}.jpg`): frames scaled to height 540 (aspect kept; the 10,000 training triplets have mixed sizes, 6,154 are 1080p), random crops, flips and temporal reversal for training; `split_atd` holds out a deterministic 500-triplet validation subset. Tensors are made contiguous (a DataLoader collation failure otherwise). |
+| `scripts/train_animation.py` | New. Animation-stage training: `--model A` (image-only) or `--model B` (live flows from a **frozen** SEA-RAFT; the unchanged SEA-RAFT weights are saved next to the generator with `config.json` kind `model_c` so `inference/` loads them automatically), starting from a Vimeo-trained generator; validation on held-out training triplets (batch 1, padding to a multiple of 8). |
+| `scripts/train_flow_finetune.py` | New options `--dataset atd12k --atd_root` and `--train_parts {all,encoders,heads}` (which SEA-RAFT parameters train; BatchNorm statistics stay frozen); `--vimeo_root` is no longer required when the dataset is ATD-12K; validation pads to a multiple of 8 (a no-op for Vimeo). |
+| `scripts/diagnostics/atd12k_check.py` | New. Zero-shot / trained evaluation on the 2,000 ATD-12K test triplets: PSNR, SSIM, LPIPS, PSNR on the annotated motion region, an edge-based **Chamfer distance** (Canny edges, symmetric, px), breakdown by difficulty level, paired bootstrap CIs; `--extra_gen NAME=ckpt`, `--skip_spring`. |
+| `scripts/diagnostics/animerun_check.py` | The `flow` part also evaluates `runs/B_atd_{all,enc,heads}/raft_best.pth` when they exist (flow error of the tuned networks on AnimeRun). |
+
 ## 2026-10-20 — Seed summary, Sintel and AnimeRun diagnostics (Adriana)
 
 New analysis scripts only (no training, no change to existing code or file formats). All write outside the repository and read data kept outside it (`CSC490/sintel_data`,

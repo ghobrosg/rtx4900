@@ -65,12 +65,17 @@ def sample(items, n):
 
 
 def raft_variants(runs):
-    return {
+    v = {
         "TSKH432-M original, s0": dict(cfg=SINTEL_M, hf=HF_TSKH, scale=0),
         "Model C SEA-RAFT (tuned), s0": dict(cfg=SINTEL_M, hf=HF_TSKH, scale=0, ckpt=os.path.join(runs, "C_tskh432", "raft_best.pth")),
         "spring540-M, s1 (our pipeline)": dict(cfg=SPRING_M, hf=HF_SPRING, scale=1),
         "spring540-M, s0": dict(cfg=SPRING_M, hf=HF_SPRING, scale=0),
     }
+    for nm in ("B_atd_all", "B_atd_enc", "B_atd_heads"):  # SEA-RAFTs tuned in the animation stage (section 26), when they exist
+        ck = os.path.join(runs, nm, "raft_best.pth")
+        if os.path.exists(ck):
+            v[f"{nm} SEA-RAFT (tuned on ATD), s0"] = dict(cfg=SINTEL_M, hf=HF_TSKH, scale=0, ckpt=ck)
+    return v
 
 
 def run_flow(a, dev):

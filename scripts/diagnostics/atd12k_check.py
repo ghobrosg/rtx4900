@@ -34,6 +34,19 @@ def load_rgb(path):
     return torch.from_numpy(cv2.cvtColor(a, cv2.COLOR_BGR2RGB)).permute(2, 0, 1)
 
 
+def chamfer(pred, gt):
+    """Symmetric Chamfer distance (px, sum of the two directed mean distances) between the Canny edge maps of prediction and target (1x3xHxW in [0,1])."""
+    def edges(t):
+        a = (t[0].permute(1, 2, 0).clamp(0, 1).cpu().numpy() * 255).astype(np.uint8)
+        return cv2.Canny(cv2.cvtColor(a, cv2.COLOR_RGB2GRAY), 100, 200) > 0
+    ep, eg = edges(pred), edges(gt)
+    if not ep.any() or not eg.any():
+        return float("nan")
+    dp = cv2.distanceTransform((~ep).astype(np.uint8), cv2.DIST_L2, 3)  # distance to the nearest predicted edge pixel
+    dg = cv2.distanceTransform((~eg).astype(np.uint8), cv2.DIST_L2, 3)  # distance to the nearest target edge pixel
+    return float(dg[ep].mean() + dp[eg].mean())
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("data")
@@ -68,7 +81,7 @@ def main():
     interps = {n: Interpolator(os.path.join(a.runs, pth), dev) for n, pth in gens.items()}
     blends = [("Warp blend TSKH432-M", wanted[0])] + ([] if a.skip_spring else [("Warp blend spring540-M", wanted[1])])
     methods = ["Average", *[b[0] for b in blends], *gens]
-    rows = {m: {"psnr": [], "ssim": [], "lpips": [], "roi": []} for m in methods}
+    rows = {m: {"psnr": [], "ssim": [], "lpips": [], "roi": [], "cd": []} for m in methods}
     for idx, n in enumerate(names):
         i0, gt, i1 = (load_rgb(os.path.join(base, "test_2k_540p", n, f"frame{k}.png"))[None].to(dev) for k in (1, 2, 3))
         r = ann[n]["motion_RoI"]
@@ -87,23 +100,24 @@ def main():
                 rows[nm]["ssim"].append(ssim(pr, gt, reduce=False).item())
                 rows[nm]["lpips"].append(lp(pr * 2 - 1, gt * 2 - 1).item())
                 rows[nm]["roi"].append(psnr(pr[..., y0:y1, x0:x1], gt[..., y0:y1, x0:x1], reduce=False).item())
+                rows[nm]["cd"].append(chamfer(pr, gt))
         if (idx + 1) % 200 == 0:
             print(f"  {idx + 1}/{len(names)}", flush=True)
 
     os.makedirs(a.out, exist_ok=True)
     with open(os.path.join(a.out, "atd12k_per_triplet.csv"), "w", newline="") as f:
         w = csv.writer(f)
-        w.writerow(["triplet", "level", "motion_type", "behavior"] + [f"{m}|{q}" for m in methods for q in ("psnr", "ssim", "lpips", "roi")])
+        w.writerow(["triplet", "level", "motion_type", "behavior"] + [f"{m}|{q}" for m in methods for q in ("psnr", "ssim", "lpips", "roi", "cd")])
         for i, n in enumerate(names):
-            w.writerow([n, ann[n]["level"], ann[n]["general_motion_type"], ann[n]["behavior"]] + [rows[m][q][i] for m in methods for q in ("psnr", "ssim", "lpips", "roi")])
+            w.writerow([n, ann[n]["level"], ann[n]["general_motion_type"], ann[n]["behavior"]] + [rows[m][q][i] for m in methods for q in ("psnr", "ssim", "lpips", "roi", "cd")])
 
     level = np.array([ann[n]["level"] for n in names])
     mtype = np.array([ann[n]["general_motion_type"] for n in names])
     print(f"\nlevels present: {dict(zip(*np.unique(level, return_counts=True)))}; motion types: {dict(zip(*np.unique(mtype, return_counts=True)))}")
-    print(f"\n{'method':30s} {'PSNR':>7s} {'SSIM':>7s} {'LPIPS':>7s} {'RoI PSNR':>9s} | PSNR by level " + " / ".join(f"L{l}" for l in np.unique(level)))
+    print(f"\n{'method':30s} {'PSNR':>7s} {'SSIM':>7s} {'LPIPS':>7s} {'RoI PSNR':>9s} {'Chamfer':>8s} | PSNR by level " + " / ".join(f"L{l}" for l in np.unique(level)))
     for m in methods:
         pm = np.array(rows[m]["psnr"])
-        print(f"{m:30s} {pm.mean():7.3f} {np.mean(rows[m]['ssim']):7.4f} {np.mean(rows[m]['lpips']):7.4f} {np.mean(rows[m]['roi']):9.3f} | "
+        print(f"{m:30s} {pm.mean():7.3f} {np.mean(rows[m]['ssim']):7.4f} {np.mean(rows[m]['lpips']):7.4f} {np.mean(rows[m]['roi']):9.3f} {np.nanmean(rows[m]['cd']):8.3f} | "
               + " / ".join(f"{pm[level == l].mean():.2f}" for l in np.unique(level)))
     rng = np.random.RandomState(0)
     pairs = [("Model C (TSKH432-M tuned)", "Warp blend TSKH432-M"), ("Model C (TSKH432-M tuned)", "Warp blend spring540-M"),
