@@ -16,6 +16,7 @@ import os
 import sys
 import typing
 
+import cv2
 import numpy as np
 import torch
 
@@ -25,6 +26,19 @@ sys.path.insert(0, HERE)
 from atd12k_check import chamfer, load_rgb  # noqa: E402
 from animerun_check import boot, sample  # noqa: E402
 from models.frame_interp.metrics import psnr, ssim  # noqa: E402
+
+
+def edge_f(pred, gt, tol=2):
+    """Edge F-score at a `tol` px tolerance between the Canny edge maps of prediction and target, and the ratio of predicted to target edge pixels (a count-matched
+    companion to the Chamfer distance, which can be lowered by deleting edges). Inputs 1x3xHxW in [0, 1]."""
+    def edges(t):
+        a = (t[0].permute(1, 2, 0).clamp(0, 1).cpu().numpy() * 255).astype(np.uint8)
+        return cv2.Canny(cv2.cvtColor(a, cv2.COLOR_RGB2GRAY), 100, 200) > 0
+    ep, eg = edges(pred), edges(gt)
+    k = np.ones((2 * tol + 1, 2 * tol + 1), np.uint8)
+    dg, dp = cv2.dilate(eg.astype(np.uint8), k) > 0, cv2.dilate(ep.astype(np.uint8), k) > 0
+    prec, rec = (ep & dg).sum() / max(ep.sum(), 1), (eg & dp).sum() / max(eg.sum(), 1)
+    return float(2 * prec * rec / (prec + rec + 1e-9)), float(ep.sum() / max(eg.sum(), 1))
 
 
 def load_amt(amt_dir, size, dev):
@@ -69,7 +83,7 @@ def main():
     sys.path.insert(0, amt_dir)
     from utils.utils import InputPadder
     embt = torch.tensor(0.5).float().view(1, 1, 1, 1).to(dev)
-    rows = {m: {"psnr": [], "ssim": [], "lpips": [], "roi": [], "cd": []} for m in models}
+    rows = {m: {"psnr": [], "ssim": [], "lpips": [], "roi": [], "cd": [], "ef": [], "ecount": []} for m in models}
     print(f"{len(names)} triplets, models {list(models)}", flush=True)
     for idx, n in enumerate(names):
         i0, gt, i1 = (load_rgb(os.path.join(base, "test_2k_540p", n, f"frame{k}.png"))[None].to(dev) for k in (1, 2, 3))
@@ -86,19 +100,22 @@ def main():
                 rows[m]["lpips"].append(lp(pr * 2 - 1, gt * 2 - 1).item())
                 rows[m]["roi"].append(psnr(pr[..., y0:y1, x0:x1], gt[..., y0:y1, x0:x1], reduce=False).item())
                 rows[m]["cd"].append(chamfer(pr, gt))
+                ef, ec = edge_f(pr, gt)
+                rows[m]["ef"].append(ef)
+                rows[m]["ecount"].append(ec)
         if (idx + 1) % 200 == 0:
             print(f"  {idx + 1}/{len(names)}", flush=True)
     os.makedirs(a.out, exist_ok=True)
     with open(os.path.join(a.out, "external_per_triplet.csv"), "w", newline="") as f:
         w = csv.writer(f)
-        w.writerow(["triplet", "level", "motion_type"] + [f"{m}|{q}" for m in models for q in ("psnr", "ssim", "lpips", "roi", "cd")])
+        w.writerow(["triplet", "level", "motion_type"] + [f"{m}|{q}" for m in models for q in ("psnr", "ssim", "lpips", "roi", "cd", "ef", "ecount")])
         for i, n in enumerate(names):
-            w.writerow([n, ann[n]["level"], ann[n]["general_motion_type"]] + [rows[m][q][i] for m in models for q in ("psnr", "ssim", "lpips", "roi", "cd")])
+            w.writerow([n, ann[n]["level"], ann[n]["general_motion_type"]] + [rows[m][q][i] for m in models for q in ("psnr", "ssim", "lpips", "roi", "cd", "ef", "ecount")])
     level = np.array([ann[n]["level"] for n in names])
-    print(f"\n{'method':12s} {'PSNR':>7s} {'SSIM':>7s} {'LPIPS':>7s} {'RoI PSNR':>9s} {'Chamfer':>8s} | PSNR by level " + " / ".join(f"L{l}" for l in np.unique(level)))
+    print(f"\n{'method':12s} {'PSNR':>7s} {'SSIM':>7s} {'LPIPS':>7s} {'RoI PSNR':>9s} {'Chamfer':>8s} {'EdgeF':>6s} {'EdgeN':>6s} | PSNR by level " + " / ".join(f"L{l}" for l in np.unique(level)))
     for m in models:
         pm = np.array(rows[m]["psnr"])
-        print(f"{m:12s} {pm.mean():7.3f} {np.mean(rows[m]['ssim']):7.4f} {np.mean(rows[m]['lpips']):7.4f} {np.mean(rows[m]['roi']):9.3f} {np.nanmean(rows[m]['cd']):8.3f} | "
+        print(f"{m:12s} {pm.mean():7.3f} {np.mean(rows[m]['ssim']):7.4f} {np.mean(rows[m]['lpips']):7.4f} {np.mean(rows[m]['roi']):9.3f} {np.nanmean(rows[m]['cd']):8.3f} {np.mean(rows[m]['ef']):6.3f} {np.mean(rows[m]['ecount']):6.3f} | "
               + " / ".join(f"{pm[level == l].mean():.2f}" for l in np.unique(level)))
     if a.ours:
         ours = {r["triplet"]: r for r in csv.DictReader(open(a.ours))}

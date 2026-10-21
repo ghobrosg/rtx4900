@@ -58,6 +58,10 @@ def main():
     p.add_argument("--n_val", type=int, default=500)
     p.add_argument("--workers", type=int, default=8)
     p.add_argument("--seed", type=int, default=0)
+    p.add_argument("--loss", choices=["base", "edge", "lpips", "line"], default="base",
+                   help="extra term on top of Charbonnier + ternary (section 43): Sobel-gradient L1, LPIPS(VGG), or line proximity")
+    p.add_argument("--mult", type=float, default=1.0,
+                   help="extra-term weight = mult * (mean base loss) / (mean extra term), both measured with the zero-shot model on 32 training batches at step 0")
     a = p.parse_args()
 
     random.seed(a.seed); np.random.seed(a.seed); torch.manual_seed(a.seed)
@@ -84,11 +88,38 @@ def main():
     model.train()
     t_last = time.time()
     emb = torch.full((a.bs, 1, 1, 1), 0.5, device=dev)
+    extra, w_extra = None, 0.0
+    if a.loss != "base":
+        from models.frame_interp.line_loss import edge_l1, line_proximity
+        if a.loss == "lpips":
+            import lpips
+            vgg = lpips.LPIPS(net="vgg", verbose=False).to(dev).eval()  # VGG for training; the evaluation uses AlexNet, so the metric is not trained on directly
+            extra = lambda p_, g_: vgg(p_ * 2 - 1, g_ * 2 - 1).mean()
+        else:
+            extra = edge_l1 if a.loss == "edge" else line_proximity
+        model.eval()
+        base_v, extra_v = [], []
+        with torch.no_grad():
+            for k, b in enumerate(tr):
+                if k >= 32:
+                    break
+                i0, i1, gt = (b[q].to(dev) for q in ("i0", "i1", "gt"))
+                pr = model(i0, i1, emb, scale_factor=1.0, eval=True)["imgt_pred"]
+                base_v.append((rec(imgt_pred=pr, imgt=gt) + ter(imgt_pred=pr, imgt=gt)).item())
+                extra_v.append(extra(pr, gt).item())
+        w_extra = a.mult * float(np.mean(base_v)) / float(np.mean(extra_v))
+        print(f"calibration (zero-shot, 32 batches): mean base loss {np.mean(base_v):.4f}, mean {a.loss} term {np.mean(extra_v):.4f} -> weight {w_extra:.4f} (mult {a.mult})", flush=True)
+        cfg = json.load(open(os.path.join(run, "config.json")))
+        cfg.update(extra_weight=w_extra, base_loss_mean=float(np.mean(base_v)), extra_term_mean=float(np.mean(extra_v)))
+        json.dump(cfg, open(os.path.join(run, "config.json"), "w"), indent=2)
+        model.train()
     while step < a.steps:
         for b in tr:
             i0, i1, gt = (b[k].to(dev, non_blocking=True) for k in ("i0", "i1", "gt"))
             pred = model(i0, i1, emb, scale_factor=1.0, eval=True)["imgt_pred"]  # eval=True skips the flow outputs we have no labels for
             loss = rec(imgt_pred=pred, imgt=gt) + ter(imgt_pred=pred, imgt=gt)
+            if extra is not None:
+                loss = loss + w_extra * extra(pred, gt)
             opt.zero_grad(set_to_none=True)
             loss.backward()
             torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
