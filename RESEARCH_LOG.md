@@ -1510,3 +1510,25 @@ uncertainty is degraded, 18); (9) raw-flow Model B has a single seed; (10) the v
 - Can Model C beat vanilla SEA-RAFT on animation frames, and by what measure? (20)
 - Does the augmentation's +0.17 dB survive other seeds of the generator and on animation? (17)
 - Is a selector worth building at all once flow-corruption augmentation is used? (14-15)
+
+## 2026-10-20 — Section 30: fine-tune a pretrained AMT on animation (pre-registered, written before any result)
+
+**Decision (user, 20 Oct):** we do not train new networks from scratch; we take existing pretrained models and improve them. This supersedes the
+"stronger generator and longer training" lever in section 29 Step 2 (that lever is dropped). The proposal's A / B / C comparison is unchanged
+(it already starts from pretrained SEA-RAFT); this section adds an extension track on a state-of-the-art backbone.
+
+**Design.** `scripts/finetune_amt.py` starts from the released AMT-S / AMT-L weights (Vimeo-trained) and fine-tunes on the same ATD-12K training split and
+validation subset as our other animation runs. Loss: AMT's Charbonnier + Ternary (flow loss omitted: no ground-truth flow). AdamW, lr 2e-5 cosine to 2e-6,
+batch 8, 256 crops, grad-clip 1.0; AMT-S 15,000 steps, AMT-L 8,000 steps (budget-limited). Checkpoint = best validation PSNR, step 0 (zero-shot) is a candidate.
+Evaluation: full ATD-12K test (2,000 triplets) by `external_baselines.py --ft`, paired with our per-triplet results. Smoke test (200 steps, 20 val triplets,
+GPU shared with the running queue): runs, 2.7 GB, validation 31.955 -> 32.096 (tiny sample; not evidence of anything).
+Queue: `overnight/driver2.sh` waits for the first queue to finish (GPU memory: tuned SEA-RAFT arms need ~25 GB).
+
+**Pre-registered predictions.**
+- F1: fine-tuned AMT-S beats zero-shot AMT-S on the ATD-12K test by +0.3 to +1.0 dB (our own Vimeo->ATD stage gave about +0.5 dB).
+- F2: fine-tuned AMT-L gains less than AMT-S or a similar amount (fewer steps), in the same range.
+- F3: fine-tuned AMT-S/L reach or exceed our best animation model (B_atd_frozen, 29.15 dB) -- uncertain; I put it at roughly even odds, higher for L.
+- F4: the gain is largest on the hardest level (L2) because large motion is where the Vimeo prior is weakest.
+Decision rule: a gain counts if the paired bootstrap CI excludes 0 and LPIPS does not worsen. Caveats: single seed; checkpoint selection on a validation
+subset of the training folders (optimistic by about 0.26 dB for the earlier split); AMT is CC BY-NC (research use only); not run: flow-guided AMT
+(next lever, only if F1 holds).

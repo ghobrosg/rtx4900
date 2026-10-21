@@ -49,6 +49,7 @@ def main():
     p.add_argument("--n", type=int, default=2000)
     p.add_argument("--out", default="external_out")
     p.add_argument("--ours", default=None)
+    p.add_argument("--ft", nargs="*", default=[], metavar="NAME=SIZE:CKPT", help="fine-tuned AMT state dicts (scripts/finetune_amt.py), e.g. AMT-S_atd=S:runs/AMT-S_atd/best.pth")
     a = p.parse_args()
     import lpips
     dev = torch.device("cuda")
@@ -58,7 +59,13 @@ def main():
     names = sample(sorted(os.listdir(os.path.join(base, "test_2k_540p"))), a.n)
     ann = {n: json.load(open(os.path.join(base, "test_2k_annotations", n, n + ".json"))) for n in names}
     lp = lpips.LPIPS(net="alex", verbose=False).to(dev).eval()
-    models = {f"AMT-{s}": load_amt(amt_dir, s, dev) for s in sizes}
+    models = {f"AMT-{s}": load_amt(amt_dir, s, dev) for s in sizes if s}
+    for spec in a.ft:
+        nm, rest = spec.split("=", 1)
+        size, pth = rest.split(":", 1)
+        m = load_amt(amt_dir, size, dev)
+        m.load_state_dict(torch.load(pth, map_location="cpu", weights_only=True))
+        models[nm] = m.eval()
     sys.path.insert(0, amt_dir)
     from utils.utils import InputPadder
     embt = torch.tensor(0.5).float().view(1, 1, 1, 1).to(dev)

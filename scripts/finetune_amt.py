@@ -1,0 +1,114 @@
+"""Fine-tune a PRETRAINED AMT model (Vimeo-trained, released weights) on ATD-12K animation triplets (RESEARCH_LOG.md section 30).
+
+Nothing is trained from scratch: the released AMT-S/L/G weights are the starting point. Loss = AMT's own Charbonnier + Ternary reconstruction losses
+(weights 1 and 1, as in AMT's config); AMT's flow loss is omitted because ATD-12K has no ground-truth flow. AdamW, cosine learning rate from --lr to
+--lr/10, same crops / flips / time reversal as our other ATD-12K runs. Checkpoint selection by validation PSNR on 500 held-out training triplets
+(full 540p frames, padded to a multiple of 16 as in AMT's demo); the step-0 model (= zero-shot AMT) is the first candidate. Test triplets are never used.
+The third-party AMT code is imported from --amt_dir at run time (CC BY-NC 4.0, not part of this repository).
+
+usage: python -I scripts/finetune_amt.py --atd_root ../atd12k_data --amt_dir ../external/AMT --size S --name AMT-S_atd
+"""
+import argparse
+import json
+import math
+import os
+import random
+import sys
+import time
+
+import numpy as np
+import torch
+from torch.utils.data import DataLoader
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, ".."))
+sys.path.insert(0, HERE)
+from diagnostics.external_baselines import load_amt  # noqa: E402
+from models.frame_interp.atd12k import Atd12k, split_atd  # noqa: E402
+from models.frame_interp.metrics import psnr  # noqa: E402
+
+
+@torch.no_grad()
+def validate(model, loader, dev, padder_cls):
+    model.eval()
+    tot, n = 0.0, 0
+    for b in loader:
+        i0, i1, gt = (b[k].to(dev) for k in ("i0", "i1", "gt"))
+        padder = padder_cls(i0.shape, 16)
+        a0, a1 = padder.pad(i0, i1)
+        pred = padder.unpad(model(a0, a1, torch.full((len(gt), 1, 1, 1), 0.5, device=dev), scale_factor=1.0, eval=True)["imgt_pred"]).clamp(0, 1)
+        tot += psnr(pred, gt, reduce=False).sum().item()
+        n += len(gt)
+    model.train()
+    return tot / n
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("--atd_root", required=True)
+    p.add_argument("--amt_dir", required=True)
+    p.add_argument("--size", choices=["S", "L", "G"], default="S")
+    p.add_argument("--name", required=True)
+    p.add_argument("--out", default="runs")
+    p.add_argument("--steps", type=int, default=20000)
+    p.add_argument("--bs", type=int, default=8)
+    p.add_argument("--crop", type=int, default=256)
+    p.add_argument("--lr", type=float, default=2e-5)
+    p.add_argument("--val_every", type=int, default=2000)
+    p.add_argument("--n_val", type=int, default=500)
+    p.add_argument("--workers", type=int, default=8)
+    p.add_argument("--seed", type=int, default=0)
+    a = p.parse_args()
+
+    random.seed(a.seed); np.random.seed(a.seed); torch.manual_seed(a.seed)
+    dev = torch.device("cuda")
+    amt_dir = os.path.abspath(a.amt_dir)
+    model = load_amt(amt_dir, a.size, dev)
+    from losses.loss import CharbonnierLoss, TernaryLoss  # AMT's own loss code
+    from utils.utils import InputPadder
+    rec, ter = CharbonnierLoss(1.0, ["imgt_pred", "imgt"]), TernaryLoss(1.0, ["imgt_pred", "imgt"])
+    tr_names, va_names = split_atd(a.atd_root, a.n_val)
+    tr = DataLoader(Atd12k(a.atd_root, tr_names, True, a.crop), a.bs, shuffle=True, num_workers=a.workers, drop_last=True, persistent_workers=a.workers > 0)
+    va = DataLoader(Atd12k(a.atd_root, va_names, False), 1, num_workers=min(a.workers, 4))
+    opt = torch.optim.AdamW(model.parameters(), lr=a.lr, weight_decay=0.0)
+    sched = torch.optim.lr_scheduler.LambdaLR(opt, lambda s: 0.1 + 0.9 * 0.5 * (1 + math.cos(math.pi * min(s, a.steps) / a.steps)))
+    run = os.path.join(a.out, a.name)
+    os.makedirs(run, exist_ok=True)
+    json.dump(dict(vars(a), kind="amt_finetune"), open(os.path.join(run, "config.json"), "w"), indent=2)
+    print(f"AMT-{a.size} fine-tune: {len(tr_names)} train / {len(va_names)} validation triplets", flush=True)
+
+    v = validate(model, va, dev, InputPadder)
+    print(f"step 0 val PSNR {v:.3f} (zero-shot AMT-{a.size})", flush=True)
+    best, step = v, 0
+    torch.save(model.state_dict(), os.path.join(run, "best.pth")); torch.save(model.state_dict(), os.path.join(run, "last.pth"))
+    model.train()
+    t_last = time.time()
+    emb = torch.full((a.bs, 1, 1, 1), 0.5, device=dev)
+    while step < a.steps:
+        for b in tr:
+            i0, i1, gt = (b[k].to(dev, non_blocking=True) for k in ("i0", "i1", "gt"))
+            pred = model(i0, i1, emb, scale_factor=1.0, eval=True)["imgt_pred"]  # eval=True skips the flow outputs we have no labels for
+            loss = rec(imgt_pred=pred, imgt=gt) + ter(imgt_pred=pred, imgt=gt)
+            opt.zero_grad(set_to_none=True)
+            loss.backward()
+            torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
+            opt.step(); sched.step()
+            step += 1
+            if step % 100 == 0:
+                now = time.time()
+                print(f"step {step} loss {loss.item():.4f} | {100 / (now - t_last):.2f} steps/s, peak GPU mem {torch.cuda.max_memory_allocated() / 2**30:.1f} GB", flush=True)
+                t_last = now
+            if step % a.val_every == 0 or step == a.steps:
+                v = validate(model, va, dev, InputPadder)
+                print(f"step {step} val PSNR {v:.3f}", flush=True)
+                torch.save(model.state_dict(), os.path.join(run, "last.pth"))
+                if v > best:
+                    best = v
+                    torch.save(model.state_dict(), os.path.join(run, "best.pth"))
+            if step >= a.steps:
+                break
+    print(f"best val PSNR {best:.3f}")
+
+
+if __name__ == "__main__":
+    main()
