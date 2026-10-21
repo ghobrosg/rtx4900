@@ -17,6 +17,7 @@ Each entry says what is **verified** (checked with evidence), **not verified**, 
 4. **Model C (SEA-RAFT tuned through the interpolation loss) gave no measurable gain** over its frozen-SEA-RAFT control (test −0.001 dB); without the deviation penalty it diverged; the fine-tuned flow stays about as accurate
    on Sintel but its uncertainty output is damaged (16, 18). The requested checkpoint (TSKH432-M, scale 0) costs 0.08 dB against the spring540-M pipeline but is about 1.9× faster and 4.6× lighter.
 5. **Sintel accuracy does not predict Vimeo interpolation quality** (16, 18).
+6b. **Animation-stage training on ATD-12K, test (section 25):** with matched animation training, the flow-guided model (frozen SEA-RAFT) scores 29.15 dB and beats the image-only model by +1.13 dB (LPIPS −0.032) and the vanilla SEA-RAFT warp blend by +0.79 dB at every difficulty level; animation training itself adds only about +0.5 dB.
 6a. **Animation, ATD-12K (zero-shot, 2,000 test triplets, section 24):** Model C beats the vanilla TSKH432-M warp blend by +0.50 dB PSNR and 0.008 LPIPS (both CIs exclude 0) and the image-only A by +1.30 dB; the gain over the warp blend shrinks from +0.82 (easy) to +0.06 (hardest level); no comparison with published methods yet.
 6. **Animation (zero-shot, AnimeRun test scenes, section 20):** Model C beats the vanilla TSKH432-M warp blend by +0.40 dB PSNR on colour frames (LPIPS better on colour and contour) but not in PSNR on line-art contour frames, so "better than vanilla SEA-RAFT" is modest and mixed; our Vimeo-headline pipeline (spring540-M) is 0.6-0.7 dB behind the TSKH432-M pipelines on colour; Vimeo fine-tuning of SEA-RAFT did not help (EPE +0.59 px, PSNR slightly below the frozen control). Every SEA-RAFT checkpoint here was trained on Sintel, so zero-shot claims on animation are partly confounded (21).
 7. **Estimator study (12 SEA-RAFT checkpoints, training-free, section 23):** benchmark accuracy (Sintel EPE) is a poor guide to interpolation quality on other domains (rank correlation about -0.4 with Vimeo PSNR); the team's proposed proxies (predicted uncertainty, forward-backward error) do not predict it; the photometric warp error between the two input frames does (rho -0.68 to -0.97 across four settings, partly by construction). On Vimeo all checkpoints with Chairs-and-Things pre-training or more are within about 0.2 dB.
@@ -1401,6 +1402,38 @@ No flow-corruption augmentation is used in this stage (an ablation candidate). S
 - P4: the gains are larger at the higher difficulty levels than at level 0.
 **Decision rules:** "animation training helps" is stated if the paired 95% CI of `A_atd` minus `A` and of `B_atd_frozen` minus the control excludes 0 in the positive direction on the test set; "flow guidance still helps after animation training" if `B_atd_frozen` minus `A_atd` has a CI above 0 in PSNR and LPIPS. Otherwise the result is reported as mixed.
 **Limits:** one seed per model; one training set and one test set (the authors' split; the same studios appear on both sides); frozen SEA-RAFT trained on Sintel (section 21 confound); lr and steps untuned; 540p only; the test PNG versus training JPG mismatch; no comparison with published methods.
+
+**Results of the animation-stage training** (20 Oct). Training: `A_atd` 19:50-20:51 (61 min, 6.6 steps/s) and `B_atd_frozen` 19:50-21:38 (3.5-5.3 steps/s), 20,000 steps each, no errors; logs `CSC490/anim_train/`; checkpoints `runs/A_atd`, `runs/B_atd_frozen`
+(gitignored). Validation PSNR on the 500 held-out training triplets, step 0 (the Vimeo-trained start) to the best checkpoint: `A_atd` 29.231 to 29.675 (step 16,000); `B_atd_frozen` 30.244 to 30.648 (step 16,000); both curves are flat after about 2,000 steps (checkpoint-to-checkpoint wobble about 0.1-0.4 dB).
+**Test evaluation, once** (21:38-21:52; `atd12k_check.py --skip_spring --extra_gen A_atd=... B_atd_frozen=...`; 2,000 triplets; raw output `CSC490/diag_atd12k_anim/`; the five rows that overlap with section 24 reproduce it to the third decimal):
+
+| Method | PSNR | SSIM | LPIPS | RoI PSNR | PSNR level 0 / 1 / 2 |
+|---|---|---|---|---|---|
+| Frame average | 24.82 | 0.871 | 0.124 | 21.86 | 26.47 / 24.52 / 22.84 |
+| Warp blend, TSKH432-M flow (no learning) | 28.37 | 0.9225 | 0.0898 | 25.33 | 30.61 / 27.98 / 25.64 |
+| A (Vimeo-trained, zero-shot) | 27.57 | 0.9168 | 0.1173 | 24.51 | 30.49 / 26.82 / 24.30 |
+| Control (Vimeo, TSKH432-M frozen) | 28.68 | 0.9211 | 0.0905 | 25.65 | 31.38 / 28.29 / 25.31 |
+| Model C (Vimeo, TSKH432-M tuned) | 28.87 | 0.9258 | 0.0817 | 25.79 | 31.43 / 28.47 / 25.70 |
+| **A_atd** (image-only, animation-trained) | 28.03 | 0.9263 | 0.1178 | 24.97 | 30.67 / 27.41 / 25.00 |
+| **B_atd_frozen** (flow-guided, animation-trained, frozen SEA-RAFT) | **29.15** | **0.9335** | 0.0859 | **26.08** | 31.42 / 28.72 / **26.45** |
+
+Paired differences (first minus second; PSNR dB, 95% bootstrap CI over triplets; LPIPS; by level 0 / 1 / 2):
+- A_atd − A: **+0.456** [+0.426, +0.487], win 78%, LPIPS +0.0005 (unchanged); +0.18 / +0.59 / +0.70.
+- B_atd_frozen − control: **+0.474** [+0.422, +0.529], win 75%, LPIPS −0.0047 [−0.0062, −0.0032]; +0.04 / +0.43 / +1.13.
+- B_atd_frozen − A_atd: **+1.125** [+1.052, +1.203], win 84%, LPIPS −0.0319 [−0.0345, −0.0296]; +0.75 / +1.31 / +1.45.
+- B_atd_frozen − warp blend TSKH432-M (vanilla SEA-RAFT): **+0.786** [+0.750, +0.823], win 90%, LPIPS −0.0039 [−0.0049, −0.0029]; **+0.81 / +0.74 / +0.81** (steady across levels; Model C's advantage over the same baseline was +0.82 / +0.49 / +0.06).
+- B_atd_frozen − Model C: +0.286 [+0.251, +0.321] in PSNR but LPIPS +0.0042 (Model C is better perceptually); A_atd − warp blend TSKH432-M: −0.339 [−0.423, −0.260], LPIPS +0.028; A_atd − control −0.651.
+
+**Predictions against outcome:** P1 (both models improve by at least +1.0 dB over their Vimeo-trained starts): **did not hold** (+0.46 and +0.47). P2 (the flow-versus-image-only gap shrinks to 0.3-1.0 dB after animation training): **did not hold**: the gap is +1.125 dB, the same as before (control − A = +1.11 dB), neither smaller nor in the predicted range. P3 (B_atd_frozen beats the vanilla TSKH432-M
+warp blend by +1.5 to +3 dB): **did not hold** (+0.79). P4 (gains larger at higher difficulty): **held** (B_atd_frozen − control +0.04 / +0.43 / +1.13; A_atd − A +0.18 / +0.59 / +0.70).
+**Decision rules:** "animation training helps" (CIs of A_atd − A and B_atd_frozen − control above 0): **met**, modestly (about +0.5 dB each). "Flow guidance still helps after matched animation training" (B_atd_frozen − A_atd above 0 in PSNR and LPIPS): **met strongly** (+1.125 dB, LPIPS −0.032). "Better than vanilla SEA-RAFT": **met** (+0.79 dB, LPIPS −0.004), now at every difficulty level.
+
+**Reading:**
+- The best animation system tested is `B_atd_frozen` (29.15 dB on ATD-12K): the Vimeo-trained flow-guided generator, adapted for 20,000 steps to animation, with a frozen off-the-shelf SEA-RAFT. It beats the vanilla SEA-RAFT warp blend by +0.79 dB and the matched image-only model by +1.13 dB; unlike the Vimeo-trained Model C, its advantage over the warp blend does not disappear on the hardest triplets (+0.81 dB at level 2).
+- Animation training helps only about half a dB with this setup, mostly on hard triplets, and does **not** improve the image-only model's LPIPS (0.1173 to 0.1178) although its PSNR and SSIM rise: image-only training mainly reduces pixel error, not perceptual error.
+- The flow-guided advantage is robust to matched training: it is about +1.1 dB before and after, so the gap between flow-guided and image-only models is **not** just a domain-gap artefact.
+- The gains flatten after about 2,000 steps (validation curves), so this setup may be saturated; a higher learning rate, longer training, more capacity, or training from scratch were **not** tried and could give more.
+- **No comparison with published methods was made** (protocol not yet checked); one seed per model; frozen SEA-RAFT trained on Sintel (section 21); frames in training are JPG and in the test PNG; the checkpoint was selected on 500 held-out training triplets (test used once); not tested: unfreezing SEA-RAFT in the animation stage (section 16 plan: frozen / all / encoders / heads).
 
 ### Current status and open items (20 Oct 2026)
 **Done:** data and flow cache (section 3-4); Models A, B, B_flow20, B_flow20_aug and seeds (9-12, 15, 17); selector go/no-go (14); Model C, control and probe (16); Sintel flow and uncertainty check (18);

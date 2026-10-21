@@ -77,6 +77,7 @@ The allocation below is proposed and subject to team confirmation. All members c
 - Fine-tuning SEA-RAFT through the interpolation loss gave no measurable gain; without the deviation penalty it diverged. The fine-tuned network's *uncertainty* output degrades (RESEARCH_LOG.md section 18).
 - Sintel EPE does not predict Vimeo interpolation quality. All SEA-RAFT checkpoints used here were trained on Sintel, so zero-shot claims on animation are partly confounded (see `docs/`).
 - A raw-flow Model B (as originally specified, no ÷20 scaling) is not distinguishable from A on PSNR (one seed).
+- On animation (ATD-12K test, 2,000 triplets; RESEARCH_LOG.md sections 24-25) the flow-guided model trained on animation with a frozen SEA-RAFT scores 29.15 dB: +1.13 dB over the matched image-only model and +0.79 dB over the vanilla SEA-RAFT warp blend. No comparison with published methods yet; one seed.
 
 ## 6. Repository layout and usage
 
