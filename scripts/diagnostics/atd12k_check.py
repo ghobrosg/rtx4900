@@ -40,6 +40,10 @@ def main():
     p.add_argument("--runs", default="runs")
     p.add_argument("--n", type=int, default=2000)
     p.add_argument("--out", default="atd12k_out")
+    p.add_argument("--extra_gen", nargs="*", default=[], metavar="NAME=CKPT",
+                   help="additional generator checkpoints (path relative to --runs); Model C type checkpoints bring their own SEA-RAFT")
+    p.add_argument("--skip_spring", action="store_true",
+                   help="skip the spring540-M warp blend and B_flow20_aug (slow, already evaluated in section 24)")
     a = p.parse_args()
     import lpips
     from common import Interpolator
@@ -52,12 +56,18 @@ def main():
 
     lp = lpips.LPIPS(net="alex", verbose=False).to(dev).eval()
     variants = raft_variants(a.runs)
-    wanted = ("TSKH432-M original, s0", "spring540-M, s1 (our pipeline)")
+    wanted = ("TSKH432-M original, s0",) if a.skip_spring else ("TSKH432-M original, s0", "spring540-M, s1 (our pipeline)")
     rafts = {n: load_searaft(dev, cfg=variants[n]["cfg"], hf_id=variants[n]["hf"], scale=variants[n]["scale"]) for n in wanted}
     gens = {"A": "A/best.pth", "B_flow20_aug (spring flow)": "B_flow20_aug/best.pth", "Control (TSKH432-M frozen)": "C_control_tskh432/best.pth",
             "Model C (TSKH432-M tuned)": "C_tskh432/best.pth"}
+    if a.skip_spring:
+        del gens["B_flow20_aug (spring flow)"]
+    for spec in a.extra_gen:
+        nm, pth = spec.split("=", 1)
+        gens[nm] = pth
     interps = {n: Interpolator(os.path.join(a.runs, pth), dev) for n, pth in gens.items()}
-    methods = ["Average", "Warp blend TSKH432-M", "Warp blend spring540-M", *gens]
+    blends = [("Warp blend TSKH432-M", wanted[0])] + ([] if a.skip_spring else [("Warp blend spring540-M", wanted[1])])
+    methods = ["Average", *[b[0] for b in blends], *gens]
     rows = {m: {"psnr": [], "ssim": [], "lpips": [], "roi": []} for m in methods}
     for idx, n in enumerate(names):
         i0, gt, i1 = (load_rgb(os.path.join(base, "test_2k_540p", n, f"frame{k}.png"))[None].to(dev) for k in (1, 2, 3))
@@ -66,7 +76,7 @@ def main():
         x1, y1 = min(gt.shape[-1], x0 + max(int(r["width"] / 2), 8)), min(gt.shape[-2], y0 + max(int(r["height"] / 2), 8))
         preds = {"Average": 0.5 * (i0 + i1)}
         with torch.no_grad():
-            for nm, key in (("Warp blend TSKH432-M", wanted[0]), ("Warp blend spring540-M", wanted[1])):
+            for nm, key in blends:
                 f01, f10 = estimate_flow(rafts[key], i0, i1), estimate_flow(rafts[key], i1, i0)
                 w0, w1 = midpoint_images(i0, i1, f01, f10)
                 preds[nm] = (0.5 * (w0 + w1)).clamp(0, 1)
@@ -99,6 +109,12 @@ def main():
     pairs = [("Model C (TSKH432-M tuned)", "Warp blend TSKH432-M"), ("Model C (TSKH432-M tuned)", "Warp blend spring540-M"),
              ("Model C (TSKH432-M tuned)", "A"), ("Model C (TSKH432-M tuned)", "Control (TSKH432-M frozen)"),
              ("B_flow20_aug (spring flow)", "Model C (TSKH432-M tuned)"), ("B_flow20_aug (spring flow)", "A")]
+    for nm in a.extra_gen:  # pairs for the animation-trained models, named NAME=ckpt on the command line
+        nm = nm.split("=", 1)[0]
+        pairs += [(nm, "Warp blend TSKH432-M"), (nm, "A"), (nm, "Control (TSKH432-M frozen)"), (nm, "Model C (TSKH432-M tuned)")]
+    if "A_atd" in rows and "B_atd_frozen" in rows:
+        pairs += [("B_atd_frozen", "A_atd"), ("A_atd", "A")]
+    pairs = [(x, y) for x, y in dict.fromkeys(pairs) if x in rows and y in rows]
     print("\npaired differences (first minus second; PSNR dB / LPIPS; 95% bootstrap CI over triplets; win = first better):")
     for x, y in pairs:
         dp = np.array(rows[x]["psnr"]) - np.array(rows[y]["psnr"])
