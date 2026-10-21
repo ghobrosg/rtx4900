@@ -35,7 +35,7 @@ def main():
     dev = torch.device("cuda")
     amt_dir = os.path.abspath(a.amt_dir)
     model = load_amt(amt_dir, a.size, dev)
-    zs = {k: v.clone() for k, v in model.state_dict().items()}
+    zs = {k: v.detach().cpu().clone() for k, v in model.state_dict().items()}
     ft = torch.load(a.ft, map_location="cpu", weights_only=True)
     sys.path.insert(0, amt_dir)
     from utils.utils import InputPadder
