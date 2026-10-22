@@ -29,8 +29,10 @@ def split_atd(root, n_val=500):
 
 
 class Atd12k(Dataset):
-    def __init__(self, root, names, train, crop=256, height=540, split="train_10k"):
-        self.dir, self.names, self.train, self.crop, self.height = os.path.join(root, "datasets", split), names, train, crop, height
+    def __init__(self, root, names, train, crop=256, height=540, split="train_10k", dir=None, hard=None):
+        # dir: folder that directly contains <name>/frame{1,2,3}.jpg (used for the Sakuga triplets); hard: optional per-triplet 0/1 flags returned with every item
+        self.dir = dir if dir is not None else os.path.join(root, "datasets", split)
+        self.names, self.train, self.crop, self.height, self.hard = names, train, crop, height, hard
 
     def __len__(self):
         return len(self.names)
@@ -48,4 +50,7 @@ class Atd12k(Dataset):
         i0, gt, i1 = (self._load(n, k) for k in (1, 2, 3))
         if self.train:
             i0, gt, i1 = augment_images(i0, gt, i1, (self.crop, self.crop))
-        return dict(i0=i0, i1=i1, gt=gt)
+        out = dict(i0=i0, i1=i1, gt=gt)
+        if self.hard is not None:
+            out["hard"] = torch.tensor(float(self.hard[i]))
+        return out
