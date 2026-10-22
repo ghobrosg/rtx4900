@@ -7,6 +7,11 @@ from networks.blocks.ifrnet import (
 )
 
 
+# --- CSC490 modification (RESEARCH_LOG.md section 48): optional sharpening of the blending mask, and the mask entropy for a training penalty ---
+MASK_TAU = 1.0            # 1.0 = original behaviour; > 1 sharpens sigmoid(tau * logit); float("inf") = hard 0/1 selection
+LAST_MASK_ENTROPY = None  # mean binary entropy of the mask of the last call (a tensor with grad), read by the training script
+
+
 def multi_flow_combine(comb_block, img0, img1, flow0, flow1, 
                        mask=None, img_res=None, mean=None):
         '''
@@ -28,6 +33,12 @@ def multi_flow_combine(comb_block, img0, img1, flow0, flow1,
         
         mask    =    mask.reshape(b, num_flows, 1, h, w
                             ).reshape(-1, 1, h, w) if mask is not None else None
+        global LAST_MASK_ENTROPY
+        if mask is not None:
+            m_ = mask.clamp(1e-6, 1 - 1e-6)
+            LAST_MASK_ENTROPY = -(m_ * m_.log() + (1 - m_) * (1 - m_).log()).mean()
+            if MASK_TAU != 1.0:
+                mask = (mask > 0.5).to(mask.dtype) if MASK_TAU == float("inf") else torch.sigmoid(MASK_TAU * torch.logit(m_))
         img_res = img_res.reshape(b, num_flows, 3, h, w
                             ).reshape(-1, 3, h, w)  if img_res is not None else 0
         img0 = torch.stack([img0] * num_flows, 1).reshape(-1, 3, h, w)
