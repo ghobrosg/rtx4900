@@ -77,7 +77,8 @@ def crop(img, cx, cy):
 
 
 def save(path, rgb):
-    cv2.imwrite(path, cv2.cvtColor(cv2.resize(rgb, (CW * ZOOM, CH * ZOOM), interpolation=cv2.INTER_CUBIC), cv2.COLOR_RGB2BGR))
+    big = np.clip(cv2.resize(rgb, (CW * ZOOM, CH * ZOOM), interpolation=cv2.INTER_CUBIC), 0.0, 1.0)  # float [0, 1] -> 8-bit (writing floats directly gives black images)
+    cv2.imwrite(path, cv2.cvtColor((big * 255 + 0.5).astype(np.uint8), cv2.COLOR_RGB2BGR))
 
 
 def main():
