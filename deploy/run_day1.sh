@@ -6,6 +6,8 @@ set -uo pipefail
 cd ~/csc490/rtx4900
 source ../.venv/bin/activate
 export HF_HUB_DISABLE_SYMLINKS_WARNING=1
+# The container is limited to 32 vCPUs but nproc reports the host's 256 cores, so every library spawns 256 threads and three jobs thrash. Cap the thread pools.
+export OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 OPENBLAS_NUM_THREADS=4 OPENCV_FOR_THREADS_NUM=2
 ATD=../atd12k_data
 AMT=../external/AMT
 ft() { n=$1; shift; echo "start $n $(date '+%F %T')" >> ../logs/queue.log
