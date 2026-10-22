@@ -153,16 +153,23 @@ def amt_run(a, variants):
     from utils.utils import InputPadder
     emb = torch.tensor(0.5).float().view(1, 1, 1, 1).to(dev)
     sel = jload(os.path.join(a.out, "selection.json"), [])
+    scale = float(getattr(a, "scale", 1.0))
+    tau = getattr(a, "tau", None)
+    prox = {}
+    if tau is not None:  # per-triplet input-scale policy (RESEARCH_LOG.md section 59): scale only when the motion proxy is at least tau
+        import csv as _csv
+        prox = {r[1]: float(r[2]) for r in _csv.reader(open(a.proxy)) if r[0] == "test"}
     for al, key, label in variants:
         model.load_state_dict({k: ((1 - al) * zs[k].float() + al * ft[k].float()).to(zs[k].dtype) if zs[k].is_floating_point() else zs[k] for k in zs})
         model.eval()
         register(a.out, key, label, "amt")
         for s in sel:
             i0, gt, i1 = (t[None].to(dev) for t in frames(a, s["name"]))
-            padder = InputPadder(i0.shape, 16)
+            sc = scale if (tau is None or prox.get(s["name"], 0.0) >= tau) else 1.0
+            padder = InputPadder(i0.shape, int(round(16 / sc)))
             a0, a1 = padder.pad(i0, i1)
             with torch.no_grad():
-                pr = padder.unpad(model(a0, a1, emb, scale_factor=1.0, eval=True)["imgt_pred"]).clamp(0, 1)
+                pr = padder.unpad(model(a0, a1, emb, scale_factor=sc, eval=True)["imgt_pred"]).clamp(0, 1)
             record(a.out, s["name"], key, pr[0].cpu(), gt[0].cpu())
 
 
@@ -347,6 +354,9 @@ def main():
             q.add_argument("--key", required=True)
             q.add_argument("--label", required=True)
             q.add_argument("--stage_psnr", type=float, required=True)
+            q.add_argument("--scale", type=float, default=1.0, help="AMT input scale (0.5 helps large motion)")
+            q.add_argument("--tau", type=float, default=None, help="use --scale only for triplets whose motion proxy is at least tau")
+            q.add_argument("--proxy", default="../overnight/atd_difficulty.csv")
     q = sub.add_parser("page")
     q.add_argument("out")
     a = p.parse_args()
