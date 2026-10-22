@@ -101,8 +101,7 @@ def main():
         for lab, tau in (("a PSNR-only", best), ("b constrained", best_c)):
             use = tproxy >= tau
             pols[f"policy {lab} tau={tau:g}"] = ({q: np.where(use, T[0.5][q], T[1.0][q]) for q in ("psnr", "lpips", "cd", "ef")}, float(use.mean()))
-        print(f"
-=== {a.size} {name}: validation-chosen tau (a, PSNR only) = {best:g}, (b, line distance within +{CD_SLACK}) = {best_c:g}; validation PSNR scale 1.0: {V[1.0]['psnr'].mean():.3f}, scale 0.5: {V[0.5]['psnr'].mean():.3f}")
+        print(f"\n=== {a.size} {name}: validation-chosen tau (a, PSNR only) = {best:g}, (b, line distance within +{CD_SLACK}) = {best_c:g}; validation PSNR scale 1.0: {V[1.0]['psnr'].mean():.3f}, scale 0.5: {V[0.5]['psnr'].mean():.3f}")
         print(f"{'setting':34s} {'PSNR':>7s} {'LPIPS':>7s} {'Chamfer':>8s} {'EdgeF':>6s} | L0 / L1 / L2 PSNR | hard-slice PSNR | share at 0.5")
         rows = {"scale 1.0": T[1.0], "scale 0.5": T[0.5]}
         rows.update({k: v[0] for k, v in pols.items()})
