@@ -33,7 +33,7 @@ def main():
         rows += [dict(r, rater=d["alias"]) for r in d["results"]]
     raters = sorted({r["rater"] for r in rows})
     print(f"{len(rows)} answers from {len(raters)} rater(s): {raters}\n")
-    for t in ("ours_vs_published", "ours_vs_plain", "catch"):
+    for t in sorted({r["type"] for r in rows}, key=lambda t: (t == "catch", t)):  # any pair types (version 1: ours_vs_*; version 2: final_vs_*_H / _R), catch last
         rs = [r for r in rows if r["type"] == t]
         if not rs:
             continue
