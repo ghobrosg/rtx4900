@@ -66,7 +66,7 @@ def main():
         with torch.no_grad():
             for it in items:
                 i0, gt, i1 = (t[None].to(dev) for t in it)
-                padder = InputPadder(i0.shape, 16)
+                padder = InputPadder(i0.shape, int(round(16 / scale)))  # scale 0.5 needs sizes divisible by 32 (the validation frames have varying widths)
                 a0, a1 = padder.pad(i0, i1)
                 pr = padder.unpad(model(a0, a1, emb, scale_factor=scale, eval=True)["imgt_pred"]).clamp(0, 1)
                 out["psnr"].append(psnr(pr, gt, reduce=False).item())
