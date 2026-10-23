@@ -42,12 +42,13 @@ def main():
     p.add_argument("--proxy", required=True)
     p.add_argument("--slice_csv", default="../overnight/final_atd12k/atd12k_per_triplet.csv")
     p.add_argument("--n_test", type=int, default=2000)
+    p.add_argument("--size", default="S", choices=["S", "L", "G"])
     p.add_argument("--out", required=True)
     a = p.parse_args()
     import lpips
     dev = torch.device("cuda")
     amt_dir = os.path.abspath(a.amt_dir)
-    model = load_amt(amt_dir, "S", dev)
+    model = load_amt(amt_dir, a.size, dev)
     sys.path.insert(0, amt_dir)
     from utils.utils import InputPadder
     lp = lpips.LPIPS(net="alex", verbose=False).to(dev).eval()
