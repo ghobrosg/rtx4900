@@ -159,6 +159,21 @@ python scripts/run_sea_raft_smoke_test.py
 
 The script downloads the default pretrained checkpoint on its first run, computes optical flow for `models/SEA-RAFT/custom/image1.jpg` and `image2.jpg`, and saves the flow visualization as `models/SEA-RAFT/custom/flow.jpg`. Use `--device cuda` to run on a CUDA GPU instead of the default CPU.
 
+## 7. Animation fine-tuning study: results and where everything is (updated 23 Oct 2026)
+
+The main result of the project is a study of how to adapt the published AMT interpolation models to hand-drawn animation (ATD-12K, 2,000 test triplets, never used for any decision), documented section by section, with the predictions written down BEFORE each run, in `RESEARCH_LOG.md` (sections 43 to 74).
+
+| AMT size | published (PSNR / LPIPS / line distance) | our final pipeline = LPIPS-term fine-tune + half-size motion-map blend |
+|---|---|---|
+| S | 28.88 / 0.0725 / 10.2 | 29.52 / 0.0549 / 7.9 (3 seeds of the fine-tune; log sections 49, 56, 70) |
+| L | 28.95 / 0.0720 / 10.7 | 29.57 / 0.0555 / 8.7 (1 seed; sections 57, 74) |
+| G | 29.07 / 0.0716 / 11.0 | 29.85 / 0.0528 / 8.2 (1 seed; sections 57, 74) |
+
+Other results in the log: the same recipe replicated at three sizes and on a second source (Sakuga) and with DISTS, which was not trained on (sections 51, 57, 60); an adversarial term that sharpens by the edge metrics (3 seeds, section 65) but that people did not clearly prefer (pilot, section 71); the large-motion study (sections 59, 70, 73, 74); negative results (hard-case training, extra data, mask sharpening, scale augmentation, test-time averaging, combinations with the generative model ToonCrafter, zero-shot flow injection).
+
+Where things are: `scripts/finetune_amt*.py` (training; `finetune_amt_gan2.py` adds the adversarial / DISTS / LPIPS+edge options, `finetune_amt_flow.py` the external-flow variant), `scripts/diagnostics/` (all evaluations, in `eval_models.py`, `scale_blend.py`, `tta_eval.py`, `flow_inject_*.py`, `toon_*.py` ...), `scripts/analysis/` (paired comparisons used in the log), `scripts/figures/` (figures of the talk; they assume the project layout with data outside the repository), `experiments/drivers/` (the queue scripts of the overnight and remote runs, in order), `deploy/` (rented-GPU scripts and the WSL helpers in `deploy/wsl_vast/`), `results/` (per-triplet CSVs, logs and small arrays behind every reported number; folder names match the `diag_*` paths cited in the log), `checkpoints/` + `MODELS.md` (every cited fine-tune with SHA-256; AMT-G_head_s0 is 123 MB and over the GitHub limit, regenerate with `experiments/drivers`).
+NOT in the repository on purpose: the datasets (ATD-12K, Vimeo-90K, the Sakuga mirror; licences), any image or video made from them (the rating pages, galleries, demo clips), the SEA-RAFT flow caches, the talk deck and speaker notes. The published AMT code and weights are third-party (CC BY-NC 4.0) and are fetched at run time.
+
 ## References
 
 1. Y. Wang, L. Lipson, J. Deng. *SEA-RAFT: Simple, Efficient, Accurate RAFT for Optical Flow.* ECCV 2024. https://github.com/princeton-vl/SEA-RAFT
