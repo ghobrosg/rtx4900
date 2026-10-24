@@ -1,0 +1,18 @@
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+2000 triplets, models ['AMT-S_lpips_m1', 'AMT-S_hard_over', 'AMT-S_hard_w', 'AMT-S_hard_sak']
+  200/2000
+  400/2000
+  600/2000
+  800/2000
+  1000/2000
+  1200/2000
+  1400/2000
+  1600/2000
+  1800/2000
+  2000/2000
+
+method          PSNR    SSIM   LPIPS  RoI PSNR  Chamfer  EdgeF  EdgeN | PSNR by level L0 / L1 / L2
+AMT-S_lpips_m1  29.106  0.9373  0.0607    26.052    8.410  0.842  0.842 | 31.85 / 28.80 / 25.60
+AMT-S_hard_over  29.132  0.9375  0.0611    26.076    8.580  0.840  0.831 | 31.85 / 28.81 / 25.67
+AMT-S_hard_w  29.114  0.9374  0.0610    26.054    8.128  0.842  0.837 | 31.86 / 28.77 / 25.64
+AMT-S_hard_sak  29.033  0.9367  0.0649    25.975    9.485  0.830  0.807 | 31.78 / 28.68 / 25.57

@@ -1,0 +1,19 @@
+start A_atd_s1 2026-10-20 23:22:31
+end A_atd_s1 2026-10-21 00:05:44 exit 0
+start B_atd_frozen_s1 2026-10-21 00:05:44
+end B_atd_frozen_s1 2026-10-21 01:18:13 exit 0
+start A_atd_s2 2026-10-21 01:18:13
+end A_atd_s2 2026-10-21 01:54:53 exit 0
+start B_atd_frozen_s2 2026-10-21 01:54:53
+end B_atd_frozen_s2 2026-10-21 03:07:18 exit 0
+start B_atd_all 2026-10-21 03:07:18
+end B_atd_all 2026-10-21 05:57:10 exit 0
+start B_atd_enc 2026-10-21 05:57:10
+end B_atd_enc 2026-10-21 08:40:19 exit 0
+start B_atd_heads 2026-10-21 08:40:19
+end B_atd_heads 2026-10-21 10:42:36 exit 0
+start final_eval 2026-10-21 10:42:36
+end final_eval 2026-10-21 11:15:15 exit 0
+start anim_flow 2026-10-21 11:15:15
+end anim_flow 2026-10-21 11:21:17 exit 0
+ALL DONE 2026-10-21 11:21:17

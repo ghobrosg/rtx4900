@@ -1,0 +1,11 @@
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+atd: 2000 triplets, AMT-S
+published              PSNR  28.880 LPIPS 0.0725 DISTS 0.0656 Chamfer  10.178 EdgeF 0.8325 EdgeN 0.823
+head_s0                PSNR  29.255 LPIPS 0.0585 DISTS 0.0469 Chamfer   7.702 EdgeF 0.8438 EdgeN 0.835
+gan_a001               PSNR  29.076 LPIPS 0.0555 DISTS 0.0442 Chamfer   6.991 EdgeF 0.8563 EdgeN 0.888
+gan_a003               PSNR  28.910 LPIPS 0.0547 DISTS 0.0424 Chamfer   6.239 EdgeF 0.8601 EdgeN 0.939
+
+paired differences against the published model (95% bootstrap CI):
+  head_s0              psnr +0.375 [+0.341, +0.412] | lpips -0.0139 [-0.0149, -0.0130] | dists -0.0187 [-0.0196, -0.0178] | cd -2.56 [-3.22, -1.98] | ef +0.0113 [+0.0094, +0.0134]
+  gan_a001             psnr +0.196 [+0.162, +0.233] | lpips -0.0170 [-0.0180, -0.0160] | dists -0.0213 [-0.0223, -0.0204] | cd -3.69 [-4.39, -3.08] | ef +0.0238 [+0.0216, +0.0263]
+  gan_a003             psnr +0.030 [-0.004, +0.066] | lpips -0.0177 [-0.0188, -0.0167] | dists -0.0232 [-0.0242, -0.0223] | cd -4.50 [-5.37, -3.75] | ef +0.0276 [+0.0250, +0.0303]

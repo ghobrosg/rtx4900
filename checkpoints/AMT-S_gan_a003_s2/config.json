@@ -1,0 +1,23 @@
+{
+  "atd_root": "../atd12k_data",
+  "amt_dir": "../external/AMT",
+  "size": "S",
+  "name": "AMT-S_gan_a003_s2",
+  "out": "runs",
+  "steps": 30000,
+  "bs": 8,
+  "crop": 256,
+  "lr": 4e-05,
+  "val_every": 2000,
+  "n_val": 500,
+  "workers": 6,
+  "seed": 2,
+  "loss": "lpips",
+  "mult": 1.0,
+  "adv": 0.03,
+  "d_lr": 0.0001,
+  "kind": "amt_finetune",
+  "extra_weight": 0.23994788649207252,
+  "base_loss_mean": 0.02472738285723608,
+  "extra_term_mean": 0.10305313882417977
+}

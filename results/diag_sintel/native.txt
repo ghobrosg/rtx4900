@@ -1,0 +1,13 @@
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+200 evenly spaced pairs of 1041 per pass; down factor 1.0
+
+TSKH432-M original, s0             EPE clean 0.421 final 0.568 mean 0.495 | >1px 4.17/5.99% >3px 1.69/2.44% | Spearman(unc, EPE) 0.109/0.148
+Model C SEA-RAFT (tuned), s0       EPE clean 0.472 final 0.602 mean 0.537 | >1px 4.30/6.30% >3px 1.78/2.53% | Spearman(unc, EPE) -0.184/-0.156
+spring540-M, s1 (our pipeline)     EPE clean 3.022 final 3.760 mean 3.391 | >1px 8.31/15.19% >3px 5.90/10.75% | Spearman(unc, EPE) 0.249/0.260
+spring540-M, s0                    EPE clean 1.284 final 2.162 mean 1.723 | >1px 7.28/13.11% >3px 3.57/6.63% | Spearman(unc, EPE) 0.255/0.293
+
+sparsification: mean EPE of the pixels left after removing the most uncertain 0/10/20/50% (clean | final)
+TSKH432-M original, s0             0.421 0.134 0.106 0.097 | 0.568 0.205 0.148 0.120
+Model C SEA-RAFT (tuned), s0       0.472 0.159 0.144 0.167 | 0.602 0.236 0.193 0.209
+spring540-M, s1 (our pipeline)     3.022 1.867 1.371 0.866 | 3.760 2.718 2.288 1.752
+spring540-M, s0                    1.284 0.510 0.287 0.153 | 2.162 1.266 0.945 0.425

@@ -48,3 +48,10 @@ wandb/
 # If this repository is ever made public, remove the AMT-derived weights first (CC BY-NC 4.0).
 !checkpoints/
 !checkpoints/**
+
+# small result files (per-triplet CSVs, logs, npz) are committed so every reported number can be re-derived; images and flow caches are not
+!/results/
+/results/**/*.jpg
+/results/**/*.png
+!/results/**/*.npz
+!/results/**/*.log

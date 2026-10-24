@@ -1,0 +1,7 @@
+
+validation triplets: 2000.  Mean per-triplet PSNR (dB) with flow from each estimator, live, scale 1.
+Generators were trained on cached flow from the FIRST estimator; A ignores flow.
+
+estimator       warp blend             A             B      B_flow20  B_flow20_aug  fb err px  mean|F01|  dist to 1st
+spring540-M         33.219        33.690        33.613        34.663        34.832      0.483       6.40        0.000
+TSKH432-M           32.784        33.690        33.059        34.289        34.590      1.356       6.82        0.883

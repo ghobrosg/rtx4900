@@ -1,0 +1,10 @@
+start slider_lpips 2026-10-22 01:14:02
+start AMT-S_freeze_motion 2026-10-22 01:14:02
+start AMT-S_freeze_rest 2026-10-22 01:14:02
+end slider_lpips 2026-10-22 01:39:58 exit 0
+end AMT-S_freeze_motion 2026-10-22 02:06:48 exit 0
+end AMT-S_freeze_rest 2026-10-22 02:06:48 exit 0
+start freeze_eval 2026-10-22 02:06:48
+end freeze_eval 2026-10-22 02:14:08 exit 0
+qualifying arms: 
+ALL DONE 7 2026-10-22 02:14:08

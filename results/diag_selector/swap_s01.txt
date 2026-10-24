@@ -1,0 +1,10 @@
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+
+validation triplets: 2000.  Mean per-triplet PSNR (dB) with flow from each estimator, live, scale 1.
+Generators were trained on cached flow from spring540-M at scale 1; A ignores flow.
+
+estimator         warp blend             A             B      B_flow20  B_flow20_aug  fb err px  mean|F01|  dist to 1st
+spring540-M s1        33.219        33.690        33.613        34.663        34.832      0.483       6.40        0.000
+spring540-M s0        33.036        33.690        33.412        34.466        34.719      0.493       6.36        0.429
+TSKH432-M s1          32.784        33.690        33.059        34.289        34.590      1.355       6.82        0.883
+TSKH432-M s0          32.830        33.690        33.231        34.357        34.679      0.522       6.44        0.539

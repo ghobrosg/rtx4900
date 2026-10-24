@@ -10,6 +10,19 @@ import os
 import re
 
 RULES = [
+    (r"^AMT-S_freeze_(motion|rest)(_s\d)?$", "AMT-S with only the motion modules (feat_encoder, update2-4, decoder4) or only the rest trained (frozen-module study, sections 53 and 55)"),
+    (r"^AMT-S_hard_(over|w|sak)$", "AMT-S + LPIPS with hard-case oversampling / loss weighting / Sakuga mixing (negative, section 50)"),
+    (r"^AMT-S_lpips_m(05|1)(_30k|_s\d|_lr[0-9e-]+)?$", "AMT-S + LPIPS term: weight 0.5 / 1, learning-rate, length or seed variants of the loss study (sections 43, 47, 49)"),
+    (r"^AMT-S_lpips_m1_lr4e-5_30k$", "AMT-S headline fine-tune: Charbonnier + ternary + LPIPS-VGG x1, lr 4e-5, 30,000 steps, seed 0 (RESEARCH_LOG sections 49 and 56); evaluated at last.pth"),
+    (r"^AMT-S_head_s\d$", "AMT-S headline recipe, seeds 1 and 2 (section 56); evaluated at last.pth"),
+    (r"^AMT-[LG]_head_s\d$", "AMT-L / AMT-G, headline recipe (lr 4e-5, 30,000 steps, LPIPS x1) (section 57); evaluated at last.pth"),
+    (r"^AMT-[LG]_lpips_s\d$", "AMT-L / AMT-G, LPIPS term, lr 2e-5, 15,000 steps, seeds 0 to 2 (sections 51 and 57); evaluated at last.pth"),
+    (r"^AMT-[SLG]_gan_a0\d+(_s\d)?$", "AMT fine-tune with the headline recipe plus an adversarial (PatchGAN) term, weight in the name (a001 = 0.01, a003 = 0.03, a010 = 0.1) (sections 62, 63, 65); evaluated at last.pth"),
+    (r"^AMT-S_dists$", "AMT-S headline recipe with DISTS as the perceptual term (section 63); evaluated at last.pth"),
+    (r"^AMT-S_lpips_edge$", "AMT-S headline recipe with LPIPS + Sobel edge term (section 63, negative); evaluated at last.pth"),
+    (r"^AMT-S_scaleaug$", "AMT-S headline recipe with scale augmentation (section 64, negative); evaluated at last.pth"),
+    (r"^AMT-S_soup$", "AMT-S: average of the weights of the three headline seeds (section 64); evaluated as is"),
+    (r"^AMT-S_flow$", "AMT-S fine-tuned with SEA-RAFT flow mixed in after the coarsest decoder (E2b, section 74); needs the external flow at inference; evaluated at best.pth (validation)"),
     (r"^A(_s\d)?$", "A: image-only U-Net, Vimeo-90K (stage 1)"),
     (r"^B$", "B: flow-guided U-Net, Vimeo-90K, SEA-RAFT flow, first version (flow not rescaled)"),
     (r"^B_flow20(_s\d)?$", "B: flow-guided U-Net, Vimeo-90K, flow input divided by 20"),
@@ -40,9 +53,13 @@ def main():
     p.add_argument("--out", default="MODELS.md")
     a = p.parse_args()
     rows = []
-    for n in sorted(os.listdir(a.runs)):
-        d = os.path.join(a.runs, n)
-        if not os.path.isdir(d) or not os.path.exists(os.path.join(d, "best.pth")):
+    roots = [a.runs, "../remote_results/runs"]  # the second folder holds the runs of the rented machine
+    names = sorted({n for r in roots if os.path.isdir(r) for n in os.listdir(r)})
+    for n in names:
+        d = next((os.path.join(r, n) for r in roots if os.path.isdir(os.path.join(r, n))), None)
+        last_rule = re.match(r"^AMT-[SLG]_(lpips_m1_lr4e-5_30k|head|gan|dists|lpips_edge|scaleaug|lpips_s|soup)", n) is not None
+        main_file = "last.pth" if last_rule and n != "AMT-S_flow" else "best.pth"
+        if d is None or not os.path.exists(os.path.join(d, main_file)):
             continue
         desc = next((t for pat, t in RULES if re.match(pat, n)), "unclassified")
         cfg = {}
@@ -51,11 +68,11 @@ def main():
                 cfg = json.load(open(os.path.join(d, "config.json")))
             except Exception:
                 pass
-        files = [f for f in ("best.pth", "raft_best.pth") if os.path.exists(os.path.join(d, f))]
+        files = [f for f in (main_file, "raft_best.pth") if os.path.exists(os.path.join(d, f))]
         size = sum(os.path.getsize(os.path.join(d, f)) for f in files) / 2**20
         sig = ", ".join(f"{f[:-4]}:{sha(os.path.join(d, f))}" for f in files)
         extra = f"seed {cfg['seed']}, steps {cfg['steps']}" if "seed" in cfg and "steps" in cfg else ""
-        inrepo = "yes" if os.path.exists(os.path.join("checkpoints", n, "best.pth")) else "no (regenerate with its script)"
+        inrepo = "yes" if os.path.exists(os.path.join("checkpoints", n, main_file)) else ("no (123 MB, over the GitHub limit)" if n == "AMT-G_head_s0" else "no (regenerate with its script)")
         rows.append((n, desc, extra, f"{size:.0f} MB", sig, inrepo))
     lines = [
         "# Model registry",

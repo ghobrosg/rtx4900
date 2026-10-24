@@ -1,0 +1,24 @@
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+  atd12k 100
+  atd12k 200
+  atd12k 300
+  atd12k 400
+
+atd12k: 400 triplets
+  mean PSNR by t: 0.30:25.70 0.35:26.39 0.40:27.16 0.45:27.95 0.50:28.48 0.55:27.94 0.60:27.19 0.65:26.50 0.70:25.84
+  best t: mean 0.509, std 0.053; share with |best-0.5| >= 0.10: 12.0%; share at exactly 0.5: 56.5%
+  oracle-t gain over t=0.5: mean 0.275 dB, median 0.000 dB, 90th pct 0.840 dB
+  vimeo 100
+  vimeo 200
+  vimeo 300
+  vimeo 400
+
+vimeo: 400 triplets
+  mean PSNR by t: 0.30:27.57 0.35:28.84 0.40:30.36 0.45:31.92 0.50:32.72 0.55:31.73 0.60:30.12 0.65:28.62 0.70:27.39
+  best t: mean 0.495, std 0.037; share with |best-0.5| >= 0.10: 5.0%; share at exactly 0.5: 61.0%
+  oracle-t gain over t=0.5: mean 0.213 dB, median 0.000 dB, 90th pct 0.595 dB
+ATD level 0: best t mean 0.506, oracle gain 0.216 dB
+ATD level 1: best t mean 0.514, oracle gain 0.259 dB
+ATD level 2: best t mean 0.506, oracle gain 0.386 dB
+
+excess oracle gain, animation minus Vimeo control: +0.062 dB; excess best-t std: +0.016

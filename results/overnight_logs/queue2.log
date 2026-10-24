@@ -1,0 +1,7 @@
+start AMT-S_atd 2026-10-21 11:23:15
+end AMT-S_atd 2026-10-21 11:45:14 exit 0
+start AMT-L_atd 2026-10-21 11:45:14
+end AMT-L_atd 2026-10-21 11:59:53 exit 0
+start amt_final 2026-10-21 11:59:53
+end amt_final 2026-10-21 12:06:08 exit 0
+ALL DONE 2 2026-10-21 12:06:08

@@ -1,0 +1,21 @@
+{
+  "atd_root": "../atd12k_data",
+  "amt_dir": "models/AMT",
+  "size": "S",
+  "name": "AMT-S_lpips_m1_lr4e-5_30k",
+  "out": "runs",
+  "steps": 30000,
+  "bs": 8,
+  "crop": 256,
+  "lr": 4e-05,
+  "val_every": 2000,
+  "n_val": 500,
+  "workers": 5,
+  "seed": 0,
+  "loss": "lpips",
+  "mult": 1.0,
+  "kind": "amt_finetune",
+  "extra_weight": 0.22860429600423374,
+  "base_loss_mean": 0.02586099927430041,
+  "extra_term_mean": 0.1131256049266085
+}

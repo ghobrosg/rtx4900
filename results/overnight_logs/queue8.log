@@ -1,0 +1,9 @@
+start AMT-S_lpips_m1_lr1e-5 2026-10-22 02:14:38
+start AMT-S_lpips_m1_lr4e-5 2026-10-22 02:14:38
+start AMT-S_lpips_m1_30k 2026-10-22 02:14:38
+end AMT-S_lpips_m1_lr1e-5 2026-10-22 03:25:52 exit 0
+end AMT-S_lpips_m1_lr4e-5 2026-10-22 03:25:54 exit 0
+end AMT-S_lpips_m1_30k 2026-10-22 03:52:31 exit 0
+start robust_eval 2026-10-22 03:52:31
+end robust_eval 2026-10-22 04:01:03 exit 0
+ALL DONE 8 2026-10-22 04:01:03

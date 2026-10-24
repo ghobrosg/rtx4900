@@ -1,0 +1,7 @@
+start AMT-S_head_s1 2026-10-22 07:07:46
+start AMT-S_head_s2 2026-10-22 07:07:46
+end AMT-S_head_s2 2026-10-22 08:44:27 exit 0
+end AMT-S_head_s1 2026-10-22 08:44:37 exit 0
+start head_eval 2026-10-22 08:44:37
+end head_eval 2026-10-22 08:53:20 exit 0
+ALL DONE 10 2026-10-22 08:53:20

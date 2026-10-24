@@ -1,0 +1,19 @@
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+
+===== colour: 300 triplets; single-model mean PSNR A 24.427, A_last 24.421, aug 25.200, C 25.809, C_last 25.483
+oracle headroom over the better single model (dB); controls = same run, best vs last checkpoint
+pair                  8x8    16x16    32x32    64x64    image
+C / A              +0.865   +0.695   +0.548   +0.435   +0.153
+aug / A            +0.802   +0.656   +0.523   +0.417   +0.173
+aug / C            +0.849   +0.712   +0.584   +0.479   +0.230
+C / C_last         +0.449   +0.377   +0.310   +0.252   +0.095
+A / A_last         +0.504   +0.428   +0.353   +0.286   +0.158
+
+===== contour: 300 triplets; single-model mean PSNR A 20.763, A_last 20.654, aug 21.466, C 21.130, C_last 21.004
+oracle headroom over the better single model (dB); controls = same run, best vs last checkpoint
+pair                  8x8    16x16    32x32    64x64    image
+C / A              +0.978   +0.848   +0.747   +0.665   +0.490
+aug / A            +0.497   +0.402   +0.329   +0.272   +0.146
+aug / C            +0.602   +0.491   +0.403   +0.330   +0.150
+C / C_last         +0.298   +0.240   +0.194   +0.157   +0.079
+A / A_last         +0.215   +0.165   +0.126   +0.094   +0.031

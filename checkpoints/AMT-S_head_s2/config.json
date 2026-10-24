@@ -1,0 +1,21 @@
+{
+  "atd_root": "../atd12k_data",
+  "amt_dir": "models/AMT",
+  "size": "S",
+  "name": "AMT-S_head_s2",
+  "out": "runs",
+  "steps": 30000,
+  "bs": 8,
+  "crop": 256,
+  "lr": 4e-05,
+  "val_every": 2000,
+  "n_val": 500,
+  "workers": 6,
+  "seed": 2,
+  "loss": "lpips",
+  "mult": 1.0,
+  "kind": "amt_finetune",
+  "extra_weight": 0.24900611921819643,
+  "base_loss_mean": 0.025842967675998807,
+  "extra_term_mean": 0.10378446825779974
+}

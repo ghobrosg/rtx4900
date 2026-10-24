@@ -1,0 +1,25 @@
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+2000 triplets, models ['AMT-S_base', 'AMT-S_lpips_m1', 'AMT-S_head_s0', 'AMT-S_head_s1', 'AMT-S_head_s2']
+  200/2000
+  400/2000
+  600/2000
+  800/2000
+  1000/2000
+  1200/2000
+  1400/2000
+  1600/2000
+  1800/2000
+  2000/2000
+
+method          PSNR    SSIM   LPIPS  RoI PSNR  Chamfer  EdgeF  EdgeN | PSNR by level L0 / L1 / L2
+AMT-S_base    29.330  0.9397  0.0838    26.280   15.903  0.775  0.695 | 32.03 / 29.00 / 25.90
+AMT-S_lpips_m1  29.106  0.9373  0.0607    26.052    8.411  0.842  0.842 | 31.85 / 28.80 / 25.60
+AMT-S_head_s0  29.255  0.9384  0.0585    26.201    7.701  0.844  0.835 | 31.90 / 28.92 / 25.91
+AMT-S_head_s1  29.274  0.9385  0.0584    26.220    8.178  0.842  0.831 | 31.90 / 28.93 / 25.97
+AMT-S_head_s2  29.235  0.9382  0.0582    26.179    8.308  0.843  0.835 | 31.87 / 28.90 / 25.90
+
+paired differences against AMT-S_base (arm minus reference; 95% bootstrap CI over triplets):
+  AMT-S_lpips_m1: psnr -0.224 [-0.243, -0.207] | lpips -0.0230 [-0.0239, -0.0222] | cd -8.605 [-9.694, -7.626] | ef +0.0664 [+0.0635, +0.0699] | EdgeN 0.842
+  AMT-S_head_s0: psnr -0.075 [-0.096, -0.053] | lpips -0.0252 [-0.0262, -0.0243] | cd -8.854 [-9.942, -7.882] | ef +0.0686 [+0.0653, +0.0721] | EdgeN 0.835
+  AMT-S_head_s1: psnr -0.056 [-0.077, -0.036] | lpips -0.0253 [-0.0264, -0.0244] | cd -8.529 [-9.540, -7.561] | ef +0.0669 [+0.0638, +0.0703] | EdgeN 0.831
+  AMT-S_head_s2: psnr -0.095 [-0.117, -0.072] | lpips -0.0256 [-0.0266, -0.0246] | cd -8.528 [-9.492, -7.619] | ef +0.0680 [+0.0647, +0.0716] | EdgeN 0.835

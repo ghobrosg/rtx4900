@@ -1,0 +1,41 @@
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Tartan480x640-S                  Sintel EPE 3.589 | Vimeo s0 32.22 s1 32.09 dB | AnimeRun colour 24.96 dB (EPE 7.44) contour 20.34 dB
+Tartan480x640-M                  Sintel EPE 3.699 | Vimeo s0 32.26 s1 32.16 dB | AnimeRun colour 25.05 dB (EPE 7.01) contour 20.57 dB
+Tartan-C368x496-S                Sintel EPE 3.109 | Vimeo s0 32.24 s1 32.10 dB | AnimeRun colour 25.13 dB (EPE 6.69) contour 20.14 dB
+Tartan-C368x496-M                Sintel EPE 3.439 | Vimeo s0 32.27 s1 31.81 dB | AnimeRun colour 25.15 dB (EPE 6.47) contour 20.57 dB
+Tartan-C-T432x960-S              Sintel EPE 2.357 | Vimeo s0 32.96 s1 33.05 dB | AnimeRun colour 25.30 dB (EPE 5.65) contour 20.83 dB
+Tartan-C-T432x960-M              Sintel EPE 2.507 | Vimeo s0 32.96 s1 32.84 dB | AnimeRun colour 25.38 dB (EPE 5.33) contour 20.96 dB
+Tartan-C-T-TSKH432x960-S         Sintel EPE 0.637 | Vimeo s0 32.86 s1 32.71 dB | AnimeRun colour 25.33 dB (EPE 4.88) contour 21.14 dB
+Tartan-C-T-TSKH432x960-M         Sintel EPE 0.495 | Vimeo s0 32.81 s1 32.74 dB | AnimeRun colour 25.38 dB (EPE 4.42) contour 21.18 dB
+Tartan-C-T-TSKH-kitti432x960-S   Sintel EPE 1.237 | Vimeo s0 32.91 s1 32.81 dB | AnimeRun colour 25.14 dB (EPE 8.15) contour 21.08 dB
+Tartan-C-T-TSKH-kitti432x960-M   Sintel EPE 0.760 | Vimeo s0 32.93 s1 32.79 dB | AnimeRun colour 25.32 dB (EPE 5.79) contour 21.13 dB
+Tartan-C-T-TSKH-spring540x960-S  Sintel EPE 2.134 | Vimeo s0 32.95 s1 33.20 dB | AnimeRun colour 24.54 dB (EPE 12.41) contour 20.87 dB
+Tartan-C-T-TSKH-spring540x960-M  Sintel EPE 1.723 | Vimeo s0 33.00 s1 33.21 dB | AnimeRun colour 24.97 dB (EPE 10.75) contour 21.18 dB
+
+=== Spearman rank correlation across the 12 checkpoints (n is small: a rho of 0.7 has a 95% interval of roughly 0.2-0.9)
+
+Vimeo s0 PSNR:
+  Sintel EPE           rho = -0.427   (a predictor of 'worse flow' should give a negative rho)
+  uncertainty          rho = -0.308   (a predictor of 'worse flow' should give a negative rho)
+  fwd-bwd error        rho = -0.280   (a predictor of 'worse flow' should give a negative rho)
+  photometric error    rho = -0.678   (a predictor of 'worse flow' should give a negative rho)
+
+Vimeo s1 PSNR:
+  Sintel EPE           rho = -0.441   (a predictor of 'worse flow' should give a negative rho)
+  uncertainty          rho = -0.420   (a predictor of 'worse flow' should give a negative rho)
+  fwd-bwd error        rho = -0.503   (a predictor of 'worse flow' should give a negative rho)
+  photometric error    rho = -0.853   (a predictor of 'worse flow' should give a negative rho)
+
+AnimeRun colour PSNR:
+  Sintel EPE           rho = -0.469   (a predictor of 'worse flow' should give a negative rho)
+  AnimeRun GT EPE      rho = -0.916   (a predictor of 'worse flow' should give a negative rho)
+  uncertainty          rho = +0.196   (a predictor of 'worse flow' should give a negative rho)
+  fwd-bwd error        rho = +0.622   (a predictor of 'worse flow' should give a negative rho)
+  photometric error    rho = -0.965   (a predictor of 'worse flow' should give a negative rho)
+
+AnimeRun contour PSNR:
+  Sintel EPE           rho = -0.874   (a predictor of 'worse flow' should give a negative rho)
+  AnimeRun GT EPE      rho = -0.860   (a predictor of 'worse flow' should give a negative rho)
+  uncertainty          rho = -0.350   (a predictor of 'worse flow' should give a negative rho)
+  fwd-bwd error        rho = +0.224   (a predictor of 'worse flow' should give a negative rho)
+  photometric error    rho = -0.944   (a predictor of 'worse flow' should give a negative rho)

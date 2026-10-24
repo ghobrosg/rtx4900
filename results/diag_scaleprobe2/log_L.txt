@@ -1,0 +1,21 @@
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+
+=== L published: validation-chosen tau (a, PSNR only) = 2, (b, line distance within +0.3) = 4; validation PSNR scale 1.0: 30.577, scale 0.5: 31.072
+setting                               PSNR   LPIPS  Chamfer  EdgeF | L0 / L1 / L2 PSNR | hard-slice PSNR | share at 0.5
+scale 1.0                           28.949  0.0720   10.637  0.836 | 31.77 / 28.64 / 25.34 | 20.35 | 0%
+scale 0.5                           29.552  0.0722   11.738  0.808 | 31.83 / 29.24 / 26.70 | 21.40 | 100%
+policy a PSNR-only tau=2            29.553  0.0722   11.692  0.809 | 31.84 / 29.24 / 26.70 | 21.40 | 99%
+policy b constrained tau=4          29.542  0.0709   11.085  0.815 | 31.84 / 29.20 / 26.69 | 21.40 | 86%
+  scale 0.5                        PSNR vs scale 1.0: all +0.603 [+0.539, +0.669] | L0 +0.068 [+0.015, +0.124] | L2 +1.360 [+1.209, +1.515] | hard +1.049 [+0.875, +1.223] | LPIPS +0.0003 Chamfer +1.35
+  policy a PSNR-only tau=2         PSNR vs scale 1.0: all +0.603 [+0.541, +0.666] | L0 +0.069 [+0.013, +0.122] | L2 +1.360 [+1.215, +1.515] | hard +1.049 [+0.875, +1.229] | LPIPS +0.0002 Chamfer +1.31
+  policy b constrained tau=4       PSNR vs scale 1.0: all +0.593 [+0.533, +0.656] | L0 +0.076 [+0.025, +0.130] | L2 +1.354 [+1.208, +1.506] | hard +1.049 [+0.878, +1.228] | LPIPS -0.0011 Chamfer +0.70
+
+=== L lpips_s0: validation-chosen tau (a, PSNR only) = 4, (b, line distance within +0.3) = 12; validation PSNR scale 1.0: 30.958, scale 0.5: 31.311
+setting                               PSNR   LPIPS  Chamfer  EdgeF | L0 / L1 / L2 PSNR | hard-slice PSNR | share at 0.5
+scale 1.0                           29.258  0.0593    8.653  0.842 | 31.96 / 28.99 / 25.75 | 20.67 | 0%
+scale 0.5                           29.761  0.0635   11.207  0.799 | 31.97 / 29.41 / 27.04 | 21.74 | 100%
+policy a PSNR-only tau=4            29.759  0.0620   10.265  0.808 | 31.99 / 29.39 / 27.04 | 21.74 | 86%
+policy b constrained tau=12         29.509  0.0570    8.590  0.835 | 31.96 / 29.08 / 26.54 | 21.61 | 22%
+  scale 0.5                        PSNR vs scale 1.0: all +0.503 [+0.447, +0.561] | L0 +0.010 [-0.040, +0.063] | L2 +1.291 [+1.149, +1.439] | hard +1.072 [+0.904, +1.250] | LPIPS +0.0041 Chamfer +2.88
+  policy a PSNR-only tau=4         PSNR vs scale 1.0: all +0.501 [+0.447, +0.557] | L0 +0.028 [-0.022, +0.076] | L2 +1.285 [+1.145, +1.439] | hard +1.072 [+0.900, +1.251] | LPIPS +0.0026 Chamfer +1.94
+  policy b constrained tau=12      PSNR vs scale 1.0: all +0.251 [+0.209, +0.295] | L0 +0.002 [-0.019, +0.027] | L2 +0.791 [+0.668, +0.927] | hard +0.944 [+0.771, +1.130] | LPIPS -0.0024 Chamfer +0.01

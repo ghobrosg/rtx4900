@@ -1,0 +1,13 @@
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+300 evenly spaced forward pairs (of all test pairs)
+
+TSKH432-M original, s0             colour   EPE  5.527 px | >1px  30.2% >3px  17.1% | by film agent 7.39 cami 5.98 sprite 1.02
+TSKH432-M original, s0             contour  EPE  6.681 px | >1px  32.1% >3px  19.5% | by film agent 10.06 cami 6.75 sprite 1.45
+Model C SEA-RAFT (tuned), s0       colour   EPE  6.119 px | >1px  30.6% >3px  17.5% | by film agent 9.33 cami 6.22 sprite 1.03
+Model C SEA-RAFT (tuned), s0       contour  EPE  6.936 px | >1px  31.9% >3px  19.2% | by film agent 11.89 cami 6.50 sprite 1.37
+spring540-M, s1 (our pipeline)     colour   EPE 13.645 px | >1px  59.7% >3px  44.5% | by film agent 24.52 cami 11.88 sprite 4.61
+spring540-M, s1 (our pipeline)     contour  EPE 11.914 px | >1px  42.8% >3px  30.6% | by film agent 23.43 cami 10.07 sprite 2.24
+spring540-M, s0                    colour   EPE 11.331 px | >1px  54.9% >3px  36.1% | by film agent 19.61 cami 10.25 sprite 3.42
+spring540-M, s0                    contour  EPE 11.222 px | >1px  42.2% >3px  29.9% | by film agent 21.41 cami 9.70 sprite 2.23
+
+mean ground-truth motion magnitude over these pairs: 18.16 px

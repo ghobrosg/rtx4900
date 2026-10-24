@@ -1,0 +1,37 @@
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+2000 triplets, models ['AMT-S', 'AMT-L', 'AMT-G']
+  200/2000
+  400/2000
+  600/2000
+  800/2000
+  1000/2000
+  1200/2000
+  1400/2000
+  1600/2000
+  1800/2000
+  2000/2000
+
+method          PSNR    SSIM   LPIPS  RoI PSNR  Chamfer | PSNR by level L0 / L1 / L2
+AMT-S         28.880  0.9361  0.0725    25.818   10.174 | 31.69 / 28.54 / 25.32
+AMT-L         28.949  0.9373  0.0720    25.881   10.637 | 31.77 / 28.64 / 25.34
+AMT-G         29.066  0.9380  0.0716    26.000   11.004 | 31.83 / 28.80 / 25.48
+
+paired differences, external minus ours (PSNR dB / LPIPS; 95% bootstrap CI over triplets):
+  AMT-S - Warp blend TSKH432-M: PSNR +0.515 [+0.439, +0.589] | LPIPS -0.0173 [-0.0193, -0.0154]
+  AMT-S - A: PSNR +1.310 [+1.216, +1.401] | LPIPS -0.0448 [-0.0469, -0.0426]
+  AMT-S - Control (TSKH432-M frozen): PSNR +0.204 [+0.139, +0.271] | LPIPS -0.0181 [-0.0201, -0.0162]
+  AMT-S - Model C (TSKH432-M tuned): PSNR +0.015 [-0.038, +0.067] | LPIPS -0.0092 [-0.0104, -0.0079]
+  AMT-S - A_atd: PSNR +0.854 [+0.770, +0.939] | LPIPS -0.0454 [-0.0476, -0.0432]
+  AMT-S - B_atd_frozen: PSNR -0.271 [-0.336, -0.206] | LPIPS -0.0134 [-0.0150, -0.0119]
+  AMT-L - Warp blend TSKH432-M: PSNR +0.585 [+0.512, +0.663] | LPIPS -0.0178 [-0.0197, -0.0158]
+  AMT-L - A: PSNR +1.380 [+1.281, +1.479] | LPIPS -0.0453 [-0.0474, -0.0431]
+  AMT-L - Control (TSKH432-M frozen): PSNR +0.273 [+0.206, +0.338] | LPIPS -0.0186 [-0.0206, -0.0165]
+  AMT-L - Model C (TSKH432-M tuned): PSNR +0.085 [+0.031, +0.141] | LPIPS -0.0097 [-0.0109, -0.0084]
+  AMT-L - A_atd: PSNR +0.924 [+0.833, +1.023] | LPIPS -0.0458 [-0.0482, -0.0436]
+  AMT-L - B_atd_frozen: PSNR -0.201 [-0.272, -0.132] | LPIPS -0.0139 [-0.0154, -0.0123]
+  AMT-G - Warp blend TSKH432-M: PSNR +0.702 [+0.626, +0.781] | LPIPS -0.0182 [-0.0201, -0.0162]
+  AMT-G - A: PSNR +1.497 [+1.395, +1.603] | LPIPS -0.0457 [-0.0481, -0.0434]
+  AMT-G - Control (TSKH432-M frozen): PSNR +0.390 [+0.319, +0.464] | LPIPS -0.0190 [-0.0209, -0.0171]
+  AMT-G - Model C (TSKH432-M tuned): PSNR +0.202 [+0.148, +0.256] | LPIPS -0.0101 [-0.0113, -0.0086]
+  AMT-G - A_atd: PSNR +1.041 [+0.942, +1.137] | LPIPS -0.0462 [-0.0487, -0.0438]
+  AMT-G - B_atd_frozen: PSNR -0.084 [-0.154, -0.020] | LPIPS -0.0143 [-0.0158, -0.0128]

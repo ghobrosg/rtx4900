@@ -1,0 +1,16 @@
+atd: 2000 triplets, AMT-S
+published              PSNR  28.880 LPIPS 0.0725 DISTS 0.0656 Chamfer  10.178 EdgeF 0.8325 EdgeN 0.823
+head_s0                PSNR  29.255 LPIPS 0.0585 DISTS 0.0469 Chamfer   7.695 EdgeF 0.8438 EdgeN 0.835
+soup                   PSNR  29.288 LPIPS 0.0577 DISTS 0.0463 Chamfer   7.873 EdgeF 0.8446 EdgeN 0.837
+dists                  PSNR  29.018 LPIPS 0.0575 DISTS 0.0414 Chamfer   7.043 EdgeF 0.8553 EdgeN 0.900
+lpips_edge             PSNR  29.281 LPIPS 0.0588 DISTS 0.0477 Chamfer   8.131 EdgeF 0.8397 EdgeN 0.824
+gan_a010               PSNR  28.819 LPIPS 0.0549 DISTS 0.0424 Chamfer   6.461 EdgeF 0.8598 EdgeN 0.973
+gan_a003               PSNR  28.910 LPIPS 0.0547 DISTS 0.0424 Chamfer   6.438 EdgeF 0.8601 EdgeN 0.939
+
+paired differences against the published model (95% bootstrap CI):
+  head_s0              psnr +0.375 [+0.341, +0.412] | lpips -0.0139 [-0.0149, -0.0130] | dists -0.0187 [-0.0196, -0.0178] | cd -2.56 [-3.23, -1.99] | ef +0.0113 [+0.0094, +0.0134]
+  soup                 psnr +0.408 [+0.374, +0.445] | lpips -0.0147 [-0.0157, -0.0137] | dists -0.0193 [-0.0202, -0.0184] | cd -2.43 [-3.01, -1.93] | ef +0.0121 [+0.0102, +0.0141]
+  dists                psnr +0.138 [+0.113, +0.166] | lpips -0.0150 [-0.0158, -0.0141] | dists -0.0242 [-0.0251, -0.0232] | cd -4.15 [-4.95, -3.44] | ef +0.0228 [+0.0209, +0.0249]
+  lpips_edge           psnr +0.401 [+0.369, +0.436] | lpips -0.0136 [-0.0145, -0.0127] | dists -0.0179 [-0.0188, -0.0171] | cd -2.00 [-2.56, -1.47] | ef +0.0072 [+0.0057, +0.0090]
+  gan_a010             psnr -0.060 [-0.093, -0.026] | lpips -0.0176 [-0.0186, -0.0166] | dists -0.0232 [-0.0242, -0.0222] | cd -4.59 [-5.37, -3.81] | ef +0.0273 [+0.0246, +0.0300]
+  gan_a003             psnr +0.030 [-0.005, +0.066] | lpips -0.0177 [-0.0188, -0.0167] | dists -0.0232 [-0.0242, -0.0223] | cd -4.50 [-5.35, -3.73] | ef +0.0276 [+0.0251, +0.0305]

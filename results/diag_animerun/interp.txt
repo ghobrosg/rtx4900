@@ -1,0 +1,37 @@
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+300 evenly spaced consecutive triplets per modality
+
+
+===== colour: mean over triplets
+method                            PSNR    SSIM   LPIPS | PSNR by film: agent / cami / sprite
+Average                         20.990  0.7318  0.2085 | 19.36 / 22.31 / 18.23
+Warp blend TSKH432-M            25.402  0.8653  0.1218 | 22.60 / 28.07 / 19.09
+Warp blend spring540-M          24.638  0.8497  0.1669 | 21.44 / 27.31 / 18.87
+A                               24.431  0.8393  0.1944 | 21.70 / 26.81 / 19.14
+B_flow20_aug (spring flow)      25.200  0.8558  0.1496 | 21.78 / 28.08 / 18.94
+Control (TSKH432-M frozen)      25.921  0.8651  0.1191 | 23.06 / 28.73 / 19.11
+Model C (TSKH432-M tuned)       25.798  0.8692  0.1130 | 23.05 / 28.53 / 19.13
+paired differences (first minus second; PSNR dB / LPIPS, 95% bootstrap CI over triplets, win = first better):
+  Model C (TSKH432-M tuned) - Warp blend TSKH432-M: PSNR +0.396 [+0.263, +0.519] win 67% | LPIPS -0.0088 [-0.0112, -0.0063]
+  Model C (TSKH432-M tuned) - Warp blend spring540-M: PSNR +1.160 [+0.978, +1.351] win 83% | LPIPS -0.0539 [-0.0592, -0.0489]
+  Model C (TSKH432-M tuned) - A: PSNR +1.368 [+1.093, +1.626] win 73% | LPIPS -0.0815 [-0.0927, -0.0706]
+  Model C (TSKH432-M tuned) - Control (TSKH432-M frozen): PSNR -0.122 [-0.249, -0.011] win 54% | LPIPS -0.0062 [-0.0083, -0.0044]
+  B_flow20_aug (spring flow) - Model C (TSKH432-M tuned): PSNR -0.598 [-0.796, -0.399] win 25% | LPIPS +0.0366 [+0.0308, +0.0429]
+  B_flow20_aug (spring flow) - A: PSNR +0.769 [+0.592, +0.959] win 56% | LPIPS -0.0448 [-0.0521, -0.0381]
+
+===== contour: mean over triplets
+method                            PSNR    SSIM   LPIPS | PSNR by film: agent / cami / sprite
+Average                         17.485  0.6499  0.2191 | 14.35 / 19.49 / 14.23
+Warp blend TSKH432-M            21.167  0.8239  0.1459 | 16.59 / 24.20 / 16.03
+Warp blend spring540-M          21.263  0.8225  0.1795 | 16.52 / 24.42 / 15.89
+A                               20.788  0.8076  0.2058 | 16.80 / 23.47 / 16.14
+B_flow20_aug (spring flow)      21.493  0.8332  0.1554 | 16.88 / 24.67 / 15.84
+Control (TSKH432-M frozen)      21.482  0.8374  0.1373 | 17.12 / 24.53 / 15.96
+Model C (TSKH432-M tuned)       21.161  0.8383  0.1312 | 17.04 / 24.04 / 15.96
+paired differences (first minus second; PSNR dB / LPIPS, 95% bootstrap CI over triplets, win = first better):
+  Model C (TSKH432-M tuned) - Warp blend TSKH432-M: PSNR -0.006 [-0.199, +0.161] win 49% | LPIPS -0.0147 [-0.0174, -0.0119]
+  Model C (TSKH432-M tuned) - Warp blend spring540-M: PSNR -0.102 [-0.309, +0.080] win 50% | LPIPS -0.0483 [-0.0540, -0.0427]
+  Model C (TSKH432-M tuned) - A: PSNR +0.373 [+0.135, +0.622] win 40% | LPIPS -0.0746 [-0.0859, -0.0636]
+  Model C (TSKH432-M tuned) - Control (TSKH432-M frozen): PSNR -0.321 [-0.380, -0.267] win 24% | LPIPS -0.0061 [-0.0074, -0.0047]
+  B_flow20_aug (spring flow) - Model C (TSKH432-M tuned): PSNR +0.332 [+0.231, +0.436] win 63% | LPIPS +0.0242 [+0.0189, +0.0306]
+  B_flow20_aug (spring flow) - A: PSNR +0.704 [+0.495, +0.911] win 54% | LPIPS -0.0504 [-0.0597, -0.0421]

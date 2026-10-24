@@ -1,0 +1,32 @@
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+2000 triplets
+
+  200/2000
+  400/2000
+  600/2000
+  800/2000
+  1000/2000
+  1200/2000
+  1400/2000
+  1600/2000
+  1800/2000
+  2000/2000
+
+levels present: {np.int64(0): np.int64(798), np.int64(1): np.int64(634), np.int64(2): np.int64(568)}; motion types: {np.str_('Deformation'): np.int64(275), np.str_('Rotation'): np.int64(556), np.str_('Scaling'): np.int64(113), np.str_('Translation'): np.int64(1056)}
+
+method                            PSNR    SSIM   LPIPS  RoI PSNR | PSNR by level L0 / L1 / L2
+Average                         24.819  0.8710  0.1241    21.860 | 26.47 / 24.52 / 22.84
+Warp blend TSKH432-M            28.365  0.9225  0.0898    25.333 | 30.61 / 27.98 / 25.64
+Warp blend spring540-M          27.959  0.9216  0.0962    24.914 | 30.59 / 27.45 / 24.83
+A                               27.569  0.9168  0.1173    24.513 | 30.49 / 26.82 / 24.30
+B_flow20_aug (spring flow)      28.244  0.9241  0.0933    25.190 | 31.17 / 27.75 / 24.69
+Control (TSKH432-M frozen)      28.676  0.9211  0.0905    25.648 | 31.38 / 28.29 / 25.31
+Model C (TSKH432-M tuned)       28.865  0.9258  0.0817    25.794 | 31.43 / 28.47 / 25.70
+
+paired differences (first minus second; PSNR dB / LPIPS; 95% bootstrap CI over triplets; win = first better):
+  Model C (TSKH432-M tuned) - Warp blend TSKH432-M: PSNR +0.500 [+0.451, +0.546] win 79% | LPIPS -0.0081 [-0.0092, -0.0070] | by level: L0 +0.82 / L1 +0.49 / L2 +0.06
+  Model C (TSKH432-M tuned) - Warp blend spring540-M: PSNR +0.906 [+0.850, +0.960] win 85% | LPIPS -0.0146 [-0.0157, -0.0134] | by level: L0 +0.84 / L1 +1.02 / L2 +0.86
+  Model C (TSKH432-M tuned) - A: PSNR +1.295 [+1.212, +1.386] win 86% | LPIPS -0.0356 [-0.0380, -0.0332] | by level: L0 +0.95 / L1 +1.64 / L2 +1.40
+  Model C (TSKH432-M tuned) - Control (TSKH432-M frozen): PSNR +0.189 [+0.144, +0.234] win 59% | LPIPS -0.0089 [-0.0104, -0.0075] | by level: L0 +0.06 / L1 +0.18 / L2 +0.38
+  B_flow20_aug (spring flow) - Model C (TSKH432-M tuned): PSNR -0.620 [-0.673, -0.567] win 27% | LPIPS +0.0116 [+0.0104, +0.0130] | by level: L0 -0.27 / L1 -0.72 / L2 -1.00
+  B_flow20_aug (spring flow) - A: PSNR +0.675 [+0.613, +0.742] win 71% | LPIPS -0.0240 [-0.0258, -0.0221] | by level: L0 +0.68 / L1 +0.92 / L2 +0.39

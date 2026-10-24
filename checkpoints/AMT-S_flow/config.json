@@ -1,0 +1,20 @@
+{
+  "atd_root": "../atd12k_data",
+  "amt_dir": "models/AMT",
+  "flows": "../diag_e74/flows",
+  "val_flows": "../diag_e73/flows",
+  "name": "AMT-S_flow",
+  "out": "runs",
+  "steps": 30000,
+  "bs": 8,
+  "crop": 256,
+  "lr": 4e-05,
+  "val_every": 2000,
+  "n_val": 500,
+  "workers": 6,
+  "seed": 0,
+  "lam": 0.5,
+  "p_inject": 0.7,
+  "mult": 1.0,
+  "kind": "amt_finetune_flow"
+}

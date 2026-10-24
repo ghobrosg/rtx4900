@@ -1,0 +1,29 @@
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+2000 triplets, models ['AMT-S_base', 'AMT-S_lpips_m05', 'AMT-S_lpips_m1', 'AMT-S_lpips_m1_s1', 'AMT-S_lpips_m1_s2', 'AMT-S_lpips_m2', 'AMT-S_lpips_m3']
+  200/2000
+  400/2000
+  600/2000
+  800/2000
+  1000/2000
+  1200/2000
+  1400/2000
+  1600/2000
+  1800/2000
+  2000/2000
+
+method          PSNR    SSIM   LPIPS  RoI PSNR  Chamfer  EdgeF  EdgeN | PSNR by level L0 / L1 / L2
+AMT-S_base    29.330  0.9397  0.0838    26.280   15.750  0.775  0.695 | 32.03 / 29.00 / 25.90
+AMT-S_lpips_m05  29.176  0.9380  0.0640    26.116    9.975  0.829  0.802 | 31.91 / 28.84 / 25.71
+AMT-S_lpips_m1  29.106  0.9373  0.0607    26.052    8.411  0.842  0.842 | 31.85 / 28.80 / 25.60
+AMT-S_lpips_m1_s1  29.121  0.9375  0.0606    26.062    8.272  0.842  0.837 | 31.86 / 28.79 / 25.64
+AMT-S_lpips_m1_s2  28.900  0.9361  0.0635    25.841    8.462  0.844  0.860 | 31.74 / 28.55 / 25.31
+AMT-S_lpips_m2  28.773  0.9353  0.0611    25.704    7.818  0.850  0.886 | 31.63 / 28.40 / 25.18
+AMT-S_lpips_m3  28.932  0.9363  0.0580    25.868    7.178  0.856  0.896 | 31.71 / 28.58 / 25.43
+
+paired differences against AMT-S_base (arm minus reference; 95% bootstrap CI over triplets):
+  AMT-S_lpips_m05: psnr -0.154 [-0.170, -0.139] | lpips -0.0197 [-0.0205, -0.0190] | cd -6.899 [-7.762, -6.141] | ef +0.0542 [+0.0516, +0.0572] | EdgeN 0.802
+  AMT-S_lpips_m1: psnr -0.224 [-0.242, -0.207] | lpips -0.0230 [-0.0239, -0.0222] | cd -8.526 [-9.496, -7.579] | ef +0.0665 [+0.0633, +0.0698] | EdgeN 0.842
+  AMT-S_lpips_m1_s1: psnr -0.209 [-0.225, -0.193] | lpips -0.0231 [-0.0240, -0.0223] | cd -8.612 [-9.603, -7.624] | ef +0.0671 [+0.0640, +0.0705] | EdgeN 0.837
+  AMT-S_lpips_m1_s2: psnr -0.430 [-0.453, -0.408] | lpips -0.0203 [-0.0211, -0.0195] | cd -8.548 [-9.576, -7.597] | ef +0.0688 [+0.0652, +0.0725] | EdgeN 0.860
+  AMT-S_lpips_m2: psnr -0.557 [-0.582, -0.532] | lpips -0.0227 [-0.0235, -0.0218] | cd -9.410 [-10.526, -8.402] | ef +0.0752 [+0.0716, +0.0791] | EdgeN 0.886
+  AMT-S_lpips_m3: psnr -0.398 [-0.418, -0.379] | lpips -0.0258 [-0.0268, -0.0249] | cd -9.889 [-11.070, -8.846] | ef +0.0803 [+0.0765, +0.0843] | EdgeN 0.896

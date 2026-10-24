@@ -1,0 +1,7 @@
+start AMT-S_dists 2026-10-22 12:29:40
+start AMT-S_lpips_edge 2026-10-22 12:29:40
+start AMT-S_gan_a010 2026-10-22 12:29:40
+end AMT-S_lpips_edge 2026-10-22 15:05:02 exit 0
+end AMT-S_dists 2026-10-22 15:06:28 exit 0
+end AMT-S_gan_a010 2026-10-22 15:06:56 exit 0
+ALL DONE 14 2026-10-22 15:06:56

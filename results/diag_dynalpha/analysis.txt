@@ -1,0 +1,38 @@
+
+val: constant alpha
+  a=0.00: PSNR 30.544 LPIPS 0.0576 Chamfer 8.754
+  a=0.25: PSNR 30.735 LPIPS 0.0580 Chamfer 9.091
+  a=0.50: PSNR 30.882 LPIPS 0.0600 Chamfer 10.914
+  a=0.75: PSNR 30.973 LPIPS 0.0637 Chamfer 12.391
+  a=1.00: PSNR 30.984 LPIPS 0.0690 Chamfer 13.801
+  oracle a per triplet by PSNR: PSNR 31.089 (mean chosen a 0.79)
+
+test: constant alpha
+  a=0.00: PSNR 28.880 LPIPS 0.0725 Chamfer 10.174
+  a=0.25: PSNR 29.064 LPIPS 0.0727 Chamfer 11.342
+  a=0.50: PSNR 29.204 LPIPS 0.0747 Chamfer 12.490
+  a=0.75: PSNR 29.300 LPIPS 0.0784 Chamfer 13.754
+  a=1.00: PSNR 29.330 LPIPS 0.0838 Chamfer 15.908
+  oracle a per triplet by PSNR: PSNR 29.417 (mean chosen a 0.82)
+
+spearman(statistic, per-triplet PSNR gain of a=1 over a=0), val / test:
+  mag: +0.056 / +0.040
+  unc: +0.130 / +0.086
+
+[mag] tercile policies (alpha per bucket; thresholds fitted on val). gain = Chamfer saved vs the constant-alpha curve at equal test PSNR
+  top 5 by test gain; 'rand' = same alpha mix assigned at random
+   alphas [0.0, 0.0, 0.0]: test PSNR 28.880 LPIPS 0.0725 Chamfer 10.174 | gain +0.000 | rand gain +0.000 | val PSNR 30.544
+   alphas [0.25, 0.25, 0.25]: test PSNR 29.064 LPIPS 0.0727 Chamfer 11.342 | gain +0.000 | rand gain +0.000 | val PSNR 30.735
+   alphas [0.5, 0.5, 0.5]: test PSNR 29.204 LPIPS 0.0747 Chamfer 12.490 | gain +0.000 | rand gain +0.000 | val PSNR 30.882
+   alphas [0.75, 0.75, 0.75]: test PSNR 29.300 LPIPS 0.0784 Chamfer 13.754 | gain +0.000 | rand gain +0.000 | val PSNR 30.973
+   alphas [1.0, 1.0, 1.0]: test PSNR 29.330 LPIPS 0.0838 Chamfer 15.908 | gain +0.000 | rand gain +0.000 | val PSNR 30.984
+   mean gain over all 35 policies: -0.941; mean rand gain -0.492; share with gain > rand: 6%
+
+[unc] tercile policies (alpha per bucket; thresholds fitted on val). gain = Chamfer saved vs the constant-alpha curve at equal test PSNR
+  top 5 by test gain; 'rand' = same alpha mix assigned at random
+   alphas [0.75, 0.75, 1.0]: test PSNR 29.324 LPIPS 0.0818 Chamfer 15.437 | gain +0.007 | rand gain -0.168 | val PSNR 30.992
+   alphas [0.0, 0.0, 0.0]: test PSNR 28.880 LPIPS 0.0725 Chamfer 10.174 | gain +0.000 | rand gain +0.000 | val PSNR 30.544
+   alphas [0.25, 0.25, 0.25]: test PSNR 29.064 LPIPS 0.0727 Chamfer 11.342 | gain +0.000 | rand gain +0.000 | val PSNR 30.735
+   alphas [0.5, 0.5, 0.5]: test PSNR 29.204 LPIPS 0.0747 Chamfer 12.490 | gain +0.000 | rand gain +0.000 | val PSNR 30.882
+   alphas [0.75, 0.75, 0.75]: test PSNR 29.300 LPIPS 0.0784 Chamfer 13.754 | gain +0.000 | rand gain +0.000 | val PSNR 30.973
+   mean gain over all 34 policies: -0.806; mean rand gain -0.481; share with gain > rand: 9%

@@ -1,0 +1,15 @@
+start AMT-S_edge_m1 2026-10-21 18:28:13
+end AMT-S_edge_m1 2026-10-21 18:51:14 exit 0
+start AMT-S_edge_m3 2026-10-21 18:51:14
+end AMT-S_edge_m3 2026-10-21 19:16:39 exit 0
+start AMT-S_lpips_m1 2026-10-21 19:16:39
+end AMT-S_lpips_m1 2026-10-21 19:46:02 exit 0
+start AMT-S_lpips_m3 2026-10-21 19:46:03
+end AMT-S_lpips_m3 2026-10-21 20:15:32 exit 0
+start AMT-S_line_m1 2026-10-21 20:15:32
+end AMT-S_line_m1 2026-10-21 20:40:19 exit 0
+start AMT-S_line_m3 2026-10-21 20:40:19
+end AMT-S_line_m3 2026-10-21 21:08:10 exit 0
+start loss_eval 2026-10-21 21:08:10
+end loss_eval 2026-10-21 21:20:11 exit 0
+ALL DONE 3 2026-10-21 21:20:11

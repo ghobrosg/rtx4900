@@ -1,0 +1,35 @@
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Traceback (most recent call last):
+  File "C:\Users\Adriana\Documents\School\CSC490\rtx4900\scripts\diagnostics\estimator_swap.py", line 87, in <module>
+    main()
+  File "C:\Users\Adriana\Documents\School\CSC490\rtx4900\.venv\Lib\site-packages\torch\utils\_contextlib.py", line 124, in decorate_context
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Adriana\Documents\School\CSC490\rtx4900\scripts\diagnostics\estimator_swap.py", line 59, in main
+    f01, f10 = estimate_flow(raft, i0, i1), estimate_flow(raft, i1, i0)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Adriana\Documents\School\CSC490\rtx4900\models\frame_interp\searaft.py", line 44, in estimate_flow
+    out, f = _run(model, i0, i1)
+             ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Adriana\Documents\School\CSC490\rtx4900\models\frame_interp\searaft.py", line 39, in _run
+    return model(a, b, iters=model.args.iters, test_mode=True), 0.5 ** s
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Adriana\Documents\School\CSC490\rtx4900\.venv\Lib\site-packages\torch\nn\modules\module.py", line 1779, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Adriana\Documents\School\CSC490\rtx4900\.venv\Lib\site-packages\torch\nn\modules\module.py", line 1790, in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Adriana\Documents\School\CSC490\rtx4900\models\SEA-RAFT\core\raft.py", line 120, in forward
+    corr = corr_fn(coords2, dilation=dilation)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Adriana\Documents\School\CSC490\rtx4900\models\SEA-RAFT\core\corr.py", line 101, in __call__
+    corr = bilinear_sampler(corr, coords_lvl)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Adriana\Documents\School\CSC490\rtx4900\models\SEA-RAFT\core\utils\utils.py", line 78, in bilinear_sampler
+    img = F.grid_sample(img, grid, align_corners=True)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Adriana\Documents\School\CSC490\rtx4900\.venv\Lib\site-packages\torch\nn\functional.py", line 5242, in grid_sample
+    return torch.grid_sampler(input, grid, mode_enum, padding_mode_enum, align_corners)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+RuntimeError: cuDNN error: CUDNN_STATUS_NOT_SUPPORTED. This error may appear if you passed in a non-contiguous input.

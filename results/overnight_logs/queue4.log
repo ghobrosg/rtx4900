@@ -1,0 +1,11 @@
+start AMT-S_lpips_m1_s1 2026-10-21 21:22:02
+start AMT-S_lpips_m05 2026-10-21 21:22:02
+end AMT-S_lpips_m05 2026-10-21 22:32:06 exit 0
+start AMT-S_lpips_m2 2026-10-21 22:32:06
+end AMT-S_lpips_m1_s1 2026-10-21 22:32:17 exit 0
+start AMT-S_lpips_m1_s2 2026-10-21 22:32:17
+end AMT-S_lpips_m2 2026-10-21 22:47:28 exit 0
+end AMT-S_lpips_m1_s2 2026-10-21 22:47:46 exit 0
+start lpips_eval 2026-10-21 22:47:46
+end lpips_eval 2026-10-21 23:00:38 exit 0
+ALL DONE 4 2026-10-21 23:00:38

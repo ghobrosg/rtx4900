@@ -1,0 +1,9 @@
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+validation PSNR: injection alone 31.053; blend grid (4,8) 31.182, (4,16) 31.192, (8,8) 31.150, (8,16) 31.159, (12,8) 31.128, (12,16) 31.133, (16,8) 31.112, (16,16) 31.113, (24,8) 31.086, (24,16) 31.090; chosen (24, 16)
+setting       PSNR   LPIPS  Chamfer  EdgeF | L0 / L1 / L2 PSNR | hard
+s1          29.184  0.0602    8.890  0.839 | 31.86 / 28.84 / 25.81 | 20.78
+s05         29.569  0.0621    9.954  0.812 | 31.83 / 29.21 / 26.80 | 21.58
+inj         29.508  0.0535    7.648  0.846 | 31.91 / 29.13 / 26.56 | 21.22
+inj_blend   29.539  0.0539    8.113  0.844 | 31.91 / 29.15 / 26.65 | 21.29
+  inj_blend - inj PSNR: all +0.031 [+0.018, +0.043] | L0 +0.001 [-0.006, +0.006] | L1 +0.013 [-0.008, +0.030] | L2 +0.094 [+0.057, +0.130] | hard +0.070 [+0.013, +0.124] | Chamfer +0.47 LPIPS +0.0004
+  inj_blend - s1 PSNR: all +0.355 [+0.302, +0.410] | L0 +0.049 [-0.001, +0.093] | L1 +0.306 [+0.218, +0.413] | L2 +0.839 [+0.706, +0.976] | hard +0.510 [+0.349, +0.664] | Chamfer -0.93 LPIPS -0.0063

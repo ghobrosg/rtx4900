@@ -1,0 +1,11 @@
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+sakuga: 1009 triplets, AMT-S
+published              PSNR  23.928 LPIPS 0.1874 DISTS 0.1241 Chamfer  25.912 EdgeF 0.6092 EdgeN 0.988
+head_s0                PSNR  23.945 LPIPS 0.1600 DISTS 0.0911 Chamfer  21.601 EdgeF 0.6233 EdgeN 0.870
+gan_a001               PSNR  23.854 LPIPS 0.1577 DISTS 0.0883 Chamfer  19.597 EdgeF 0.6338 EdgeN 0.942
+gan_a003               PSNR  23.771 LPIPS 0.1555 DISTS 0.0847 Chamfer  16.128 EdgeF 0.6448 EdgeN 1.090
+
+paired differences against the published model (95% bootstrap CI):
+  head_s0              psnr +0.017 [-0.022, +0.058] | lpips -0.0275 [-0.0299, -0.0251] | dists -0.0330 [-0.0346, -0.0314] | cd -5.81 [-7.34, -4.31] | ef +0.0141 [+0.0116, +0.0167]
+  gan_a001             psnr -0.074 [-0.110, -0.034] | lpips -0.0297 [-0.0323, -0.0272] | dists -0.0357 [-0.0373, -0.0341] | cd -8.44 [-10.47, -6.71] | ef +0.0246 [+0.0216, +0.0276]
+  gan_a003             psnr -0.157 [-0.195, -0.114] | lpips -0.0319 [-0.0346, -0.0294] | dists -0.0394 [-0.0411, -0.0376] | cd -10.80 [-12.90, -8.97] | ef +0.0356 [+0.0317, +0.0396]

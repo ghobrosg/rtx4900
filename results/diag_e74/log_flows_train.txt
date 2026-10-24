@@ -1,0 +1,21 @@
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+train flows 500
+train flows 1000
+train flows 1500
+train flows 2000
+train flows 2500
+train flows 3000
+train flows 3500
+train flows 4000
+train flows 4500
+train flows 5000
+train flows 5500
+train flows 6000
+train flows 6500
+train flows 7000
+train flows 7500
+train flows 8000
+train flows 8500
+train flows 9000
+train flows 9500
+done

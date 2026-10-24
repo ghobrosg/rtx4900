@@ -1,0 +1,21 @@
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+zero-shot  tau  1.0: PSNR 28.880 LPIPS 0.0725 Chamfer 10.177 EdgeF 0.8325 EdgeN 0.823 | PSNR by level 31.69 / 28.54 / 25.32
+zero-shot  tau  2.0: PSNR 28.798 LPIPS 0.0719 Chamfer 9.756 EdgeF 0.8343 EdgeN 0.832 | PSNR by level 31.63 / 28.46 / 25.20
+zero-shot  tau  4.0: PSNR 28.710 LPIPS 0.0710 Chamfer 9.542 EdgeF 0.8362 EdgeN 0.847 | PSNR by level 31.56 / 28.37 / 25.08
+zero-shot  tau  8.0: PSNR 28.641 LPIPS 0.0704 Chamfer 8.894 EdgeF 0.8374 EdgeN 0.882 | PSNR by level 31.51 / 28.31 / 24.98
+zero-shot  tau  inf: PSNR 28.542 LPIPS 0.0716 Chamfer 8.546 EdgeF 0.8373 EdgeN 1.009 | PSNR by level 31.41 / 28.23 / 24.87
+fine-tuned tau  1.0: PSNR 29.330 LPIPS 0.0838 Chamfer 15.746 EdgeF 0.7753 EdgeN 0.695 | PSNR by level 32.03 / 29.00 / 25.90
+fine-tuned tau  2.0: PSNR 29.253 LPIPS 0.0825 Chamfer 15.046 EdgeF 0.7788 EdgeN 0.703 | PSNR by level 31.97 / 28.93 / 25.80
+fine-tuned tau  4.0: PSNR 29.177 LPIPS 0.0809 Chamfer 14.668 EdgeF 0.7832 EdgeN 0.714 | PSNR by level 31.91 / 28.85 / 25.71
+fine-tuned tau  8.0: PSNR 29.121 LPIPS 0.0798 Chamfer 14.333 EdgeF 0.7867 EdgeN 0.725 | PSNR by level 31.85 / 28.80 / 25.64
+fine-tuned tau  inf: PSNR 29.047 LPIPS 0.0794 Chamfer 13.105 EdgeF 0.7908 EdgeN 0.784 | PSNR by level 31.77 / 28.73 / 25.58
+
+paired differences against tau = 1 (95% bootstrap CI):
+  zero-shot  tau  2.0: psnr -0.082 [-0.086, -0.078] | lpips -0.0006 [-0.0006, -0.0005] | cd -0.510 [-0.729, -0.351] | ef +0.0018 [+0.0015, +0.0021] | level-2 PSNR -0.116
+  zero-shot  tau  4.0: psnr -0.170 [-0.177, -0.163] | lpips -0.0014 [-0.0015, -0.0013] | cd -1.124 [-1.418, -0.866] | ef +0.0037 [+0.0031, +0.0042] | level-2 PSNR -0.244
+  zero-shot  tau  8.0: psnr -0.238 [-0.248, -0.229] | lpips -0.0021 [-0.0023, -0.0019] | cd -1.718 [-2.117, -1.359] | ef +0.0049 [+0.0041, +0.0057] | level-2 PSNR -0.341
+  zero-shot  tau  inf: psnr -0.337 [-0.350, -0.324] | lpips -0.0008 [-0.0014, -0.0003] | cd -2.480 [-3.204, -1.851] | ef +0.0048 [+0.0034, +0.0063] | level-2 PSNR -0.453
+  fine-tuned tau  2.0: psnr -0.077 [-0.081, -0.074] | lpips -0.0013 [-0.0014, -0.0012] | cd -0.859 [-1.177, -0.604] | ef +0.0036 [+0.0031, +0.0040] | level-2 PSNR -0.106
+  fine-tuned tau  4.0: psnr -0.153 [-0.160, -0.147] | lpips -0.0028 [-0.0030, -0.0027] | cd -2.013 [-2.543, -1.579] | ef +0.0079 [+0.0072, +0.0087] | level-2 PSNR -0.199
+  fine-tuned tau  8.0: psnr -0.209 [-0.218, -0.200] | lpips -0.0040 [-0.0043, -0.0038] | cd -2.931 [-3.552, -2.406] | ef +0.0114 [+0.0104, +0.0126] | level-2 PSNR -0.261
+  fine-tuned tau  inf: psnr -0.283 [-0.294, -0.273] | lpips -0.0044 [-0.0048, -0.0040] | cd -4.020 [-4.749, -3.354] | ef +0.0155 [+0.0142, +0.0169] | level-2 PSNR -0.324

@@ -1,0 +1,55 @@
+
+validation triplets: 2000
+
+single-model mean PSNR (dB): {'A': 33.69, 'A_last': 33.62, 'B': 33.613, 'B_flow20': 34.663, 'B_flow20_last': 34.608}
+
+oracle B_flow20 / A   (better single model = 34.663 dB)
+  block      oracle PSNR   headroom over better single
+  pixel        36.358   +1.696 dB
+  8x8          35.357   +0.695 dB
+  16x16        35.191   +0.529 dB
+  32x32        35.058   +0.395 dB
+  64x64        34.945   +0.282 dB
+  image        34.754   +0.092 dB
+
+oracle B_flow20 / B   (better single model = 34.663 dB)
+  block      oracle PSNR   headroom over better single
+  pixel        35.554   +0.892 dB
+  8x8          34.934   +0.271 dB
+  16x16        34.840   +0.177 dB
+  32x32        34.772   +0.109 dB
+  64x64        34.725   +0.062 dB
+  image        34.667   +0.004 dB
+
+oracle A / B   (better single model = 33.690 dB)
+  block      oracle PSNR   headroom over better single
+  pixel        36.081   +2.391 dB
+  8x8          34.966   +1.276 dB
+  16x16        34.765   +1.075 dB
+  32x32        34.592   +0.903 dB
+  64x64        34.438   +0.749 dB
+  image        34.157   +0.468 dB
+
+oracle B_flow20 / B_flow20_last   (better single model = 34.663 dB)
+  block      oracle PSNR   headroom over better single
+  pixel        35.236   +0.573 dB
+  8x8          34.934   +0.271 dB
+  16x16        34.876   +0.214 dB
+  32x32        34.830   +0.168 dB
+  64x64        34.792   +0.129 dB
+  image        34.725   +0.062 dB
+
+oracle A / A_last   (better single model = 33.690 dB)
+  block      oracle PSNR   headroom over better single
+  pixel        34.458   +0.768 dB
+  8x8          34.025   +0.335 dB
+  16x16        33.949   +0.260 dB
+  32x32        33.893   +0.203 dB
+  64x64        33.848   +0.159 dB
+  image        33.763   +0.074 dB
+
+32x32 blocks: 224000; A better than B_flow20 in 37.6% of blocks
+AUC of each feature for 'A is better' (0.5 = no information; > 0.5 means larger value -> A better):
+  motion         0.311
+  inconsistency  0.514
+  texture        0.373

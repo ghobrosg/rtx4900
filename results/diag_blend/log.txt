@@ -1,0 +1,23 @@
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+
+=== head: validation PSNR scale 1 30.938, scale 0.5 31.070; chosen blend (t0, w) = (12, 8), validation PSNR 31.103 (unconstrained best (4, 8)); policy tau (constrained) = 8
+mean mask share on test: 0.150
+setting       PSNR   LPIPS  Chamfer  EdgeF | L0 / L1 / L2 PSNR | hard
+s1          29.255  0.0585    7.695  0.844 | 31.90 / 28.92 / 25.91 | 20.84
+s05         29.577  0.0610    9.850  0.816 | 31.83 / 29.22 / 26.81 | 21.60
+policy      29.525  0.0568    8.344  0.836 | 31.88 / 29.10 / 26.69 | 21.58
+blend       29.516  0.0549    7.884  0.843 | 31.93 / 29.14 / 26.54 | 21.37
+  blend - s1 PSNR: all +0.261 [+0.229, +0.294] | L0 +0.026 [+0.013, +0.038] | L1 +0.220 [+0.168, +0.278] | L2 +0.637 [+0.551, +0.727] | hard +0.526 [+0.416, +0.651] | Chamfer +0.02 LPIPS -0.0036
+  blend - policy PSNR: all -0.009 [-0.037, +0.017] | L0 +0.048 [+0.026, +0.075] | L1 +0.042 [-0.009, +0.090] | L2 -0.147 [-0.218, -0.078] | hard -0.206 [-0.272, -0.143] | Chamfer -0.39 LPIPS -0.0018
+  policy - s1 PSNR: all +0.270 [+0.226, +0.314] | L0 -0.022 [-0.049, +0.002] | L1 +0.177 [+0.115, +0.254] | L2 +0.784 [+0.668, +0.918] | hard +0.732 [+0.580, +0.894] | Chamfer +0.41 LPIPS -0.0018
+
+=== gan003: validation PSNR scale 1 30.554, scale 0.5 30.840; chosen blend (t0, w) = (4, 16), validation PSNR 30.862 (unconstrained best (4, 8)); policy tau (constrained) = 6
+mean mask share on test: 0.205
+setting       PSNR   LPIPS  Chamfer  EdgeF | L0 / L1 / L2 PSNR | hard
+s1          28.910  0.0547    6.438  0.860 | 31.50 / 28.55 / 25.67 | 20.66
+s05         29.328  0.0528    6.651  0.854 | 31.62 / 28.93 / 26.55 | 21.36
+policy      29.256  0.0513    6.499  0.859 | 31.54 / 28.85 / 26.49 | 21.36
+blend       29.295  0.0499    6.008  0.864 | 31.63 / 28.89 / 26.47 | 21.29
+  blend - s1 PSNR: all +0.384 [+0.348, +0.424] | L0 +0.131 [+0.115, +0.148] | L1 +0.339 [+0.279, +0.403] | L2 +0.792 [+0.699, +0.899] | hard +0.629 [+0.507, +0.766] | Chamfer -0.57 LPIPS -0.0048
+  blend - policy PSNR: all +0.039 [+0.016, +0.060] | L0 +0.088 [+0.058, +0.121] | L1 +0.035 [-0.006, +0.072] | L2 -0.026 [-0.070, +0.019] | hard -0.077 [-0.126, -0.035] | Chamfer -0.25 LPIPS -0.0014
+  policy - s1 PSNR: all +0.346 [+0.299, +0.392] | L0 +0.043 [+0.010, +0.076] | L1 +0.304 [+0.231, +0.388] | L2 +0.818 [+0.705, +0.946] | hard +0.706 [+0.555, +0.865] | Chamfer -0.32 LPIPS -0.0034

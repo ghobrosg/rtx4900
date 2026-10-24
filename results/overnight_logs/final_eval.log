@@ -1,0 +1,73 @@
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+2000 triplets
+
+  200/2000
+  400/2000
+  600/2000
+  800/2000
+  1000/2000
+  1200/2000
+  1400/2000
+  1600/2000
+  1800/2000
+  2000/2000
+
+levels present: {np.int64(0): np.int64(798), np.int64(1): np.int64(634), np.int64(2): np.int64(568)}; motion types: {np.str_('Deformation'): np.int64(275), np.str_('Rotation'): np.int64(556), np.str_('Scaling'): np.int64(113), np.str_('Translation'): np.int64(1056)}
+
+method                            PSNR    SSIM   LPIPS  RoI PSNR  Chamfer | PSNR by level L0 / L1 / L2
+Average                         24.819  0.8710  0.1241    21.860   16.976 | 26.47 / 24.52 / 22.84
+Warp blend TSKH432-M            28.365  0.9225  0.0898    25.333   10.761 | 30.61 / 27.98 / 25.64
+A                               27.569  0.9168  0.1173    24.513   17.683 | 30.49 / 26.82 / 24.30
+Control (TSKH432-M frozen)      28.676  0.9211  0.0905    25.648   13.166 | 31.38 / 28.29 / 25.31
+Model C (TSKH432-M tuned)       28.865  0.9258  0.0817    25.794   11.052 | 31.43 / 28.47 / 25.70
+A_atd                           28.025  0.9263  0.1178    24.965   20.363 | 30.67 / 27.41 / 25.00
+A_atd_s1                        28.118  0.9257  0.1222    25.055   22.680 | 30.71 / 27.55 / 25.11
+A_atd_s2                        27.965  0.9250  0.1216    24.918   21.382 | 30.60 / 27.35 / 24.96
+B_atd_frozen                    29.150  0.9335  0.0859    26.075   14.071 | 31.42 / 28.72 / 26.45
+B_atd_frozen_s1                 29.138  0.9345  0.0858    26.081   13.564 | 31.50 / 28.68 / 26.34
+B_atd_frozen_s2                 29.190  0.9334  0.0827    26.110   12.567 | 31.49 / 28.75 / 26.44
+B_atd_all                       29.172  0.9297  0.0847    26.081   13.453 | 31.48 / 28.76 / 26.39
+B_atd_enc                       29.193  0.9316  0.0893    26.123   14.654 | 31.55 / 28.77 / 26.36
+B_atd_heads                     29.246  0.9239  0.0886    26.167   14.672 | 31.53 / 28.82 / 26.51
+
+paired differences (first minus second; PSNR dB / LPIPS; 95% bootstrap CI over triplets; win = first better):
+  Model C (TSKH432-M tuned) - Warp blend TSKH432-M: PSNR +0.500 [+0.451, +0.546] win 79% | LPIPS -0.0081 [-0.0092, -0.0070] | by level: L0 +0.82 / L1 +0.49 / L2 +0.06
+  Model C (TSKH432-M tuned) - A: PSNR +1.295 [+1.210, +1.381] win 86% | LPIPS -0.0356 [-0.0380, -0.0332] | by level: L0 +0.95 / L1 +1.64 / L2 +1.40
+  Model C (TSKH432-M tuned) - Control (TSKH432-M frozen): PSNR +0.189 [+0.146, +0.236] win 59% | LPIPS -0.0089 [-0.0104, -0.0074] | by level: L0 +0.06 / L1 +0.18 / L2 +0.38
+  A_atd - Warp blend TSKH432-M: PSNR -0.339 [-0.423, -0.260] win 53% | LPIPS +0.0280 [+0.0252, +0.0309] | by level: L0 +0.06 / L1 -0.57 / L2 -0.64
+  A_atd - A: PSNR +0.456 [+0.426, +0.487] win 78% | LPIPS +0.0005 [-0.0002, +0.0012] | by level: L0 +0.18 / L1 +0.59 / L2 +0.70
+  A_atd - Control (TSKH432-M frozen): PSNR -0.651 [-0.737, -0.564] win 30% | LPIPS +0.0273 [+0.0242, +0.0301] | by level: L0 -0.71 / L1 -0.88 / L2 -0.31
+  A_atd - Model C (TSKH432-M tuned): PSNR -0.839 [-0.915, -0.763] win 27% | LPIPS +0.0361 [+0.0337, +0.0386] | by level: L0 -0.77 / L1 -1.06 / L2 -0.70
+  A_atd_s1 - Warp blend TSKH432-M: PSNR -0.247 [-0.328, -0.170] win 56% | LPIPS +0.0324 [+0.0294, +0.0353] | by level: L0 +0.10 / L1 -0.44 / L2 -0.53
+  A_atd_s1 - A: PSNR +0.548 [+0.518, +0.580] win 83% | LPIPS +0.0049 [+0.0041, +0.0057] | by level: L0 +0.22 / L1 +0.72 / L2 +0.81
+  A_atd_s1 - Control (TSKH432-M frozen): PSNR -0.558 [-0.643, -0.473] win 36% | LPIPS +0.0316 [+0.0285, +0.0345] | by level: L0 -0.66 / L1 -0.74 / L2 -0.20
+  A_atd_s1 - Model C (TSKH432-M tuned): PSNR -0.747 [-0.827, -0.670] win 33% | LPIPS +0.0405 [+0.0379, +0.0432] | by level: L0 -0.72 / L1 -0.92 / L2 -0.59
+  A_atd_s2 - Warp blend TSKH432-M: PSNR -0.399 [-0.481, -0.321] win 51% | LPIPS +0.0318 [+0.0290, +0.0349] | by level: L0 -0.01 / L1 -0.63 / L2 -0.68
+  A_atd_s2 - A: PSNR +0.396 [+0.364, +0.427] win 75% | LPIPS +0.0043 [+0.0036, +0.0050] | by level: L0 +0.11 / L1 +0.52 / L2 +0.66
+  A_atd_s2 - Control (TSKH432-M frozen): PSNR -0.711 [-0.801, -0.623] win 30% | LPIPS +0.0311 [+0.0281, +0.0340] | by level: L0 -0.78 / L1 -0.94 / L2 -0.36
+  A_atd_s2 - Model C (TSKH432-M tuned): PSNR -0.899 [-0.979, -0.822] win 27% | LPIPS +0.0399 [+0.0375, +0.0425] | by level: L0 -0.84 / L1 -1.12 / L2 -0.74
+  B_atd_frozen - Warp blend TSKH432-M: PSNR +0.786 [+0.749, +0.823] win 90% | LPIPS -0.0039 [-0.0048, -0.0029] | by level: L0 +0.81 / L1 +0.74 / L2 +0.81
+  B_atd_frozen - A: PSNR +1.581 [+1.495, +1.670] win 90% | LPIPS -0.0314 [-0.0339, -0.0290] | by level: L0 +0.93 / L1 +1.89 / L2 +2.15
+  B_atd_frozen - Control (TSKH432-M frozen): PSNR +0.474 [+0.419, +0.528] win 75% | LPIPS -0.0047 [-0.0062, -0.0032] | by level: L0 +0.04 / L1 +0.43 / L2 +1.13
+  B_atd_frozen - Model C (TSKH432-M tuned): PSNR +0.286 [+0.250, +0.321] win 71% | LPIPS +0.0042 [+0.0035, +0.0049] | by level: L0 -0.02 / L1 +0.25 / L2 +0.75
+  B_atd_frozen_s1 - Warp blend TSKH432-M: PSNR +0.774 [+0.730, +0.818] win 91% | LPIPS -0.0040 [-0.0049, -0.0029] | by level: L0 +0.89 / L1 +0.70 / L2 +0.70
+  B_atd_frozen_s1 - A: PSNR +1.569 [+1.491, +1.656] win 91% | LPIPS -0.0315 [-0.0342, -0.0290] | by level: L0 +1.01 / L1 +1.85 / L2 +2.04
+  B_atd_frozen_s1 - Control (TSKH432-M frozen): PSNR +0.463 [+0.411, +0.515] win 78% | LPIPS -0.0047 [-0.0063, -0.0033] | by level: L0 +0.12 / L1 +0.39 / L2 +1.02
+  B_atd_frozen_s1 - Model C (TSKH432-M tuned): PSNR +0.274 [+0.239, +0.307] win 73% | LPIPS +0.0042 [+0.0034, +0.0048] | by level: L0 +0.06 / L1 +0.21 / L2 +0.64
+  B_atd_frozen_s2 - Warp blend TSKH432-M: PSNR +0.825 [+0.785, +0.865] win 92% | LPIPS -0.0070 [-0.0080, -0.0061] | by level: L0 +0.88 / L1 +0.77 / L2 +0.81
+  B_atd_frozen_s2 - A: PSNR +1.620 [+1.533, +1.713] win 90% | LPIPS -0.0346 [-0.0371, -0.0322] | by level: L0 +1.00 / L1 +1.93 / L2 +2.14
+  B_atd_frozen_s2 - Control (TSKH432-M frozen): PSNR +0.514 [+0.462, +0.566] win 78% | LPIPS -0.0078 [-0.0095, -0.0064] | by level: L0 +0.12 / L1 +0.46 / L2 +1.13
+  B_atd_frozen_s2 - Model C (TSKH432-M tuned): PSNR +0.325 [+0.290, +0.360] win 73% | LPIPS +0.0011 [+0.0004, +0.0018] | by level: L0 +0.06 / L1 +0.28 / L2 +0.75
+  B_atd_all - Warp blend TSKH432-M: PSNR +0.807 [+0.767, +0.847] win 90% | LPIPS -0.0051 [-0.0062, -0.0040] | by level: L0 +0.87 / L1 +0.77 / L2 +0.75
+  B_atd_all - A: PSNR +1.603 [+1.519, +1.697] win 91% | LPIPS -0.0326 [-0.0349, -0.0303] | by level: L0 +1.00 / L1 +1.93 / L2 +2.09
+  B_atd_all - Control (TSKH432-M frozen): PSNR +0.496 [+0.443, +0.554] win 75% | LPIPS -0.0059 [-0.0077, -0.0042] | by level: L0 +0.11 / L1 +0.47 / L2 +1.07
+  B_atd_all - Model C (TSKH432-M tuned): PSNR +0.307 [+0.272, +0.342] win 71% | LPIPS +0.0030 [+0.0023, +0.0037] | by level: L0 +0.05 / L1 +0.29 / L2 +0.69
+  B_atd_enc - Warp blend TSKH432-M: PSNR +0.829 [+0.788, +0.867] win 92% | LPIPS -0.0005 [-0.0017, +0.0007] | by level: L0 +0.94 / L1 +0.79 / L2 +0.72
+  B_atd_enc - A: PSNR +1.624 [+1.540, +1.710] win 92% | LPIPS -0.0280 [-0.0306, -0.0256] | by level: L0 +1.06 / L1 +1.95 / L2 +2.06
+  B_atd_enc - Control (TSKH432-M frozen): PSNR +0.517 [+0.472, +0.566] win 78% | LPIPS -0.0013 [-0.0029, +0.0001] | by level: L0 +0.17 / L1 +0.48 / L2 +1.05
+  B_atd_enc - Model C (TSKH432-M tuned): PSNR +0.329 [+0.296, +0.361] win 75% | LPIPS +0.0076 [+0.0068, +0.0084] | by level: L0 +0.11 / L1 +0.30 / L2 +0.66
+  B_atd_heads - Warp blend TSKH432-M: PSNR +0.882 [+0.845, +0.918] win 93% | LPIPS -0.0012 [-0.0022, -0.0002] | by level: L0 +0.92 / L1 +0.84 / L2 +0.87
+  B_atd_heads - A: PSNR +1.677 [+1.596, +1.764] win 93% | LPIPS -0.0287 [-0.0311, -0.0263] | by level: L0 +1.04 / L1 +2.00 / L2 +2.21
+  B_atd_heads - Control (TSKH432-M frozen): PSNR +0.570 [+0.520, +0.626] win 81% | LPIPS -0.0020 [-0.0037, -0.0003] | by level: L0 +0.16 / L1 +0.53 / L2 +1.19
+  B_atd_heads - Model C (TSKH432-M tuned): PSNR +0.382 [+0.350, +0.417] win 78% | LPIPS +0.0069 [+0.0061, +0.0077] | by level: L0 +0.10 / L1 +0.35 / L2 +0.81
+  B_atd_frozen - A_atd: PSNR +1.125 [+1.047, +1.204] win 84% | LPIPS -0.0319 [-0.0346, -0.0294] | by level: L0 +0.75 / L1 +1.31 / L2 +1.45

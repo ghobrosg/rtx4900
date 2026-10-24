@@ -1,0 +1,9 @@
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+split test: 2000 triplets, AMT-S
+
+ alpha    PSNR   LPIPS  Chamfer
+  0.00  28.880  0.0725   10.179
+  0.25  28.971  0.0676    9.370
+  0.50  29.035  0.0639    8.650
+  0.75  29.082  0.0614    8.420
+  1.00  29.106  0.0607    8.411
