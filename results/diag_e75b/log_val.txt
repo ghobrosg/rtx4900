@@ -1,0 +1,15 @@
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+val: 500 triplets, hard 0, AMT-S, radius 3.0
+head               PSNR  30.938 LPIPS 0.0460 Chamfer   6.83 EdgeF 0.8778 EdgeN 0.864 STRAY 0.0567
+adv003             PSNR  30.554 LPIPS 0.0426 Chamfer   4.79 EdgeF 0.8935 EdgeN 0.966 STRAY 0.0802
+mix25              PSNR  30.875 LPIPS 0.0439 Chamfer   5.82 EdgeF 0.8877 EdgeN 0.898 STRAY 0.0606
+mix50              PSNR  30.774 LPIPS 0.0429 Chamfer   5.26 EdgeF 0.8922 EdgeN 0.923 STRAY 0.0667
+mix75              PSNR  30.668 LPIPS 0.0425 Chamfer   4.97 EdgeF 0.8945 EdgeN 0.943 STRAY 0.0715
+warm               PSNR  30.607 LPIPS 0.0428 Chamfer   5.06 EdgeF 0.8937 EdgeN 0.954 STRAY 0.0766
+
+paired differences against 'head' (95% bootstrap CI):
+  adv003           psnr -0.384 [-0.418, -0.350] | cd -2.04 [-2.88, -1.33] | ef +0.0157 [+0.0125, +0.0194] | stray +0.0234 [+0.0197, +0.0268]
+  mix25            psnr -0.063 [-0.080, -0.047] | cd -1.01 [-1.61, -0.63] | ef +0.0098 [+0.0083, +0.0116] | stray +0.0039 [+0.0011, +0.0058]
+  mix50            psnr -0.164 [-0.191, -0.137] | cd -1.57 [-2.35, -0.97] | ef +0.0144 [+0.0121, +0.0171] | stray +0.0099 [+0.0069, +0.0121]
+  mix75            psnr -0.270 [-0.300, -0.238] | cd -1.86 [-2.69, -1.19] | ef +0.0167 [+0.0137, +0.0201] | stray +0.0147 [+0.0110, +0.0177]
+  warm             psnr -0.331 [-0.364, -0.302] | cd -1.77 [-2.52, -1.20] | ef +0.0159 [+0.0132, +0.0189] | stray +0.0198 [+0.0171, +0.0224]
