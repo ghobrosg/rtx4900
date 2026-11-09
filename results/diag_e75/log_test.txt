@@ -1,0 +1,9 @@
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+test: 2000 triplets, hard 200, AMT-S, radius 3.0
+published          PSNR  28.880 LPIPS 0.0725 Chamfer  10.17 EdgeF 0.8325 EdgeN 0.823 STRAY 0.0727 | hard: PSNR 20.330 Chamfer 20.82 STRAY 0.2001
+head               PSNR  29.255 LPIPS 0.0585 Chamfer   7.70 EdgeF 0.8438 EdgeN 0.835 STRAY 0.0746 | hard: PSNR 20.845 Chamfer 16.42 STRAY 0.1983
+adv003             PSNR  28.910 LPIPS 0.0547 Chamfer   6.44 EdgeF 0.8601 EdgeN 0.939 STRAY 0.1022 | hard: PSNR 20.657 Chamfer 13.64 STRAY 0.2254
+
+paired differences against 'head' (95% bootstrap CI):
+  published        psnr -0.375 [-0.412, -0.341] | cd +2.56 [+1.98, +3.26] | ef -0.0113 [-0.0135, -0.0094] | stray -0.0013 [-0.0035, +0.0007]
+  adv003           psnr -0.345 [-0.364, -0.326] | cd -2.13 [-2.63, -1.72] | ef +0.0163 [+0.0146, +0.0179] | stray +0.0249 [+0.0231, +0.0268]

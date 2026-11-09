@@ -65,6 +65,7 @@ def main():
                    help="extra-term weight = mult * (mean base loss) / (mean extra term), both measured with the zero-shot model on 32 training batches at step 0")
     p.add_argument("--adv", type=float, default=0.0, help="weight of the generator's adversarial term (hinge loss, spectral-norm PatchGAN on RGB crops); 0 = off")
     p.add_argument("--d_lr", type=float, default=1e-4)
+    p.add_argument("--init", default="", help="checkpoint to start from instead of the published weights (loaded after the loss-weight calibration)")
     a = p.parse_args()
 
     random.seed(a.seed); np.random.seed(a.seed); torch.manual_seed(a.seed)
@@ -130,6 +131,9 @@ def main():
         cfg = json.load(open(os.path.join(run, "config.json")))
         cfg.update(extra_weight=w_extra, base_loss_mean=float(np.mean(base_v)), extra_term_mean=float(np.mean(extra_v)))
         json.dump(cfg, open(os.path.join(run, "config.json"), "w"), indent=2)
+        model.train()
+    if a.init:  # section 75: start from a fine-tuned checkpoint (loaded after the step-0 calibration, so the loss weights match the from-published runs)
+        model.load_state_dict(torch.load(a.init, map_location="cpu", weights_only=True))
         model.train()
     while step < a.steps:
         for b in tr:
