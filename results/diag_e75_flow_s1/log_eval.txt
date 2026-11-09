@@ -1,0 +1,8 @@
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+validation PSNR by lam: {0.0: 30.855, 0.25: 31.052, 0.5: 31.07, 1.0: 30.543} -> chosen 0.5
+setting    PSNR   LPIPS  Chamfer  EdgeF | L0 / L1 / L2 PSNR | hard
+s1      29.204  0.0604    8.364  0.838 | 31.86 / 28.88 / 25.84 | 20.81
+s05     29.569  0.0622   10.004  0.811 | 31.82 / 29.21 / 26.80 | 21.61
+inj     29.524  0.0536    7.643  0.846 | 31.93 / 29.13 / 26.59 | 21.25
+  inj - s1 PSNR: all +0.320 [+0.268, +0.375] | L0 +0.068 [+0.034, +0.104] | L1 +0.252 [+0.169, +0.346] | L2 +0.749 [+0.614, +0.896] | hard +0.441 [+0.289, +0.603] | Chamfer -0.90 LPIPS -0.0068
+  inj - s05 PSNR: all -0.046 [-0.081, -0.009] | L0 +0.105 [+0.065, +0.149] | L1 -0.080 [-0.130, -0.028] | L2 -0.220 [-0.311, -0.124] | hard -0.356 [-0.471, -0.236] | Chamfer -2.71 LPIPS -0.0086
