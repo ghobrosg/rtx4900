@@ -44,6 +44,13 @@ def line_proximity(pred, gt, thr=0.1, cap=8.0, k=5):
     return far + missed
 
 
+def stray_penalty(pred, gt, thr=0.1, cap=8.0):
+    """Precision half of line_proximity only (RESEARCH_LOG.md section 75, round 7): predicted soft edges are penalised in proportion to their distance from the nearest
+    target edge (truncated at `cap` px). It never asks for more edges, so unlike the recall half it cannot reward adding lines; it targets the stray-edge rate."""
+    dt, _ = _target_edges(gt, thr, cap)
+    return (sobel_mag(pred).clamp(max=1.0) * dt).mean()
+
+
 if __name__ == "__main__":  # unit test: a line shifted by 3 px must score worse than the aligned line, and a blurred line worse than a sharp one
     torch.manual_seed(0)
     H = W = 64

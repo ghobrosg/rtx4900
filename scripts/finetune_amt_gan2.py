@@ -65,6 +65,7 @@ def main():
                    help="extra-term weight = mult * (mean base loss) / (mean extra term), both measured with the zero-shot model on 32 training batches at step 0")
     p.add_argument("--adv", type=float, default=0.0, help="weight of the generator's adversarial term (hinge loss, spectral-norm PatchGAN on RGB crops); 0 = off")
     p.add_argument("--d_lr", type=float, default=1e-4)
+    p.add_argument("--stray_mult", type=float, default=0.0, help="weight multiplier of the stray-edge penalty (predicted edges far from target edges, models/frame_interp/line_loss.py), calibrated at step 0 like --mult; 0 = off")
     p.add_argument("--init", default="", help="checkpoint to start from instead of the published weights (loaded after the loss-weight calibration)")
     a = p.parse_args()
 
@@ -132,6 +133,26 @@ def main():
         cfg.update(extra_weight=w_extra, base_loss_mean=float(np.mean(base_v)), extra_term_mean=float(np.mean(extra_v)))
         json.dump(cfg, open(os.path.join(run, "config.json"), "w"), indent=2)
         model.train()
+    stray_fn, w_stray = None, 0.0
+    if a.stray_mult > 0:  # section 75, round 7: penalty on predicted edges far from every target edge, weight calibrated at step 0 like the other terms
+        from models.frame_interp.line_loss import stray_penalty
+        stray_fn = stray_penalty
+        model.eval()
+        base_s, stray_s = [], []
+        with torch.no_grad():
+            for k, b in enumerate(tr):
+                if k >= 32:
+                    break
+                i0, i1, gt = (b[q].to(dev) for q in ("i0", "i1", "gt"))
+                pr = model(i0, i1, emb, scale_factor=1.0, eval=True)["imgt_pred"]
+                base_s.append((rec(imgt_pred=pr, imgt=gt) + ter(imgt_pred=pr, imgt=gt)).item())
+                stray_s.append(stray_fn(pr, gt).item())
+        w_stray = a.stray_mult * float(np.mean(base_s)) / float(np.mean(stray_s))
+        print(f"stray calibration (zero-shot, 32 batches): mean base loss {np.mean(base_s):.4f}, mean stray term {np.mean(stray_s):.5f} -> weight {w_stray:.4f} (mult {a.stray_mult})", flush=True)
+        cfg = json.load(open(os.path.join(run, "config.json")))
+        cfg.update(stray_weight=w_stray, stray_term_mean=float(np.mean(stray_s)))
+        json.dump(cfg, open(os.path.join(run, "config.json"), "w"), indent=2)
+        model.train()
     if a.init:  # section 75: start from a fine-tuned checkpoint (loaded after the step-0 calibration, so the loss weights match the from-published runs)
         model.load_state_dict(torch.load(a.init, map_location="cpu", weights_only=True))
         model.train()
@@ -142,6 +163,8 @@ def main():
             loss = rec(imgt_pred=pred, imgt=gt) + ter(imgt_pred=pred, imgt=gt)
             if extra is not None:
                 loss = loss + w_extra * extra(pred, gt)
+            if stray_fn is not None:
+                loss = loss + w_stray * stray_fn(pred, gt)
             if D is not None:
                 loss = loss + a.adv * (-D(pred * 2 - 1).mean())  # generator side of the hinge loss
             opt.zero_grad(set_to_none=True)
