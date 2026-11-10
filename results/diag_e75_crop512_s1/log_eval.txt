@@ -1,0 +1,12 @@
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+
+=== crop512_s1: validation PSNR scale 1 31.080, scale 0.5 31.134; chosen blend (t0, w) = (16, 8), validation PSNR 31.183 (unconstrained best (4, 8)); policy tau (constrained) = 15
+mean mask share on test: 0.112
+setting       PSNR   LPIPS  Chamfer  EdgeF | L0 / L1 / L2 PSNR | hard
+s1          29.439  0.0547    7.490  0.846 | 31.94 / 29.05 / 26.37 | 21.20
+s05         29.612  0.0610   10.155  0.814 | 31.83 / 29.26 / 26.89 | 21.68
+policy      29.498  0.0541    7.686  0.844 | 31.92 / 29.06 / 26.58 | 21.51
+blend       29.577  0.0532    8.363  0.845 | 31.94 / 29.16 / 26.73 | 21.50
+  blend - s1 PSNR: all +0.138 [+0.116, +0.162] | L0 +0.002 [-0.010, +0.011] | L1 +0.109 [+0.070, +0.154] | L2 +0.362 [+0.304, +0.425] | hard +0.301 [+0.224, +0.389] | Chamfer +0.45 LPIPS -0.0014
+  blend - policy PSNR: all +0.079 [+0.059, +0.100] | L0 +0.014 [-0.003, +0.032] | L1 +0.098 [+0.059, +0.141] | L2 +0.148 [+0.098, +0.204] | hard -0.004 [-0.059, +0.049] | Chamfer +0.27 LPIPS -0.0009
+  policy - s1 PSNR: all +0.059 [+0.040, +0.080] | L0 -0.013 [-0.028, -0.000] | L1 +0.012 [-0.008, +0.033] | L2 +0.214 [+0.156, +0.281] | hard +0.305 [+0.214, +0.407] | Chamfer +0.18 LPIPS -0.0006
