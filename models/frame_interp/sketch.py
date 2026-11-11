@@ -4,14 +4,15 @@ Sketch of a frame: its dark-line map (grey level more than 0.08 below the 15x15 
 random displacement (amplitude `amp` px, correlation length about 20 px) and a share `drop` of the stroke components deleted. A sketch is one channel with
 lines = 1 and background = 0, so an all-zero sketch means "no sketch". Training and testing use these same functions.
 
-`add_sketch_input(model)` gives AMT's context encoder (`model.encoder`, whose features feed every decoder level) a fourth input channel for the sketch, with
-zero initial weights, so the patched model starts exactly as the pretrained one. AMT's correlation encoder (`model.feat_encoder`) is left unchanged, so motion
+`add_sketch_input(model)` gives AMT's context encoder (`model.encoder`, whose features feed every decoder level) a sketch path (see SketchEncoder; version 2)
+with zero initial weights, so the patched model starts exactly as the pretrained one. AMT's correlation encoder (`model.feat_encoder`) is left unchanged, so motion
 matching does not see the sketch. Set `model.encoder.sketch` (B x 1 x H x W, same size as the images passed to the model) before each forward pass.
 """
 import cv2
 import numpy as np
 import torch
 import torch.nn as nn
+import torch.nn.functional as F
 
 
 def line_mask(img):
@@ -42,26 +43,37 @@ def sketch_tensor(mask):
 
 
 class SketchEncoder(nn.Module):
+    """Version 2 (section 82 amendment): the colour path is AMT's encoder unchanged; a separate sketch path adds, at every pyramid level, a zero-initialised
+    3x3 convolution of the sketch (resized to that level) to the level's output, so the model starts exactly as the pretrained one. The sketch parameters
+    (`sketch_parameters()`) get their own, larger learning rate: version 1 put the sketch into the first convolution at the base learning rate and its
+    weights stayed near zero (the sketch was ignored)."""
     def __init__(self, enc):
         super().__init__()
         self.enc = enc
         self.sketch = None
-        c = enc.pyramid1[0][0]
-        new = nn.Conv2d(4, c.out_channels, c.kernel_size, c.stride, c.padding, bias=c.bias is not None)
-        with torch.no_grad():
-            new.weight.zero_()
-            new.weight[:, :3] = c.weight
-            if c.bias is not None:
-                new.bias.copy_(c.bias)
-        enc.pyramid1[0][0] = new
+        self.sk = nn.ModuleList()
+        for idx in range(len(enc.channels)):
+            c = nn.Conv2d(1, enc.channels[idx], 3, 1, 1, bias=False)
+            nn.init.zeros_(c.weight)
+            self.sk.append(c)
 
     @property
     def channels(self):
         return self.enc.channels
 
+    def sketch_parameters(self):
+        return list(self.sk.parameters())
+
     def forward(self, x):
-        s = self.sketch if self.sketch is not None else torch.zeros_like(x[:, :1])
-        return self.enc(torch.cat([x, s.to(x.dtype)], 1))
+        fs, in_x = [], x
+        s = self.sketch
+        for idx in range(len(self.enc.channels)):
+            out = getattr(self.enc, f"pyramid{idx + 1}")(in_x)
+            if s is not None:
+                out = out + self.sk[idx](F.interpolate(s.to(out.dtype), size=out.shape[-2:], mode="area"))
+            fs.append(out)
+            in_x = out
+        return fs
 
 
 def add_sketch_input(model):

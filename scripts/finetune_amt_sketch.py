@@ -85,6 +85,7 @@ def main():
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--mult", type=float, default=1.0)
     p.add_argument("--p_none", type=float, default=0.15)
+    p.add_argument("--sketch_lr", type=float, default=1e-3, help="learning rate of the sketch path (version 2)")
     p.add_argument("--amp_max", type=float, default=4.0)
     p.add_argument("--drop_max", type=float, default=0.4)
     a = p.parse_args()
@@ -102,7 +103,9 @@ def main():
     tr_names, va_names = split_atd(a.atd_root, 500)
     tr = DataLoader(WithSketch(Atd12k(a.atd_root, tr_names, True, a.crop), True, a.p_none, a.amp_max, a.drop_max), a.bs, shuffle=True, num_workers=a.workers, drop_last=True, persistent_workers=a.workers > 0)
     va = DataLoader(WithSketch(Atd12k(a.atd_root, va_names, False), False, seed_offset=7000), 1, num_workers=4)
-    opt = torch.optim.AdamW(model.parameters(), lr=a.lr, weight_decay=0.0)
+    sk_ids = {id(q) for q in enc.sketch_parameters()}
+    opt = torch.optim.AdamW([{"params": [q for q in model.parameters() if id(q) not in sk_ids], "lr": a.lr},
+                             {"params": enc.sketch_parameters(), "lr": a.sketch_lr}], weight_decay=0.0)  # section 82 amendment: the new sketch path learns faster
     sched = torch.optim.lr_scheduler.LambdaLR(opt, lambda s: 0.1 + 0.9 * 0.5 * (1 + math.cos(math.pi * min(s, a.steps) / a.steps)))
     run = os.path.join(a.out, a.name)
     os.makedirs(run, exist_ok=True)
@@ -148,7 +151,7 @@ def main():
                 t_last = now
             if step % a.val_every == 0 or step == a.steps:
                 v = validate(model, enc, va, dev, InputPadder)
-                print(f"step {step} val PSNR (rough sketch) {v:.3f}", flush=True)
+                print(f"step {step} val PSNR (rough sketch) {v:.3f} | sketch weight norm {sum(q.norm().item() ** 2 for q in enc.sketch_parameters()) ** 0.5:.4f}", flush=True)
                 torch.save(model.state_dict(), os.path.join(run, "last.pth"))
                 if v > best:
                     best = v
