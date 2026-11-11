@@ -35,20 +35,23 @@ def warp(inp, flow):
     return F.grid_sample(inp, (g + f).permute(0, 2, 3, 1), mode="bilinear", padding_mode="border", align_corners=True)
 
 
-def load_rife(path, dev):
+def load_rife(path, dev, ckpt=None, scale=1.0):
     src = open(os.path.join(path, "train_log", "IFNet_HDv3.py"), encoding="utf-8").read().replace("from model.warplayer import warp", "")
     ns = {"warp": warp}
     exec(compile(src, "IFNet_HDv3.py", "exec"), ns)  # read before use; plain nn.Module definitions
     net = ns["IFNet"]()
-    sd = torch.load(os.path.join(path, "train_log", "flownet.pkl"), map_location="cpu", weights_only=True)
-    net.load_state_dict({k.replace("module.", ""): v for k, v in sd.items() if k.startswith("module.")}, False)
+    if ckpt:  # section 80: a RIFE fine-tuned with scripts/finetune_rife.py (plain state dict)
+        net.load_state_dict(torch.load(ckpt, map_location="cpu", weights_only=True))
+    else:
+        sd = torch.load(os.path.join(path, "train_log", "flownet.pkl"), map_location="cpu", weights_only=True)
+        net.load_state_dict({k.replace("module.", ""): v for k, v in sd.items() if k.startswith("module.")}, False)
     net.to(dev).eval()
 
     def run(i0, i1):
         h, w = i0.shape[-2:]
         ph, pw = ((h - 1) // 128 + 1) * 128, ((w - 1) // 128 + 1) * 128
         a0, a1 = (F.pad(x, (0, pw - w, 0, ph - h)) for x in (i0, i1))
-        _, _, merged = net(torch.cat([a0, a1], 1), 0.5, [16, 8, 4, 2, 1])
+        _, _, merged = net(torch.cat([a0, a1], 1), 0.5, [x / scale for x in (16, 8, 4, 2, 1)])
         return merged[-1][..., :h, :w]
     return run
 
@@ -87,8 +90,14 @@ def main():
     levels = np.array([json.load(open(os.path.join(base, "test_2k_annotations", n, n + ".json")))["level"] for n in tnames])
     os.makedirs(a.out, exist_ok=True)
     loaders = {"film": lambda: load_film(os.path.join(a.dl, "film"), dev), "rife": lambda: load_rife(os.path.join(a.dl, "rife_v426"), dev)}
-    for name in a.models.split(","):
-        run = loaders[name]()
+    for spec in a.models.split(","):  # 'film', 'rife', or NAME=CKPT@SCALE for a fine-tuned RIFE (section 80)
+        if "=" in spec:
+            name, rest = spec.split("=", 1)
+            ck, sc_ = (rest.split("@") + ["1.0"])[:2]
+            run = load_rife(os.path.join(a.dl, "rife_v426"), dev, ckpt=ck, scale=float(sc_))
+        else:
+            name = spec
+            run = loaders[name]()
         R = {q: [] for q in ("psnr", "lpips", "cd", "ef")}
         with torch.no_grad():
             for n in tnames:
