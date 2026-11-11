@@ -65,6 +65,8 @@ def main():
                    help="extra-term weight = mult * (mean base loss) / (mean extra term), both measured with the zero-shot model on 32 training batches at step 0")
     p.add_argument("--adv", type=float, default=0.0, help="weight of the generator's adversarial term (hinge loss, spectral-norm PatchGAN on RGB crops); 0 = off")
     p.add_argument("--d_lr", type=float, default=1e-4)
+    p.add_argument("--wta", type=float, default=0.0, help="section 77: weight of a relaxed winner-takes-all Charbonnier loss over AMT's per-hypothesis candidate images (only the best of the K candidates per sample gets most of the gradient); 0 = off")
+    p.add_argument("--wta_eps", type=float, default=0.05, help="share of the WTA loss spread over the non-winning candidates (relaxed WTA, Rupprecht et al. 2017)")
     p.add_argument("--stray_mult", type=float, default=0.0, help="weight multiplier of the stray-edge penalty (predicted edges far from target edges, models/frame_interp/line_loss.py), calibrated at step 0 like --mult; 0 = off")
     p.add_argument("--init", default="", help="checkpoint to start from instead of the published weights (loaded after the loss-weight calibration)")
     a = p.parse_args()
@@ -165,6 +167,13 @@ def main():
                 loss = loss + w_extra * extra(pred, gt)
             if stray_fn is not None:
                 loss = loss + w_stray * stray_fn(pred, gt)
+            if a.wta > 0:  # section 77: relaxed winner-takes-all over the per-hypothesis candidates of multi_flow_combine
+                import networks.blocks.multi_flow as mf
+                cands = mf.LAST_WARPS.clamp(0, 1)
+                e = torch.sqrt((cands - gt[:, None]) ** 2 + 1e-6).mean(dim=(2, 3, 4))  # [b, K] Charbonnier per sample and candidate
+                k_ = e.shape[1]
+                mn = e.min(1).values
+                loss = loss + a.wta * ((1 - a.wta_eps) * mn + a.wta_eps * (e.sum(1) - mn) / (k_ - 1)).mean()
             if D is not None:
                 loss = loss + a.adv * (-D(pred * 2 - 1).mean())  # generator side of the hinge loss
             opt.zero_grad(set_to_none=True)

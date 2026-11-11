@@ -1,0 +1,2 @@
+=== crop512 (val, 500 triplets)
+  all  combined PSNR 31.109 LPIPS 0.0434 | candidates PSNR 26.442 / 23.285 / 24.633 | ORACLE best-of-K PSNR 26.492 (-4.617), LPIPS 0.1162 (+0.0728) | diversity 15.95

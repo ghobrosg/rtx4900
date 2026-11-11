@@ -10,6 +10,8 @@ from networks.blocks.ifrnet import (
 # --- CSC490 modification (RESEARCH_LOG.md section 48): optional sharpening of the blending mask, and the mask entropy for a training penalty ---
 MASK_TAU = 1.0            # 1.0 = original behaviour; > 1 sharpens sigmoid(tau * logit); float("inf") = hard 0/1 selection
 LAST_MASK_ENTROPY = None  # mean binary entropy of the mask of the last call (a tensor with grad), read by the training script
+FORCE_MASK = None         # section 77: None = original; 1.0 / 0.0 = every hypothesis takes all its pixels from frame 0 / frame 1 (a committed, single-source candidate)
+LAST_WARPS = None         # section 77: the per-hypothesis candidate images [b, num_flows, 3, h, w] of the last call (with grad), read by the training script
 
 
 def multi_flow_combine(comb_block, img0, img1, flow0, flow1, 
@@ -37,6 +39,8 @@ def multi_flow_combine(comb_block, img0, img1, flow0, flow1,
         if mask is not None:
             m_ = mask.clamp(1e-6, 1 - 1e-6)
             LAST_MASK_ENTROPY = -(m_ * m_.log() + (1 - m_) * (1 - m_).log()).mean()
+            if FORCE_MASK is not None:
+                mask = torch.full_like(mask, float(FORCE_MASK))
             if MASK_TAU != 1.0:
                 mask = (mask > 0.5).to(mask.dtype) if MASK_TAU == float("inf") else torch.sigmoid(MASK_TAU * torch.logit(m_))
         img_res = img_res.reshape(b, num_flows, 3, h, w
@@ -50,6 +54,8 @@ def multi_flow_combine(comb_block, img0, img1, flow0, flow1,
         img1_warp = warp(img1, flow1)
         img_warps = mask * img0_warp + (1 - mask) * img1_warp + mean + img_res
         img_warps = img_warps.reshape(b, num_flows, 3, h, w)
+        global LAST_WARPS
+        LAST_WARPS = img_warps
         imgt_pred = img_warps.mean(1) + comb_block(img_warps.view(b, -1, h, w))
         return imgt_pred
 
