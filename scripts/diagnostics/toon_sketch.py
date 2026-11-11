@@ -21,7 +21,7 @@ import numpy as np
 import torch
 from torchvision import transforms
 
-ARMS = ("none", "clean", "rough", "wrong")
+ARMS = ("none", "a2s_rough", "rough", "wrong", "a2s_clean", "clean")  # most important first (amendment: Anime2Sketch arms)
 
 
 def read_rgb(path):
@@ -35,6 +35,7 @@ def main():
     p.add_argument("--repo", required=True, help="path of the rtx4900 repository (for the shared sketch generator)")
     p.add_argument("--out", required=True)
     p.add_argument("--control_scale", type=float, default=0.6)
+    p.add_argument("--a2s", default="", help="folder with Anime2Sketch's model.py and sketch_extractor.pth (ToonCrafter's own sketch extractor); enables the a2s_* arms")
     a = p.parse_args()
     names = json.load(open(a.names))
     out, data = os.path.abspath(a.out), os.path.abspath(a.data)
@@ -49,18 +50,41 @@ def main():
     tf = transforms.Compose([transforms.Resize(320), transforms.CenterCrop((320, 512))])
     base = os.path.join(data, "datasets", "test_2k_540p")
     order = sorted(os.listdir(base))
+    a2s = None
+    if a.a2s:  # amendment (section 83): ToonCrafter's own sketch extractor, Anime2Sketch (MIT; model code read before use; weights loaded with weights_only)
+        import functools
+        import torch.nn as nn
+        import torch.nn.functional as F
+        sys.path.insert(0, os.path.abspath(a.a2s))
+        from model import UnetGenerator
+        a2s = UnetGenerator(3, 1, 8, 64, norm_layer=functools.partial(nn.InstanceNorm2d, affine=False, track_running_stats=False))
+        a2s.load_state_dict({k.replace("module.", ""): v for k, v in torch.load(os.path.join(a.a2s, "sketch_extractor.pth"), map_location="cpu", weights_only=True).items()})
+        a2s = a2s.cuda().eval()
+
+        def a2s_sketch(img):  # H x W x 3 uint8 RGB -> H x W float in [0, 1], 1 = white background, dark = lines
+            x = torch.from_numpy(img).permute(2, 0, 1).float()[None].cuda() / 255.0
+            x = F.interpolate(x, size=(512, 1024), mode="bicubic", align_corners=False) * 2 - 1
+            with torch.no_grad():
+                y = (a2s(x) + 1) / 2
+            return F.interpolate(y, size=img.shape[:2], mode="bilinear", align_corners=False)[0, 0].clamp(0, 1).cpu().numpy()
     t_all = time.time()
     for k, n in enumerate(names):
         f1, f2, f3 = (read_rgb(os.path.join(base, n, f"frame{i}.png")) for i in (1, 2, 3))
         mm = line_mask(f2.astype(np.float32) / 255.0)
-        sk = {"clean": mm, "rough": roughen(mm, np.random.RandomState(100000 + order.index(n)), 3.0, 0.3), "wrong": line_mask(f1.astype(np.float32) / 255.0)}
+        seed = 100000 + order.index(n)
+        sk = {"clean": mm, "rough": roughen(mm, np.random.RandomState(seed), 3.0, 0.3), "wrong": line_mask(f1.astype(np.float32) / 255.0)}
+        grey = {}
+        if a2s is not None:
+            g = a2s_sketch(f2)
+            grey["a2s_clean"] = g  # Anime2Sketch output as is (grey strokes)
+            sk["a2s_rough"] = roughen(g < 0.5, np.random.RandomState(seed), 3.0, 0.3)  # binarised, then the same degradation and seed as "rough"
         d = os.path.join(out, n)
         os.makedirs(d, exist_ok=True)
         if not os.path.exists(os.path.join(d, "gt.png")):
             gt = tf(torch.from_numpy(f2).permute(2, 0, 1).float() / 255.0)
             cv2.imwrite(os.path.join(d, "gt.png"), cv2.cvtColor((gt.permute(1, 2, 0).numpy() * 255 + 0.5).astype(np.uint8), cv2.COLOR_RGB2BGR))
         for arm in ARMS:
-            if os.path.exists(os.path.join(d, f"{arm}.png")):
+            if os.path.exists(os.path.join(d, f"{arm}.png")) or (arm.startswith("a2s") and a2s is None):
                 continue
             t0 = time.time()
             if arm == "none":
@@ -68,7 +92,7 @@ def main():
                 net.get_image(f1, "", steps=50, cfg_scale=7.5, eta=1.0, fs=10, seed=123, image2=f3, frame_guides=None, control_scale=a.control_scale)
             else:
                 blank = np.full(f1.shape, 255, np.uint8)
-                frame8 = np.where(sk[arm][..., None], 0, 255).astype(np.uint8).repeat(3, 2)
+                frame8 = (grey[arm][..., None] * 255 + 0.5).astype(np.uint8).repeat(3, 2) if arm in grey else np.where(sk[arm][..., None], 0, 255).astype(np.uint8).repeat(3, 2)
                 guides["frames"] = [frame8 if t == 8 else blank for t in range(16)]
                 net.get_image(f1, "", steps=50, cfg_scale=7.5, eta=1.0, fs=10, seed=123, image2=f3, frame_guides="in-memory", control_scale=a.control_scale)
             v = ((cap["v"][0, 0] + 1) / 2).clamp(0, 1)  # c, t, h, w
