@@ -1,0 +1,2 @@
+rife  PSNR 29.008 LPIPS 0.0490 Chamfer 6.58 EdgeF 0.863 | L0 / L1 / L2 31.32 / 28.58 / 26.23 | hard 21.27
+film  PSNR 28.704 LPIPS 0.0565 Chamfer 5.43 EdgeF 0.860 | L0 / L1 / L2 31.37 / 28.25 / 25.46 | hard 20.37
