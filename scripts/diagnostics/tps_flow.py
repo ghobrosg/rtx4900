@@ -5,7 +5,8 @@ For each triplet: SIFT keypoints on frame 1 and frame 3 (grey, full resolution),
 most 30% of the frame diagonal; each match (p0, p1) puts a control point at the midpoint m = (p0 + p1) / 2 of the middle frame. Two regularised TPS maps are
 fitted, m -> p0 and m -> p1 (lambda = --reg x mean squared control-point spacing), with one robust pass that drops matches whose residual exceeds 8 px and refits.
 The dense middle-to-key flows F_m0(x) = T0(x) - x and F_m1(x) = T1(x) - x are evaluated on the 1/4 grid. Triplets with fewer than --min_pts surviving matches get
-a zero flow (and a flag). Output in the format read by sketch_inject.py: (4, H/4, W/4) float16, [Fm0x, Fm0y, Fm1x, Fm1y] in full-resolution pixels.
+a zero flow (and a flag). Output in the format read by sketch_inject.py: (5, H/4, W/4) float16, [Fm0x, Fm0y, Fm1x, Fm1y] in full-resolution pixels plus a confidence channel
+exp(-d^2 / (2 x 40^2)), d = distance to the nearest control point (stage 2b: the TPS is trusted only near its keypoints; sketch_inject uses it for arms ending in _local).
 usage: python -I scripts/diagnostics/tps_flow.py ATD12K_DATA --out DIR/tps
 """
 import argparse
@@ -19,6 +20,8 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", ".."))
 from models.frame_interp.atd12k import Atd12k, split_atd  # noqa: E402
+
+SIGMA = 40.0  # px at full resolution; section 81 stage 2b (local trust region of the TPS)
 
 
 def tps_fit(src, dst, lam):
@@ -65,7 +68,7 @@ def flow_for(f0, f1, sift, reg, min_pts):
     p0, p1 = matches(g0, g1, sift, 0.3 * np.hypot(h, w))
     gy, gx = np.mgrid[0:h // 4, 0:w // 4]
     grid = np.stack([gx.ravel() * 4 + 1.5, gy.ravel() * 4 + 1.5], 1).astype(np.float64)
-    out = np.zeros((4, h // 4, w // 4), np.float32)
+    out = np.zeros((5, h // 4, w // 4), np.float32)  # channel 4: confidence exp(-d^2 / (2 sigma^2)), d = distance to the nearest control point
     if len(p0) < min_pts:
         return out, len(p0)
     m = (p0 + p1) / 2
@@ -81,6 +84,8 @@ def flow_for(f0, f1, sift, reg, min_pts):
     fm0, fm1 = T0(grid) - grid, T1(grid) - grid
     out[0], out[1] = fm0[:, 0].reshape(h // 4, w // 4), fm0[:, 1].reshape(h // 4, w // 4)
     out[2], out[3] = fm1[:, 0].reshape(h // 4, w // 4), fm1[:, 1].reshape(h // 4, w // 4)
+    d2 = ((grid[:, None] - m[None]) ** 2).sum(2).min(1)
+    out[4] = np.exp(-d2 / (2.0 * SIGMA ** 2)).reshape(h // 4, w // 4)
     return out, len(m)
 
 

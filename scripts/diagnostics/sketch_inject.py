@@ -79,11 +79,13 @@ def main():
         return fl0 + d0, fl1 + d1, ft_ + dft
 
     def sketch_flows(arm, split, idx, pd, shape):
-        f = torch.from_numpy(np.load(os.path.join(a.flows, arm, split, f"{idx}.npy")).astype(np.float32))[None].to(dev)
+        local = arm.endswith("_local")  # section 81 stage 2b: per-pixel trust weight from the cache's 5th channel
+        f = torch.from_numpy(np.load(os.path.join(a.flows, arm[: -len("_local")] if local else arm, split, f"{idx}.npy")).astype(np.float32))[None].to(dev)
         f = pd.pad(F.interpolate(f, size=shape, mode="bilinear", align_corners=False))  # full resolution, values in full-resolution pixels
         hp, wp = f.shape[-2:]
         down = lambda x: F.adaptive_avg_pool2d(x, (hp // 8, wp // 8)) / 8.0
-        return down(f[:, :2]), down(f[:, 2:])
+        c = F.adaptive_avg_pool2d(f[:, 4:5], (hp // 8, wp // 8)) if local else None
+        return down(f[:, :2]), down(f[:, 2:4]), c
 
     def full_forward(img0, img1, ext, lam):
         mean_, img0, img1, coord, corr_fn, (f0_1, f0_2, f0_3, f0_4), (f1_1, f1_2, f1_3, f1_4) = prep(img0, img1)
@@ -93,8 +95,9 @@ def main():
         d0, d1 = torch.chunk(dfl, 2, 1)
         fl0, fl1, ft_ = fl0 + d0, fl1 + d1, ft_ + dft
         if lam > 0:  # section 76 amendment: mix AFTER the first refinement (the raw decoder4 flow is about zero; mixing before it double-counts the motion)
-            fl0 = (1 - lam) * fl0 + lam * ext[0]
-            fl1 = (1 - lam) * fl1 + lam * ext[1]
+            wgt = lam if len(ext) < 3 or ext[2] is None else lam * ext[2]  # section 81 stage 2b: local trust weight
+            fl0 = (1 - wgt) * fl0 + wgt * ext[0]
+            fl1 = (1 - wgt) * fl1 + wgt * ext[1]
         fl0, fl1, ft_ = level(model.decoder3, model.update3, corr_fn, coord, 2, ft_, f0_3, f1_3, fl0, fl1)
         fl0, fl1, ft_ = level(model.decoder2, model.update2, corr_fn, coord, 4, ft_, f0_2, f1_2, fl0, fl1)
         fl0, fl1, mask, img_res = model.decoder1(ft_, f0_1, f1_1, fl0, fl1)
