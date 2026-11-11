@@ -46,6 +46,7 @@ def main():
     cap, guides = {}, {}
     m.save_videos = lambda videos, path, filenames=None, fps=8: cap.__setitem__("v", videos.detach().float().cpu())
     m.extract_frames = lambda path: guides.get("frames", [])  # our in-memory control frames instead of reading a video file
+    os.makedirs(out, exist_ok=True)  # ToonCrafter creates its temp folder with a single-level mkdir
     net = m.Image2Video(result_dir=os.path.join(out, "_tmp"), resolution="320_512")
     tf = transforms.Compose([transforms.Resize(320), transforms.CenterCrop((320, 512))])
     base = os.path.join(data, "datasets", "test_2k_540p")
@@ -68,7 +69,9 @@ def main():
                 y = (a2s(x) + 1) / 2
             return F.interpolate(y, size=img.shape[:2], mode="bilinear", align_corners=False)[0, 0].clamp(0, 1).cpu().numpy()
     t_all = time.time()
-    for k, n in enumerate(names):
+    cache = {}
+
+    def prepare(n):  # frames and sketches of one triplet (recomputed per arm pass; cheap compared with a generation)
         f1, f2, f3 = (read_rgb(os.path.join(base, n, f"frame{i}.png")) for i in (1, 2, 3))
         mm = line_mask(f2.astype(np.float32) / 255.0)
         seed = 100000 + order.index(n)
@@ -78,14 +81,20 @@ def main():
             g = a2s_sketch(f2)
             grey["a2s_clean"] = g  # Anime2Sketch output as is (grey strokes)
             sk["a2s_rough"] = roughen(g < 0.5, np.random.RandomState(seed), 3.0, 0.3)  # binarised, then the same degradation and seed as "rough"
-        d = os.path.join(out, n)
-        os.makedirs(d, exist_ok=True)
-        if not os.path.exists(os.path.join(d, "gt.png")):
-            gt = tf(torch.from_numpy(f2).permute(2, 0, 1).float() / 255.0)
-            cv2.imwrite(os.path.join(d, "gt.png"), cv2.cvtColor((gt.permute(1, 2, 0).numpy() * 255 + 0.5).astype(np.uint8), cv2.COLOR_RGB2BGR))
-        for arm in ARMS:
-            if os.path.exists(os.path.join(d, f"{arm}.png")) or (arm.startswith("a2s") and a2s is None):
+        return f1, f2, f3, sk, grey
+
+    for arm in ARMS:  # arm-major: every triplet gets the most important arms first
+        if arm.startswith("a2s") and a2s is None:
+            continue
+        for k, n in enumerate(names):
+            d = os.path.join(out, n)
+            if os.path.exists(os.path.join(d, f"{arm}.png")):
                 continue
+            f1, f2, f3, sk, grey = prepare(n)
+            os.makedirs(d, exist_ok=True)
+            if not os.path.exists(os.path.join(d, "gt.png")):
+                gt = tf(torch.from_numpy(f2).permute(2, 0, 1).float() / 255.0)
+                cv2.imwrite(os.path.join(d, "gt.png"), cv2.cvtColor((gt.permute(1, 2, 0).numpy() * 255 + 0.5).astype(np.uint8), cv2.COLOR_RGB2BGR))
             t0 = time.time()
             if arm == "none":
                 guides["frames"] = []
@@ -97,7 +106,8 @@ def main():
                 net.get_image(f1, "", steps=50, cfg_scale=7.5, eta=1.0, fs=10, seed=123, image2=f3, frame_guides="in-memory", control_scale=a.control_scale)
             v = ((cap["v"][0, 0] + 1) / 2).clamp(0, 1)  # c, t, h, w
             cv2.imwrite(os.path.join(d, f"{arm}.png"), cv2.cvtColor((v[:, 8].permute(1, 2, 0).numpy() * 255 + 0.5).astype(np.uint8), cv2.COLOR_RGB2BGR))
-            print(f"{k + 1}/{len(names)} {n} {arm}: {time.time() - t0:.1f}s", flush=True)
+            print(f"{arm} {k + 1}/{len(names)} {n}: {time.time() - t0:.1f}s", flush=True)
+        print(f"arm {arm} finished after {(time.time() - t_all) / 60:.1f} min", flush=True)
     print(f"done in {(time.time() - t_all) / 60:.1f} min", flush=True)
 
 
