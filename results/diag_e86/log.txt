@@ -1,0 +1,2 @@
+rife_base PSNR 29.428 LPIPS 0.0656 Chamfer 10.40 EdgeF 0.814 | L0 / L1 / L2 31.78 / 28.99 / 26.61 | hard 21.52
+rife_lpips PSNR 29.301 LPIPS 0.0489 Chamfer 6.47 EdgeF 0.858 | L0 / L1 / L2 31.68 / 28.84 / 26.48 | hard 21.37
