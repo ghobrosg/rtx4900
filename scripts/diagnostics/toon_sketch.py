@@ -35,6 +35,8 @@ def main():
     p.add_argument("--repo", required=True, help="path of the rtx4900 repository (for the shared sketch generator)")
     p.add_argument("--out", required=True)
     p.add_argument("--control_scale", type=float, default=0.6)
+    p.add_argument("--arms", default=",".join(ARMS), help="comma list of arms to run (section 84b runs only 'rough' on validation triplets)")
+    p.add_argument("--split", choices=["test", "val"], default="test", help="val: names are validation triplets (held-out training folders), read through the dataset class; rough-sketch seeds 200000 + index")
     p.add_argument("--a2s", default="", help="folder with Anime2Sketch's model.py and sketch_extractor.pth (ToonCrafter's own sketch extractor); enables the a2s_* arms")
     a = p.parse_args()
     names = json.load(open(a.names))
@@ -51,6 +53,10 @@ def main():
     tf = transforms.Compose([transforms.Resize(320), transforms.CenterCrop((320, 512))])
     base = os.path.join(data, "datasets", "test_2k_540p")
     order = sorted(os.listdir(base))
+    if a.split == "val":  # section 84b: validation triplets, same geometry as our evaluation (scaled to 540 px high)
+        from models.frame_interp.atd12k import Atd12k
+        va = Atd12k(data, names, False)
+        to8 = lambda t: (t.permute(1, 2, 0).numpy() * 255 + 0.5).astype(np.uint8)
     a2s = None
     if a.a2s:  # amendment (section 83): ToonCrafter's own sketch extractor, Anime2Sketch (MIT; model code read before use; weights loaded with weights_only)
         import functools
@@ -72,9 +78,14 @@ def main():
     cache = {}
 
     def prepare(n):  # frames and sketches of one triplet (recomputed per arm pass; cheap compared with a generation)
-        f1, f2, f3 = (read_rgb(os.path.join(base, n, f"frame{i}.png")) for i in (1, 2, 3))
+        if a.split == "val":
+            it = va[names.index(n)]
+            f1, f2, f3 = to8(it["i0"]), to8(it["gt"]), to8(it["i1"])
+            seed = 200000 + names.index(n)
+        else:
+            f1, f2, f3 = (read_rgb(os.path.join(base, n, f"frame{i}.png")) for i in (1, 2, 3))
+            seed = 100000 + order.index(n)
         mm = line_mask(f2.astype(np.float32) / 255.0)
-        seed = 100000 + order.index(n)
         sk = {"clean": mm, "rough": roughen(mm, np.random.RandomState(seed), 3.0, 0.3), "wrong": line_mask(f1.astype(np.float32) / 255.0)}
         grey = {}
         if a2s is not None:
@@ -83,7 +94,7 @@ def main():
             sk["a2s_rough"] = roughen(g < 0.5, np.random.RandomState(seed), 3.0, 0.3)  # binarised, then the same degradation and seed as "rough"
         return f1, f2, f3, sk, grey
 
-    for arm in ARMS:  # arm-major: every triplet gets the most important arms first
+    for arm in [x for x in ARMS if x in a.arms.split(",")]:  # arm-major: every triplet gets the most important arms first
         if arm.startswith("a2s") and a2s is None:
             continue
         for k, n in enumerate(names):
