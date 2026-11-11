@@ -1,0 +1,8 @@
+sakuga: 1009 triplets, AMT-S
+published              PSNR  23.928 LPIPS 0.1874 DISTS 0.1241 Chamfer  25.924 EdgeF 0.6092 EdgeN 0.987
+head_s0                PSNR  23.945 LPIPS 0.1600 DISTS 0.0911 Chamfer  21.599 EdgeF 0.6233 EdgeN 0.871
+crop512                PSNR  24.013 LPIPS 0.1582 DISTS 0.0901 Chamfer  21.155 EdgeF 0.6274 EdgeN 0.978
+
+paired differences against the published model (95% bootstrap CI):
+  head_s0              psnr +0.017 [-0.022, +0.058] | lpips -0.0275 [-0.0299, -0.0251] | dists -0.0330 [-0.0346, -0.0314] | cd -5.82 [-7.36, -4.32] | ef +0.0141 [+0.0116, +0.0167]
+  crop512              psnr +0.085 [+0.037, +0.134] | lpips -0.0293 [-0.0320, -0.0266] | dists -0.0339 [-0.0355, -0.0323] | cd -6.15 [-7.90, -4.71] | ef +0.0182 [+0.0150, +0.0219]
