@@ -1,0 +1,9 @@
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+[clean] EXPLORATORY fixed lam 0.25 (no validation choice)
+[wrong] EXPLORATORY fixed lam 0.25 (no validation choice)
+setting    PSNR   LPIPS  Chamfer  EdgeF | L0 / L1 / L2 PSNR | hard | Alice
+s1      29.457  0.0549    7.529  0.845 | 31.95 / 29.08 / 26.38 | 21.26 | 20.59
+clean   29.380  0.0575    8.657  0.840 | 31.88 / 29.01 / 26.28 | 21.32 | 20.78
+wrong   28.888  0.0656    9.416  0.820 | 31.49 / 28.46 / 25.71 | 21.00 | 20.09
+  clean - s1 PSNR: all -0.076 [-0.104, -0.050] | L0 -0.070 [-0.098, -0.044] | L1 -0.068 [-0.101, -0.033] | L2 -0.095 [-0.177, -0.022] | hard +0.055 [-0.017, +0.125] | Chamfer +0.66 LPIPS +0.0026
+  wrong - s1 PSNR: all -0.569 [-0.632, -0.507] | L0 -0.458 [-0.555, -0.366] | L1 -0.619 [-0.753, -0.489] | L2 -0.669 [-0.781, -0.573] | hard -0.268 [-0.357, -0.187] | Chamfer +1.33 LPIPS +0.0107
