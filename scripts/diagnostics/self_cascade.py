@@ -2,7 +2,7 @@
 
 The same model is run on a half-size copy of the (32-padded) input pair up to its 1/4-level flow; that flow lies on exactly the full-size pass's 1/8 grid and in the
 same units (AMT stores flows in pixels of their own grid and doubles them at each upsampling), so it is mixed into the full-size pass after the coarsest
-decoder: flow = (1 - lam) * own + lam * half-size flow, before the first correlation lookup; the rest of the forward pass is unchanged
+decoder and its first refinement (update4): flow = (1 - lam) * own + lam * half-size flow (section 76 amendment); the rest of the forward pass is unchanged
 (replica of networks/AMT-S.py, as in flow_inject_e73.py). lam in {0, 0.25, 0.5, 0.75, 1.0} chosen on 500 validation triplets (PSNR); test on 2,000 triplets,
 lam 0 (scale 1, same padding) against the chosen lam, per level and hard slice, paired CIs.
 usage: python -I scripts/diagnostics/self_cascade.py ATD12K_DATA --amt_dir models/AMT --ckpt CKPT --out DIR --tag NAME
@@ -77,27 +77,27 @@ def main():
         return fl0 + d0, fl1 + d1, ft_ + dft
 
     def coarse_flows(img0, img1):
-        """Half-size pass up to the refined 1/4-level flows (in pixels of the 1/4 grid of the half-size image = pixels of the full-size 1/8 grid)."""
+        """Half-size pass up to the refined flows of decoder3 (decoders 4 / 3 / 2 / 1 output the 1/8 / 1/4 / 1/2 / 1 grids), i.e. the 1/4 grid of the half-size
+        image = the full-size 1/8 grid, in pixels of that grid."""
         _, img0, img1, coord, corr_fn, (f0_1, f0_2, f0_3, f0_4), (f1_1, f1_2, f1_3, f1_4) = prep(img0, img1)
         fl0, fl1, ft_ = model.decoder4(f0_4, f1_4, emb)
         corr, flow = model._corr_scale_lookup(corr_fn, coord, fl0, fl1, emb, downsample=1)
         dft, dfl = model.update4(ft_, flow, corr)
         d0, d1 = torch.chunk(dfl, 2, 1)
         fl0, fl1, ft_ = fl0 + d0, fl1 + d1, ft_ + dft
-        fl0, fl1, ft_ = level(model.decoder3, model.update3, corr_fn, coord, 2, ft_, f0_3, f1_3, fl0, fl1)
-        fl0, fl1, ft_ = level(model.decoder2, model.update2, corr_fn, coord, 4, ft_, f0_2, f1_2, fl0, fl1)
+        fl0, fl1, ft_ = level(model.decoder3, model.update3, corr_fn, coord, 2, ft_, f0_3, f1_3, fl0, fl1)  # decoder3 outputs the 1/4 grid of the half-size image
         return fl0, fl1
 
     def full_forward(img0, img1, ext, lam):
         mean_, img0, img1, coord, corr_fn, (f0_1, f0_2, f0_3, f0_4), (f1_1, f1_2, f1_3, f1_4) = prep(img0, img1)
         fl0, fl1, ft_ = model.decoder4(f0_4, f1_4, emb)
-        if lam > 0:
-            fl0 = (1 - lam) * fl0 + lam * ext[0]
-            fl1 = (1 - lam) * fl1 + lam * ext[1]
         corr, flow = model._corr_scale_lookup(corr_fn, coord, fl0, fl1, emb, downsample=1)
         dft, dfl = model.update4(ft_, flow, corr)
         d0, d1 = torch.chunk(dfl, 2, 1)
         fl0, fl1, ft_ = fl0 + d0, fl1 + d1, ft_ + dft
+        if lam > 0:  # section 76 amendment: mix AFTER the first refinement (the raw decoder4 flow is about zero; mixing before it double-counts the motion)
+            fl0 = (1 - lam) * fl0 + lam * ext[0]
+            fl1 = (1 - lam) * fl1 + lam * ext[1]
         fl0, fl1, ft_ = level(model.decoder3, model.update3, corr_fn, coord, 2, ft_, f0_3, f1_3, fl0, fl1)
         fl0, fl1, ft_ = level(model.decoder2, model.update2, corr_fn, coord, 4, ft_, f0_2, f1_2, fl0, fl1)
         fl0, fl1, mask, img_res = model.decoder1(ft_, f0_1, f1_1, fl0, fl1)

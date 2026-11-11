@@ -1,0 +1,2 @@
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+validation PSNR by lam: {0.0: 31.104, 0.25: 28.887, 0.5: 27.798, 0.75: 26.724, 1.0: 25.541} | Chamfer: {0.0: 6.47, 0.25: 11.3, 0.5: 14.18, 0.75: 18.14, 1.0: 22.3} -> chosen 0.0
