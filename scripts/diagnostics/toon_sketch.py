@@ -21,7 +21,7 @@ import numpy as np
 import torch
 from torchvision import transforms
 
-ARMS = ("none", "a2s_rough", "rough", "wrong", "a2s_clean", "clean", "a2s_rough2", "a2s_part")  # most important first (amendment: Anime2Sketch arms; section 85: a2s_rough2, a2s_part)
+ARMS = ("none", "a2s_rough", "rough", "wrong", "a2s_clean", "clean", "a2s_rough2", "a2s_part", "rough_a2s")  # most important first (amendment: Anime2Sketch arms; section 85: a2s_rough2, a2s_part)
 
 
 def read_rgb(path):
@@ -97,6 +97,8 @@ def main():
             grey["a2s_clean"] = g  # Anime2Sketch output as is (grey strokes)
             sk["a2s_rough"] = roughen(g < 0.5, np.random.RandomState(seed), 3.0, 0.3)  # binarised, then the same degradation and seed as "rough"
             grey["a2s_rough2"] = roughen_grey(g, np.random.RandomState(seed), 3.0, 0.3)  # section 85: grey strokes kept, same degradation and seed
+            # section 85h: style adapter: our-style rough sketch (black lines on white) restyled by Anime2Sketch
+            grey["rough_a2s"] = a2s_sketch(np.where(sk["rough"][..., None], 0, 255).astype(np.uint8).repeat(3, 2))
             if masks is not None and n in masks:  # section 85: sketch only inside the uncertainty mask (given at the 512x320 crop; mapped back to the frame)
                 H, W = g.shape
                 h2, w2 = (320, int(320 * W / H)) if H <= W else (int(320 * H / W), 320)  # torchvision Resize(320) sizes

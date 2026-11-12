@@ -25,3 +25,6 @@ $PY -W ignore -u $S $R/atd12k_data --names $R/diag_e87/names.json --repo $R/rtx4
 echo "test a2s_part done $(date '+%F %T')" >> $L/queue30.log
 $PY -W ignore -u $S $R/atd12k_data --names $R/diag_e89/names_test2.json --repo $R/rtx4900 --arms a2s_clean --a2s $A --out $R/diag_e89/out > $L/toon85_test2.log 2>&1
 echo "test2 a2s_clean done $(date '+%F %T')" >> $L/queue30.log
+# section 85h: style adapter (our-style rough sketch restyled by Anime2Sketch), test set 1
+$PY -W ignore -u $S $R/atd12k_data --names $R/diag_e87/names.json --repo $R/rtx4900 --arms rough_a2s --a2s $A --out $R/diag_e87/out > $L/toon85_test_adapter.log 2>&1
+echo "test rough_a2s done $(date '+%F %T')" >> $L/queue30.log
