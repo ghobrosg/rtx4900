@@ -2684,3 +2684,24 @@ Static gate minus AMT: easiest +0.44 [-0.32, +1.17], middle **+2.07 [+1.08, +3.2
 ### Section 89 result: video demo and flicker check (`diag_e92/clip_scores.txt`, videos in `diag_e92/videos/`, outside the repository)
 48 dropped frames of clip 111170 (an effects shot: drifting clouds and smoke, no character). PSNR / flicker proxy (mean |G8(output - truth)|, in /255) / its mean frame-to-frame change: **AMT 35.13 / 3.38 / 2.66; median ToonCrafter + sketch 22.28 / 15.55 / 9.85; composite 35.14 / 3.38 / 2.66.** The drift gate switched the generator off in 46 of 48 frames (masked share 0.1%), so the composite equals AMT.
 **Reading:** on this shot the generator fails badly (it invents and moves cloud shapes; `diag_e92/clip_check.jpg`) and would flicker strongly (4.6x AMT's low-frequency error, alternating with real frames), and the gate correctly refuses it: the pipeline does not make an easy video worse. The demo shows the safety behaviour, not a gain; a character shot with large motion would be needed to show the repair in motion. One clip; descriptive.
+
+### Section 90b result: converting the hand drawings does NOT help; P-90c FAILS (`diag_e93/score_hand_thin.txt`, `score_hand_a2s.txt`)
+Same frozen command as section 90 (t 0.0293, d 0.0206, s inf, median of seeds 123 / 7 / 2024), 9 hard frames + Alice. Pipeline minus AMT on the 9 hard frames: raw hand drawings -1.76 dB [-3.02, -0.83] (section 90), **thinned (hand_thin) -1.54 [-2.81, -0.63]**, **Anime2Sketch of the drawing (hand_a2s) -1.76 [-2.96, -0.80]**; DISTS worse in both (+0.0082, +0.0087, CIs above zero). Median ToonCrafter alone on those frames: 25.41 (raw) / 25.80 (thin) / 25.75 (a2s) against 32.07 with the simulated sketch on the same frames (`score_a2s_clean.txt`; pipeline 31.36, i.e. +1.45 over AMT), so the conversions move the generator by under 0.4 dB of a 6.7 dB gap. Alice: 20.91 (raw) / 21.04 (thin) / 21.05 (a2s), against 24.26 with the simulated sketch.
+**Scoring.** P-90c FAILS for both arms (both CIs entirely below zero). **Decision (pre-registered): section 90's negative stands.** A simple style conversion does not make one person's traced drawings usable with this generator; the gap is in content (the simulated sketch is extracted from the true frame and carries its interior lines and exact shapes), not only line style. Pilot, one drawer, 10 drawings.
+
+### Section 88 result: how many generator samples (descriptive; `diag_e88/score_88_k{1,2,3,5,8}.txt`)
+Test set 1 (the development test set, NOT fresh), frozen thresholds, median over the first k seeds (123; 7; 2024; 11, 42; 99, 314, 2718). k = 1 runs without the median (single sample). Reproduction checks pass: k = 1 equals section 85 (+1.66, Alice 22.10) and k = 3 equals 85g (+0.21 / +1.41 / +2.97, Alice 24.26).
+
+| k | time / frame | composite minus AMT, PSNR L0 / L1 / L2 (95% CI on L2) | DISTS L2 minus AMT | median ToonCrafter alone, PSNR L0 / L1 / L2 | its DISTS L2 | Alice (composite) |
+|---|---|---|---|---|---|---|
+| 1 | ~20 s | -0.62 / +0.53 / +1.66 [+0.93, +2.40] | -0.0195 | 30.83 / 28.98 / 28.35 | 0.0651 | 22.10 |
+| 2 | ~39 s | -0.08 / +1.22 / +2.47 [+1.83, +3.11] | -0.0154 | 31.79 / 30.43 / 29.87 | 0.0743 | 23.49 |
+| 3 | ~58 s | +0.21 / +1.41 / +2.97 [+2.29, +3.65] | -0.0206 | 32.29 / 30.58 / 30.45 | 0.0649 | 24.26 |
+| 5 | ~1.6 min | +0.43 / +1.72 / +3.51 [+2.81, +4.24] | -0.0200 | 32.86 / 31.23 / 31.28 | 0.0670 | 25.50 |
+| 8 | ~2.6 min | +0.56 / +1.93 / +3.86 [+3.16, +4.57] | -0.0194 | 33.23 / 31.59 / 31.86 | 0.0699 | 26.22 |
+
+AMT: 33.37 / 30.01 / 26.93, DISTS L2 0.0862, Alice 20.51. Time = 19.5 s per sample per frame on our GPU (queue log: 1,785-1,802 s per 92 frames per seed), times k.
+**Reading.** (1) PSNR keeps rising with k with no plateau by 8 (+1.66 -> +3.86 dB on L2), and the easy-level cost disappears from k = 3 on. (2) The perceptual gain does NOT grow: composite DISTS on L2 stays at about -0.02 for every k, and the median ToonCrafter's own DISTS gets slightly worse (0.065 -> 0.070), as does its LPIPS at k = 2. The extra PSNR is therefore mostly the per-pixel median averaging samples toward the mean (less wrong, slightly softer), not better drawing. (3) Even k = 1 beats AMT on L1 and L2 with CIs above zero. (4) From k = 3, the median ToonCrafter alone is above the composite on L2 PSNR (30.45 vs 29.91 at k = 3; 31.86 vs 30.80 at k = 8), consistent with section 86's "compositing = safety, not accuracy". The pipeline keeps k = 3 (pre-registered; not re-chosen here). For the poster: a cost-versus-gain plot, stated as descriptive and on the development test set.
+
+## 2026-11-12 — RESULTS FROZEN
+Sections 88 and 90b were the last pre-registered runs. No further experiments before the poster; every claim on the poster and in the report comes from sections up to 90b. Anything new after this point is labelled exploratory.
