@@ -2598,3 +2598,26 @@ Secondary (one sample, the 85f pipeline before 85g): minus AMT -0.72 [-1.60, +0.
 **Decision rule.** "The compositing pipeline transfers to a second interpolator" only if P-86a holds on test set 2.
 ### 86b: sketch budget curve (descriptive, no prediction)
 With the frozen AMT pipeline (median of three, d = 0.0206), sweep t over the validation U quantiles 50, 60, 70, 80, 85, 90, 95, 97.5, 99% and report per level the mean masked share of the frame and the PSNR gain over AMT, on test sets 1 and 2. Purpose: a poster plot of "how much of the frame the generator replaces" against the gain. Thresholds are not re-chosen from this curve. Script `scripts/diagnostics/budget_curve.py`.
+
+### Section 86a result: the pipeline TRANSFERS to RIFE + our recipe (P-86a HOLDS) (`diag_e90/score_rife_test1.txt`, `score_rife_test2.txt`)
+Caches `diag_e90/rife_{test,val,test2}.npz` (`rife_uncertainty_cache.py`). Validation chose t = 0.0273 (95% quantile; 32.342 -> 32.592) and d = 0.0513 (85% quantile; 32.698). RIFE + recipe at the 512x320 crop: set 2 32.95 / 28.13 / 28.22 (levels 0 / 1 / 2).
+**Test set 2, composite minus RIFE + recipe: level 0 +0.35 [-0.42, +1.15], level 1 +1.67 [+1.10, +2.23], level 2 +2.47 [+1.70, +3.23]; DISTS level 2 -0.0046 [-0.0086, -0.0008]** (level 0 +0.0025 [-0.0000, +0.0050], level 1 +0.0025 n.s.). Masked share 9.1 / 14.3 / 22.0%. Test set 1 (descriptive): +0.34 / +0.94 / +2.77, DISTS level 2 -0.0040 n.s.; Alice 24.04 (RIFE 20.43).
+P-86a HOLDS on all parts. **Decision: "the compositing pipeline transfers to a second interpolator" is stated.** RIFE composite minus AMT composite: set 1 -0.13 / -0.56 / -0.03 (n.s.), set 2 +0.03 / -0.08 / +0.41 [+0.09, +0.90]; the two final systems are about equal in PSNR; the DISTS gain over the base model is smaller for RIFE because RIFE + recipe is already perceptually sharper.
+
+### Section 86b result: sketch budget curve (descriptive; `diag_e90/budget_curve.txt`, `.npz`)
+Masked share (L0 / L1 / L2) and gain over AMT (dB), set 1 | set 2:
+- 99% quantile: 0.8 / 1.3 / 5.7% -> +0.31 / +0.44 / +1.26 | 1.1 / 2.9 / 4.4% -> +0.44 / +0.42 / +1.10
+- 97.5%: 2.5 / 4.6 / 11.2% -> +0.33 / +0.89 / +2.07 | 4.0 / 6.4 / 10.6% -> +0.38 / +0.93 / +1.73
+- **95% (frozen): 6.1 / 12.1 / 21.2% -> +0.21 / +1.41 / +2.97 | 7.8 / 13.4 / 21.8% -> +0.16 / +1.51 / +2.29**
+- 90%: 14.3 / 19.4 / 34.4% -> +0.09 / +1.71 / +3.44 | 17.0 / 23.0 / 35.3% -> +0.00 / +1.82 / +2.84
+- 80%: 26.5 / 30.5 / 49.5% -> -0.36 / +1.61 / +3.61 | 32.2 / 35.4 / 48.7% -> -0.36 / +1.95 / +2.84
+- 50%: 67-80% of the frame -> level 0 -0.76 to -0.97, level 2 +2.8 to +3.6
+**Reading:** the generator needs to replace only about 5% of a hard frame for +1.1-1.3 dB and about 11% for +1.7-2.1 dB; the level-2 gain saturates near 35-50%; replacing more costs on easy triplets. The frozen 95% point is on the cautious side (90% would have been slightly better on both sets); not re-chosen.
+
+### Section 86, overall check (descriptive; all 92 triplets of a set together, paired CIs)
+Composite minus base model: set 1 AMT +1.87 [+1.40, +2.30] dB, DISTS -0.0110; set 2 AMT +1.56 [+1.10, +2.02], DISTS -0.0065 [-0.0097, -0.0034]; set 2 RIFE +1.73 [+1.24, +2.23], DISTS -0.0010 n.s.
+**Composite minus the median ToonCrafter + sketch ALONE: set 1 +0.27 [-0.37, +0.96], set 2 +0.00 [-0.40, +0.41] (RIFE base +0.20 [-0.15, +0.55]); DISTS -0.003 to -0.006.** Per level (set 2): +0.99 [+0.02, +2.04] at level 0, -0.15 at level 1, -0.00 at level 2.
+**Honest reading for the poster:** most of the gain over AMT comes from the sketch-guided generator with the median of three samples (section 85g); averaged over all triplets the composite is NOT more accurate than that generator alone. What compositing adds: (1) easy triplets keep the interpolator's accuracy (+1.0 dB over the generator at level 0); (2) outside the flagged region (78-93% of the frame) the output is the interpolator's pixels, so static backgrounds and text are not redrawn; (3) a small, significant DISTS gain over the generator on the RIFE base. The claim of section 85f (vs AMT) stands; "compositing beats the generator alone" is NOT claimed.
+
+### Section 86c: Alice poster figure (`diag_e90/alice_figure.png`, outside the repository; ATD-12K frames, not to be published without checking the terms)
+`scripts/diagnostics/alice_figure.py` (sketch from `save_a2s_sketch.py`): key frames, AMT 20.51 dB, U with the mask outline (16.4% of the frame, on Alice's arm and dress), simulated sketch, median ToonCrafter 24.64 dB, composite 24.26 dB, ground truth.

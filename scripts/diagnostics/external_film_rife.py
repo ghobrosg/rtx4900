@@ -53,6 +53,7 @@ def load_rife(path, dev, ckpt=None, scale=1.0):
         a0, a1 = (F.pad(x, (0, pw - w, 0, ph - h)) for x in (i0, i1))
         _, _, merged = net(torch.cat([a0, a1], 1), 0.5, [x / scale for x in (16, 8, 4, 2, 1)])
         return merged[-1][..., :h, :w]
+    run.net = net  # section 86: access to the flows for the two-source uncertainty map
     return run
 
 

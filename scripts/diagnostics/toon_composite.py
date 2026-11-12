@@ -84,7 +84,8 @@ def main():
     p.add_argument("--drift_gate", action="store_true", help="section 85e: per triplet, AMT alone when ToonCrafter's drift D (mean |ToonCrafter - AMT| on confident pixels) exceeds d, d chosen on validation")
     p.add_argument("--two_sided", action="store_true", help="section 85g: needs --samples; ToonCrafter image = per-pixel median of the samples, weight *= 1 - soft(S > s), S = sample spread, s chosen on validation")
     p.add_argument("--s", type=float, default=None, help="fixed spread threshold for --two_sided (frozen pipeline; inf = no ToonCrafter-side mask) instead of tuning it on validation")
-    p.add_argument("--colour",action="store_true", help="section 85c: colour-match ToonCrafter to AMT's confident surroundings before compositing")
+    p.add_argument("--tag", default="", help="suffix of the saved .npz (section 86: '_rife' when the caches hold another base model)")
+    p.add_argument("--colour", action="store_true", help="section 85c: colour-match ToonCrafter to AMT's confident surroundings before compositing")
     a = p.parse_args()
     import lpips
     from DISTS_pytorch import DISTS
@@ -203,7 +204,7 @@ def main():
             print(f"  {k:10s} " + " | ".join(parts))
     if ai is not None:
         print(f"\nAlice: U-mask share {share[ai]:.1%}")
-    np.savez(os.path.join(a.test_dir, f"composite_{a.arm}{'_colour' if a.colour else ''}{'_pick' if a.samples else ''}{'_gate' if a.drift_gate else ''}{'_2sided' if a.two_sided else ''}.npz"), names=np.array(names), levels=lv, t=t, share=share, **{f"{k}_{q}": G[k][q] for k in G for q in G[k]})
+    np.savez(os.path.join(a.test_dir, f"composite_{a.arm}{'_colour' if a.colour else ''}{'_pick' if a.samples else ''}{'_gate' if a.drift_gate else ''}{'_2sided' if a.two_sided else ''}{a.tag}.npz"), names=np.array(names), levels=lv, t=t, share=share, **{f"{k}_{q}": G[k][q] for k in G for q in G[k]})
     if a.save_masks:
         np.savez_compressed(a.save_masks, **masks)
 
