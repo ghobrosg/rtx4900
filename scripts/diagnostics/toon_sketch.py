@@ -38,6 +38,7 @@ def main():
     p.add_argument("--arms", default=",".join(ARMS), help="comma list of arms to run (section 84b runs only 'rough' on validation triplets)")
     p.add_argument("--split", choices=["test", "val"], default="test", help="val: names are validation triplets (held-out training folders), read through the dataset class; rough-sketch seeds 200000 + index")
     p.add_argument("--a2s", default="", help="folder with Anime2Sketch's model.py and sketch_extractor.pth (ToonCrafter's own sketch extractor); enables the a2s_* arms")
+    p.add_argument("--seed", type=int, default=123, help="ToonCrafter sampling seed; outputs of seeds other than 123 are saved as ARM_sSEED.png (section 85 sample selection)")
     p.add_argument("--masks", default="", help="section 85: npz with one 320x512 mask per triplet (key = triplet name); arm a2s_part keeps the a2s_clean sketch only inside it")
     a = p.parse_args()
     names = json.load(open(a.names))
@@ -77,6 +78,7 @@ def main():
                 y = (a2s(x) + 1) / 2
             return F.interpolate(y, size=img.shape[:2], mode="bilinear", align_corners=False)[0, 0].clamp(0, 1).cpu().numpy()
     t_all = time.time()
+    sfx = "" if a.seed == 123 else f"_s{a.seed}"
     cache = {}
 
     def prepare(n):  # frames and sketches of one triplet (recomputed per arm pass; cheap compared with a generation)
@@ -110,7 +112,7 @@ def main():
             continue
         for k, n in enumerate(names):
             d = os.path.join(out, n)
-            if os.path.exists(os.path.join(d, f"{arm}.png")):
+            if os.path.exists(os.path.join(d, f"{arm}{sfx}.png")):
                 continue
             f1, f2, f3, sk, grey = prepare(n)
             os.makedirs(d, exist_ok=True)
@@ -120,14 +122,14 @@ def main():
             t0 = time.time()
             if arm == "none":
                 guides["frames"] = []
-                net.get_image(f1, "", steps=50, cfg_scale=7.5, eta=1.0, fs=10, seed=123, image2=f3, frame_guides=None, control_scale=a.control_scale)
+                net.get_image(f1, "", steps=50, cfg_scale=7.5, eta=1.0, fs=10, seed=a.seed, image2=f3, frame_guides=None, control_scale=a.control_scale)
             else:
                 blank = np.full(f1.shape, 255, np.uint8)
                 frame8 = (grey[arm][..., None] * 255 + 0.5).astype(np.uint8).repeat(3, 2) if arm in grey else np.where(sk[arm][..., None], 0, 255).astype(np.uint8).repeat(3, 2)
                 guides["frames"] = [frame8 if t == 8 else blank for t in range(16)]
-                net.get_image(f1, "", steps=50, cfg_scale=7.5, eta=1.0, fs=10, seed=123, image2=f3, frame_guides="in-memory", control_scale=a.control_scale)
+                net.get_image(f1, "", steps=50, cfg_scale=7.5, eta=1.0, fs=10, seed=a.seed, image2=f3, frame_guides="in-memory", control_scale=a.control_scale)
             v = ((cap["v"][0, 0] + 1) / 2).clamp(0, 1)  # c, t, h, w
-            cv2.imwrite(os.path.join(d, f"{arm}.png"), cv2.cvtColor((v[:, 8].permute(1, 2, 0).numpy() * 255 + 0.5).astype(np.uint8), cv2.COLOR_RGB2BGR))
+            cv2.imwrite(os.path.join(d, f"{arm}{sfx}.png"), cv2.cvtColor((v[:, 8].permute(1, 2, 0).numpy() * 255 + 0.5).astype(np.uint8), cv2.COLOR_RGB2BGR))
             print(f"{arm} {k + 1}/{len(names)} {n}: {time.time() - t0:.1f}s", flush=True)
         print(f"arm {arm} finished after {(time.time() - t_all) / 60:.1f} min", flush=True)
     print(f"done in {(time.time() - t_all) / 60:.1f} min", flush=True)

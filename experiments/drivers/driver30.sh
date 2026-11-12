@@ -13,3 +13,10 @@ $PY -W ignore -u $S $R/atd12k_data --names $R/diag_e87/names.json --repo $R/rtx4
 echo "test a2s_rough2 done $(date '+%F %T')" >> $L/queue30.log
 $PY -W ignore -u $S $R/atd12k_data --names $R/diag_e87/names_val.json --repo $R/rtx4900 --split val --arms a2s_rough2 --a2s $A --out $R/diag_e87/out_val > $L/toon85_val_rough2.log 2>&1
 echo "val a2s_rough2 done $(date '+%F %T')" >> $L/queue30.log
+# section 85d: extra ToonCrafter samples (seeds 7, 2024) of a2s_clean on test and validation
+for SD in 7 2024; do
+$PY -W ignore -u $S $R/atd12k_data --names $R/diag_e87/names.json --repo $R/rtx4900 --arms a2s_clean --a2s $A --seed $SD --out $R/diag_e87/out > $L/toon85_test_s$SD.log 2>&1
+echo "test a2s_clean seed $SD done $(date '+%F %T')" >> $L/queue30.log
+$PY -W ignore -u $S $R/atd12k_data --names $R/diag_e87/names_val.json --repo $R/rtx4900 --split val --arms a2s_clean --a2s $A --seed $SD --out $R/diag_e87/out_val > $L/toon85_val_s$SD.log 2>&1
+echo "val a2s_clean seed $SD done $(date '+%F %T')" >> $L/queue30.log
+done

@@ -26,6 +26,26 @@ def soft(binary):
     return np.clip(cv2.GaussianBlur(cv2.dilate(binary.astype(np.uint8), KER).astype(np.float32), (0, 0), 3), 0, 1)
 
 
+def colour_match(tc, am, m, sigma=16):
+    """Section 85c: ToonCrafter + low-pass(AMT - ToonCrafter), the low-pass a normalised convolution over the confident pixels (weight 1 - m)."""
+    w = (1 - m).astype(np.float32)
+    num = cv2.GaussianBlur((am - tc) * w[..., None], (0, 0), sigma)
+    den = cv2.GaussianBlur(w, (0, 0), sigma)[..., None]
+    return np.clip(tc + num / np.maximum(den, 1e-3), 0, 1)
+
+
+def comp(tc, am, m, colour):
+    tc_ = colour_match(tc, am, m) if colour else tc
+    m = m[..., None]
+    return m * tc_ + (1 - m) * am
+
+
+def pick(cands, am, m):
+    """Section 85d: the candidate with the lowest mean |candidate - AMT| over the confident pixels (weight 1 - m); no ground truth."""
+    w = (1 - m)[..., None]
+    return min(cands, key=lambda c: float((np.abs(c - am) * w).sum() / max(w.sum() * 3, 1e-6)))
+
+
 def rd(p):
     return cv2.cvtColor(cv2.imread(p), cv2.COLOR_BGR2RGB).astype(np.float32) / 255.0
 
@@ -47,6 +67,8 @@ def main():
     p.add_argument("--cache_val", default="")
     p.add_argument("--t", type=float, default=None)
     p.add_argument("--save_masks", default="")
+    p.add_argument("--samples", default="", help="section 85d: comma list of extra sample suffixes (e.g. _s7,_s2024); per triplet the sample closest to AMT on the confident pixels is used")
+    p.add_argument("--colour", action="store_true", help="section 85c: colour-match ToonCrafter to AMT's confident surroundings before compositing")
     a = p.parse_args()
     import lpips
     from DISTS_pytorch import DISTS
@@ -55,21 +77,22 @@ def main():
     dd = DISTS().to(dev).eval()
     T = lambda x: torch.from_numpy(x).permute(2, 0, 1)[None].to(dev)
 
+    sfx = [""] + [x for x in a.samples.split(",") if x]
     t = a.t
     if t is None:
         cv_ = np.load(a.cache_val)
         vn = json.load(open(a.val_names))
         va = a.val_arm or a.arm
-        V = [(cv_[f"amt_{n}"].astype(np.float32) / 255.0, cv_[f"u_{n}"].astype(np.float32), rd(os.path.join(a.val_dir, n, f"{va}.png")), rd(os.path.join(a.val_dir, n, "gt.png"))) for n in vn]
+        V = [(cv_[f"amt_{n}"].astype(np.float32) / 255.0, cv_[f"u_{n}"].astype(np.float32), [rd(os.path.join(a.val_dir, n, f"{va}{sf}.png")) for sf in sfx], rd(os.path.join(a.val_dir, n, "gt.png"))) for n in vn]
         allu = np.concatenate([v[1].ravel() for v in V])
         qs = list(range(50, 101, 5))
         grid = [float(np.percentile(allu, q)) for q in qs[:-1]] + [np.inf]
         res = []
         for q, tt in zip(qs, grid):
             ps = []
-            for am, u, tc, g in V:
-                m = soft(u > tt)[..., None]
-                ps.append(psnr(m * tc + (1 - m) * am, g))
+            for am, u, tcs, g in V:
+                m_ = soft(u > tt)
+                ps.append(psnr(comp(pick(tcs, am, m_), am, m_, a.colour), g))
             res.append(np.mean(ps))
             print(f"  val q{q:3d} t={tt:.4f}: composite PSNR {np.mean(ps):.3f}", flush=True)
         j = int(np.argmax(res))
@@ -86,15 +109,15 @@ def main():
         for n in names:
             am = ct[f"amt_{n}"].astype(np.float32) / 255.0
             u = ct[f"u_{n}"].astype(np.float32)
-            tc = rd(os.path.join(a.test_dir, n, f"{a.arm}.png"))
+            tcs = [rd(os.path.join(a.test_dir, n, f"{a.arm}{sf}.png")) for sf in sfx]
             g = rd(os.path.join(a.test_dir, n, "gt.png"))
-            eo = cv2.GaussianBlur(((tc - g) ** 2).mean(2), (0, 0), 4) < cv2.GaussianBlur(((am - g) ** 2).mean(2), (0, 0), 4)
-            mo = soft(eo)[..., None]
             mu = soft(u > t)
+            tc = pick(tcs, am, mu)  # with no extra samples: the seed-123 output
+            eo = cv2.GaussianBlur(((tc - g) ** 2).mean(2), (0, 0), 4) < cv2.GaussianBlur(((am - g) ** 2).mean(2), (0, 0), 4)
+            mo = soft(eo)
             masks[n] = mu
             share.append(float(mu.mean()))
-            mu = mu[..., None]
-            for k, o in (("amt", am), ("toon", tc), ("C0_oracle", mo * tc + (1 - mo) * am), ("U_comp", mu * tc + (1 - mu) * am)):
+            for k, o in (("amt", am), ("toon", tc), ("C0_oracle", comp(tc, am, mo, a.colour)), ("U_comp", comp(tc, am, mu, a.colour))):
                 o = np.ascontiguousarray(o.astype(np.float32))
                 R[k]["psnr"].append(psnr(o, g))
                 ot, gt_ = T(o), T(g)
@@ -123,7 +146,7 @@ def main():
             print(f"  {k:10s} " + " | ".join(parts))
     if ai is not None:
         print(f"\nAlice: U-mask share {share[ai]:.1%}")
-    np.savez(os.path.join(a.test_dir, f"composite_{a.arm}.npz"), names=np.array(names), levels=lv, t=t, share=share, **{f"{k}_{q}": G[k][q] for k in G for q in G[k]})
+    np.savez(os.path.join(a.test_dir, f"composite_{a.arm}{'_colour' if a.colour else ''}{'_pick' if a.samples else ''}.npz"), names=np.array(names), levels=lv, t=t, share=share, **{f"{k}_{q}": G[k][q] for k in G for q in G[k]})
     if a.save_masks:
         np.savez_compressed(a.save_masks, **masks)
 
