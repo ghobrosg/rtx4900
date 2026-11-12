@@ -20,3 +20,8 @@ echo "test a2s_clean seed $SD done $(date '+%F %T')" >> $L/queue30.log
 $PY -W ignore -u $S $R/atd12k_data --names $R/diag_e87/names_val.json --repo $R/rtx4900 --split val --arms a2s_clean --a2s $A --seed $SD --out $R/diag_e87/out_val > $L/toon85_val_s$SD.log 2>&1
 echo "val a2s_clean seed $SD done $(date '+%F %T')" >> $L/queue30.log
 done
+# section 85 amendment: C3 partial sketch on test set 1 (gated C1 masks); section 85f: frozen pipeline on fresh test set 2
+$PY -W ignore -u $S $R/atd12k_data --names $R/diag_e87/names.json --repo $R/rtx4900 --arms a2s_part --a2s $A --masks $R/diag_e88/masks_C1gate.npz --out $R/diag_e87/out > $L/toon85_test_part.log 2>&1
+echo "test a2s_part done $(date '+%F %T')" >> $L/queue30.log
+$PY -W ignore -u $S $R/atd12k_data --names $R/diag_e89/names_test2.json --repo $R/rtx4900 --arms a2s_clean --a2s $A --out $R/diag_e89/out > $L/toon85_test2.log 2>&1
+echo "test2 a2s_clean done $(date '+%F %T')" >> $L/queue30.log

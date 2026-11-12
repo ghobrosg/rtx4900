@@ -46,6 +46,12 @@ def pick(cands, am, m):
     return min(cands, key=lambda c: float((np.abs(c - am) * w).sum() / max(w.sum() * 3, 1e-6)))
 
 
+def drift(tc, am, m):
+    """Section 85e: mean |ToonCrafter - AMT| over the confident pixels (weight 1 - m)."""
+    w = (1 - m)[..., None]
+    return float((np.abs(tc - am) * w).sum() / max(w.sum() * 3, 1e-6))
+
+
 def rd(p):
     return cv2.cvtColor(cv2.imread(p), cv2.COLOR_BGR2RGB).astype(np.float32) / 255.0
 
@@ -68,6 +74,7 @@ def main():
     p.add_argument("--t", type=float, default=None)
     p.add_argument("--save_masks", default="")
     p.add_argument("--samples", default="", help="section 85d: comma list of extra sample suffixes (e.g. _s7,_s2024); per triplet the sample closest to AMT on the confident pixels is used")
+    p.add_argument("--drift_gate", action="store_true", help="section 85e: per triplet, AMT alone when ToonCrafter's drift D (mean |ToonCrafter - AMT| on confident pixels) exceeds d, d chosen on validation")
     p.add_argument("--colour", action="store_true", help="section 85c: colour-match ToonCrafter to AMT's confident surroundings before compositing")
     a = p.parse_args()
     import lpips
@@ -79,11 +86,12 @@ def main():
 
     sfx = [""] + [x for x in a.samples.split(",") if x]
     t = a.t
-    if t is None:
+    if t is None or a.drift_gate:
         cv_ = np.load(a.cache_val)
         vn = json.load(open(a.val_names))
         va = a.val_arm or a.arm
         V = [(cv_[f"amt_{n}"].astype(np.float32) / 255.0, cv_[f"u_{n}"].astype(np.float32), [rd(os.path.join(a.val_dir, n, f"{va}{sf}.png")) for sf in sfx], rd(os.path.join(a.val_dir, n, "gt.png"))) for n in vn]
+    if t is None:
         allu = np.concatenate([v[1].ravel() for v in V])
         qs = list(range(50, 101, 5))
         grid = [float(np.percentile(allu, q)) for q in qs[:-1]] + [np.inf]
@@ -98,6 +106,22 @@ def main():
         j = int(np.argmax(res))
         t = grid[j]
         print(f"validation ({len(vn)}, arm {va}): AMT {res[-1]:.3f}; best quantile {qs[j]} t={t:.4f} -> {res[j]:.3f}", flush=True)
+    dgate = np.inf
+    if a.drift_gate:
+        VD = []
+        for am, u, tcs, g in V:
+            m_ = soft(u > t)
+            tc_ = pick(tcs, am, m_)
+            VD.append((drift(tc_, am, m_), psnr(comp(tc_, am, m_, a.colour), g), psnr(am, g)))
+        vd = np.array([x[0] for x in VD])
+        qs = list(range(50, 101, 5))
+        grid = [float(np.percentile(vd, q)) for q in qs[:-1]] + [np.inf]
+        res = [np.mean([pc if d_ <= dd_ else pa for d_, pc, pa in VD]) for dd_ in grid]
+        for q, dd_, r_ in zip(qs, grid, res):
+            print(f"  val drift q{q:3d} d={dd_:.4f}: gated composite PSNR {r_:.3f}", flush=True)
+        j = int(np.argmax(res))
+        dgate = grid[j]
+        print(f"validation drift gate: best quantile {qs[j]} d={dgate:.4f} -> {res[j]:.3f}", flush=True)
 
     ct = np.load(a.cache_test)
     names = json.load(open(a.names))
@@ -113,6 +137,8 @@ def main():
             g = rd(os.path.join(a.test_dir, n, "gt.png"))
             mu = soft(u > t)
             tc = pick(tcs, am, mu)  # with no extra samples: the seed-123 output
+            if drift(tc, am, mu) > dgate:
+                mu = np.zeros_like(mu)  # section 85e: ToonCrafter not trusted for this triplet
             eo = cv2.GaussianBlur(((tc - g) ** 2).mean(2), (0, 0), 4) < cv2.GaussianBlur(((am - g) ** 2).mean(2), (0, 0), 4)
             mo = soft(eo)
             masks[n] = mu
@@ -146,7 +172,7 @@ def main():
             print(f"  {k:10s} " + " | ".join(parts))
     if ai is not None:
         print(f"\nAlice: U-mask share {share[ai]:.1%}")
-    np.savez(os.path.join(a.test_dir, f"composite_{a.arm}{'_colour' if a.colour else ''}{'_pick' if a.samples else ''}.npz"), names=np.array(names), levels=lv, t=t, share=share, **{f"{k}_{q}": G[k][q] for k in G for q in G[k]})
+    np.savez(os.path.join(a.test_dir, f"composite_{a.arm}{'_colour' if a.colour else ''}{'_pick' if a.samples else ''}{'_gate' if a.drift_gate else ''}.npz"), names=np.array(names), levels=lv, t=t, share=share, **{f"{k}_{q}": G[k][q] for k in G for q in G[k]})
     if a.save_masks:
         np.savez_compressed(a.save_masks, **masks)
 
