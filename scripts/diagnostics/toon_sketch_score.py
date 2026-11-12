@@ -22,7 +22,7 @@ sys.path.insert(0, HERE)
 from atd12k_check import load_rgb  # noqa: E402
 from external_baselines import load_amt  # noqa: E402
 
-ARMS = ("none", "a2s_rough", "rough", "wrong", "a2s_clean", "clean")
+ARMS = ("none", "a2s_rough", "rough", "wrong", "a2s_clean", "clean", "a2s_rough2")
 ALICE = "Disney_v4_20_044383_s2"
 
 
