@@ -83,7 +83,8 @@ def main():
     p.add_argument("--samples", default="", help="section 85d: comma list of extra sample suffixes (e.g. _s7,_s2024); per triplet the sample closest to AMT on the confident pixels is used")
     p.add_argument("--drift_gate", action="store_true", help="section 85e: per triplet, AMT alone when ToonCrafter's drift D (mean |ToonCrafter - AMT| on confident pixels) exceeds d, d chosen on validation")
     p.add_argument("--two_sided", action="store_true", help="section 85g: needs --samples; ToonCrafter image = per-pixel median of the samples, weight *= 1 - soft(S > s), S = sample spread, s chosen on validation")
-    p.add_argument("--colour", action="store_true", help="section 85c: colour-match ToonCrafter to AMT's confident surroundings before compositing")
+    p.add_argument("--s", type=float, default=None, help="fixed spread threshold for --two_sided (frozen pipeline; inf = no ToonCrafter-side mask) instead of tuning it on validation")
+    p.add_argument("--colour",action="store_true", help="section 85c: colour-match ToonCrafter to AMT's confident surroundings before compositing")
     a = p.parse_args()
     import lpips
     from DISTS_pytorch import DISTS
@@ -94,7 +95,7 @@ def main():
 
     sfx = [""] + [x for x in a.samples.split(",") if x]
     t = a.t
-    if t is None or a.drift_gate or a.two_sided:
+    if t is None or (a.drift_gate and a.d is None) or (a.two_sided and a.s is None):  # validation only when a threshold is tuned
         cv_ = np.load(a.cache_val)
         vn = json.load(open(a.val_names))
         va = a.val_arm or a.arm
@@ -130,8 +131,8 @@ def main():
         j = int(np.argmax(res))
         dgate = grid[j]
         print(f"validation drift gate: best quantile {qs[j]} d={dgate:.4f} -> {res[j]:.3f}", flush=True)
-    sgate = np.inf
-    if a.two_sided:
+    sgate = a.s if a.s is not None else np.inf
+    if a.two_sided and a.s is None:
         VS = []
         for am, u, tcs, g in V:
             m_ = soft(u > t)
