@@ -17,5 +17,6 @@ for m in ("psnr", "dists"):
         bs = [d[rng.randint(0, len(d), len(d))].mean() for _ in range(2000)]
         out.append(f"L{L} {d.mean():+.{2 if m == 'psnr' else 4}f} [{np.percentile(bs, 2.5):+.{2 if m == 'psnr' else 4}f}, {np.percentile(bs, 97.5):+.{2 if m == 'psnr' else 4}f}]")
     print(m, " | ".join(out))
-i = list(A["names"]).index("Disney_v4_20_044383_s2")
-print(f"Alice psnr {A[a.key_a + '_psnr'][i]:.2f} vs {B[a.key_b + '_psnr'][i]:.2f}")
+if "Disney_v4_20_044383_s2" in list(A["names"]):
+    i = list(A["names"]).index("Disney_v4_20_044383_s2")
+    print(f"Alice psnr {A[a.key_a + '_psnr'][i]:.2f} vs {B[a.key_b + '_psnr'][i]:.2f}")
