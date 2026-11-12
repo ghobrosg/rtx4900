@@ -84,6 +84,7 @@ def main():
     p.add_argument("--drift_gate", action="store_true", help="section 85e: per triplet, AMT alone when ToonCrafter's drift D (mean |ToonCrafter - AMT| on confident pixels) exceeds d, d chosen on validation")
     p.add_argument("--two_sided", action="store_true", help="section 85g: needs --samples; ToonCrafter image = per-pixel median of the samples, weight *= 1 - soft(S > s), S = sample spread, s chosen on validation")
     p.add_argument("--s", type=float, default=None, help="fixed spread threshold for --two_sided (frozen pipeline; inf = no ToonCrafter-side mask) instead of tuning it on validation")
+    p.add_argument("--levels", default="", help="json {name: level} instead of the ATD-12K annotations (section 86d)")
     p.add_argument("--tag", default="", help="suffix of the saved .npz (section 86: '_rife' when the caches hold another base model)")
     p.add_argument("--colour", action="store_true", help="section 85c: colour-match ToonCrafter to AMT's confident surroundings before compositing")
     a = p.parse_args()
@@ -153,7 +154,11 @@ def main():
     ct = np.load(a.cache_test)
     names = json.load(open(a.names))
     base = os.path.join(a.data, "datasets")
-    lv = np.array([json.load(open(os.path.join(base, "test_2k_annotations", n, n + ".json")))["level"] for n in names])
+    if a.levels:  # section 86d: levels from a json (Sakuga tertiles)
+        lj = json.load(open(a.levels))
+        lv = np.array([lj[n] for n in names])
+    else:
+        lv = np.array([json.load(open(os.path.join(base, "test_2k_annotations", n, n + ".json")))["level"] for n in names])
     R = {k: {q: [] for q in ("psnr", "lpips", "dists")} for k in ("amt", "toon", "C0_oracle", "U_comp")}
     share, masks = [], {}
     with torch.no_grad():

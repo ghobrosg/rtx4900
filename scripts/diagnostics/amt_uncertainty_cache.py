@@ -27,7 +27,8 @@ def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("data")
     p.add_argument("--names", required=True)
-    p.add_argument("--split", choices=["test", "val"], default="test")
+    p.add_argument("--split", choices=["test", "val", "sakuga"], default="test")
+    p.add_argument("--sakuga", default="", help="section 86d: Sakuga triplet folder")
     p.add_argument("--amt_dir", required=True)
     p.add_argument("--amt_ckpt", required=True)
     p.add_argument("--out", required=True)
@@ -52,6 +53,8 @@ def main():
             if a.split == "val":
                 it = va[k]
                 i0, i1 = to8(it["i0"])[None].to(dev), to8(it["i1"])[None].to(dev)
+            elif a.split == "sakuga":
+                i0, i1 = (load_rgb(os.path.join(a.sakuga, "triplets", n, f"frame{j}.jpg"))[None].to(dev) for j in (1, 3))
             else:
                 i0, i1 = (load_rgb(os.path.join(base, n, f"frame{j}.png"))[None].to(dev) for j in (1, 3))
             pd = InputPadder(i0.shape, 16)
