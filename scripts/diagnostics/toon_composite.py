@@ -52,6 +52,12 @@ def drift(tc, am, m):
     return float((np.abs(tc - am) * w).sum() / max(w.sum() * 3, 1e-6))
 
 
+def spread(tcs):
+    """Section 85g: per-pixel standard deviation across ToonCrafter samples (mean over RGB, Gaussian sigma 4) and the per-pixel median image."""
+    st = np.stack(tcs)
+    return cv2.GaussianBlur(st.std(0).mean(2), (0, 0), 4), np.median(st, 0)
+
+
 def rd(p):
     return cv2.cvtColor(cv2.imread(p), cv2.COLOR_BGR2RGB).astype(np.float32) / 255.0
 
@@ -73,8 +79,10 @@ def main():
     p.add_argument("--cache_val", default="")
     p.add_argument("--t", type=float, default=None)
     p.add_argument("--save_masks", default="")
+    p.add_argument("--d", type=float, default=None, help="fixed drift-gate threshold (frozen pipeline) instead of tuning it on validation")
     p.add_argument("--samples", default="", help="section 85d: comma list of extra sample suffixes (e.g. _s7,_s2024); per triplet the sample closest to AMT on the confident pixels is used")
     p.add_argument("--drift_gate", action="store_true", help="section 85e: per triplet, AMT alone when ToonCrafter's drift D (mean |ToonCrafter - AMT| on confident pixels) exceeds d, d chosen on validation")
+    p.add_argument("--two_sided", action="store_true", help="section 85g: needs --samples; ToonCrafter image = per-pixel median of the samples, weight *= 1 - soft(S > s), S = sample spread, s chosen on validation")
     p.add_argument("--colour", action="store_true", help="section 85c: colour-match ToonCrafter to AMT's confident surroundings before compositing")
     a = p.parse_args()
     import lpips
@@ -86,7 +94,7 @@ def main():
 
     sfx = [""] + [x for x in a.samples.split(",") if x]
     t = a.t
-    if t is None or a.drift_gate:
+    if t is None or a.drift_gate or a.two_sided:
         cv_ = np.load(a.cache_val)
         vn = json.load(open(a.val_names))
         va = a.val_arm or a.arm
@@ -106,8 +114,8 @@ def main():
         j = int(np.argmax(res))
         t = grid[j]
         print(f"validation ({len(vn)}, arm {va}): AMT {res[-1]:.3f}; best quantile {qs[j]} t={t:.4f} -> {res[j]:.3f}", flush=True)
-    dgate = np.inf
-    if a.drift_gate:
+    dgate = a.d if a.d is not None else np.inf
+    if a.drift_gate and a.d is None:
         VD = []
         for am, u, tcs, g in V:
             m_ = soft(u > t)
@@ -122,6 +130,23 @@ def main():
         j = int(np.argmax(res))
         dgate = grid[j]
         print(f"validation drift gate: best quantile {qs[j]} d={dgate:.4f} -> {res[j]:.3f}", flush=True)
+    sgate = np.inf
+    if a.two_sided:
+        VS = []
+        for am, u, tcs, g in V:
+            m_ = soft(u > t)
+            S_, med = spread(tcs)
+            gated = drift(med, am, m_) > dgate
+            VS.append((am, m_ * (0.0 if gated else 1.0), S_, med, g))
+        alls = np.concatenate([v[2].ravel() for v in VS])
+        qs = list(range(50, 101, 5))
+        grid = [float(np.percentile(alls, q)) for q in qs[:-1]] + [np.inf]
+        res = [np.mean([psnr(comp(med, am, m_ * (1 - soft(S_ > ss)), a.colour), g) for am, m_, S_, med, g in VS]) for ss in grid]
+        for q, ss, r_ in zip(qs, grid, res):
+            print(f"  val spread q{q:3d} s={ss:.4f}: two-sided composite PSNR {r_:.3f}", flush=True)
+        j = int(np.argmax(res))
+        sgate = grid[j]
+        print(f"validation two-sided: best quantile {qs[j]} s={sgate:.4f} -> {res[j]:.3f}", flush=True)
 
     ct = np.load(a.cache_test)
     names = json.load(open(a.names))
@@ -136,9 +161,14 @@ def main():
             tcs = [rd(os.path.join(a.test_dir, n, f"{a.arm}{sf}.png")) for sf in sfx]
             g = rd(os.path.join(a.test_dir, n, "gt.png"))
             mu = soft(u > t)
-            tc = pick(tcs, am, mu)  # with no extra samples: the seed-123 output
+            if a.two_sided:
+                S_, tc = spread(tcs)
+            else:
+                tc = pick(tcs, am, mu)  # with no extra samples: the seed-123 output
             if drift(tc, am, mu) > dgate:
                 mu = np.zeros_like(mu)  # section 85e: ToonCrafter not trusted for this triplet
+            if a.two_sided:
+                mu = mu * (1 - soft(S_ > sgate))
             eo = cv2.GaussianBlur(((tc - g) ** 2).mean(2), (0, 0), 4) < cv2.GaussianBlur(((am - g) ** 2).mean(2), (0, 0), 4)
             mo = soft(eo)
             masks[n] = mu
@@ -172,7 +202,7 @@ def main():
             print(f"  {k:10s} " + " | ".join(parts))
     if ai is not None:
         print(f"\nAlice: U-mask share {share[ai]:.1%}")
-    np.savez(os.path.join(a.test_dir, f"composite_{a.arm}{'_colour' if a.colour else ''}{'_pick' if a.samples else ''}{'_gate' if a.drift_gate else ''}.npz"), names=np.array(names), levels=lv, t=t, share=share, **{f"{k}_{q}": G[k][q] for k in G for q in G[k]})
+    np.savez(os.path.join(a.test_dir, f"composite_{a.arm}{'_colour' if a.colour else ''}{'_pick' if a.samples else ''}{'_gate' if a.drift_gate else ''}{'_2sided' if a.two_sided else ''}.npz"), names=np.array(names), levels=lv, t=t, share=share, **{f"{k}_{q}": G[k][q] for k in G for q in G[k]})
     if a.save_masks:
         np.savez_compressed(a.save_masks, **masks)
 
