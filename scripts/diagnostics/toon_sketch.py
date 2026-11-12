@@ -21,7 +21,7 @@ import numpy as np
 import torch
 from torchvision import transforms
 
-ARMS = ("none", "a2s_rough", "rough", "wrong", "a2s_clean", "clean", "a2s_rough2", "a2s_part", "rough_a2s")  # most important first (amendment: Anime2Sketch arms; section 85: a2s_rough2, a2s_part)
+ARMS = ("none", "a2s_rough", "rough", "wrong", "a2s_clean", "clean", "a2s_rough2", "a2s_part", "rough_a2s", "hand")  # most important first (amendment: Anime2Sketch arms; section 85: a2s_rough2, a2s_part)
 
 
 def read_rgb(path):
@@ -41,6 +41,7 @@ def main():
     p.add_argument("--split", choices=["test", "val", "sakuga"], default="test", help="val: names are validation triplets (held-out training folders), read through the dataset class; rough-sketch seeds 200000 + index")
     p.add_argument("--a2s", default="", help="folder with Anime2Sketch's model.py and sketch_extractor.pth (ToonCrafter's own sketch extractor); enables the a2s_* arms")
     p.add_argument("--seed", type=int, default=123, help="ToonCrafter sampling seed; outputs of seeds other than 123 are saved as ARM_sSEED.png (section 85 sample selection)")
+    p.add_argument("--hand_dir", default="", help="section 90: folder of hand-drawn sketches NAME_trace.png / NAME_keys.png at the 512x320 crop; arm 'hand'")
     p.add_argument("--masks", default="", help="section 85: npz with one 320x512 mask per triplet (key = triplet name); arm a2s_part keeps the a2s_clean sketch only inside it")
     a = p.parse_args()
     names = json.load(open(a.names))
@@ -112,10 +113,21 @@ def main():
                 full[y0:y0 + 320, x0:x0 + 512] = masks[n]
                 mk = cv2.resize(full, (W, H), interpolation=cv2.INTER_LINEAR)
                 grey["a2s_part"] = 1.0 - (1.0 - g) * mk
+        if a.hand_dir:  # section 90: hand-drawn sketch at the 512x320 crop, mapped back to frame size (white outside the crop)
+            hp = [os.path.join(a.hand_dir, f"{n}_{k}.png") for k in ("trace", "keys")]
+            hp = [x for x in hp if os.path.exists(x)]
+            if hp:
+                hs = cv2.imread(hp[0], cv2.IMREAD_GRAYSCALE).astype(np.float32) / 255.0
+                H, W = f2.shape[:2]
+                h2, w2 = (320, int(320 * W / H)) if H <= W else (int(320 * H / W), 320)
+                full = np.ones((h2, w2), np.float32)
+                y0, x0 = int(round((h2 - 320) / 2.0)), int(round((w2 - 512) / 2.0))
+                full[y0:y0 + 320, x0:x0 + 512] = hs
+                grey["hand"] = cv2.resize(full, (W, H), interpolation=cv2.INTER_AREA)
         return f1, f2, f3, sk, grey
 
     for arm in [x for x in ARMS if x in a.arms.split(",")]:  # arm-major: every triplet gets the most important arms first
-        if (arm.startswith("a2s") and a2s is None) or (arm == "a2s_part" and masks is None):
+        if (arm.startswith("a2s") and a2s is None) or (arm == "a2s_part" and masks is None) or (arm == "hand" and not a.hand_dir):
             continue
         for k, n in enumerate(names):
             d = os.path.join(out, n)
