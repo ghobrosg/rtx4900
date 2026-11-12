@@ -21,7 +21,7 @@ import numpy as np
 import torch
 from torchvision import transforms
 
-ARMS = ("none", "a2s_rough", "rough", "wrong", "a2s_clean", "clean", "a2s_rough2", "a2s_part", "rough_a2s", "hand")  # most important first (amendment: Anime2Sketch arms; section 85: a2s_rough2, a2s_part)
+ARMS = ("none", "a2s_rough", "rough", "wrong", "a2s_clean", "clean", "a2s_rough2", "a2s_part", "rough_a2s", "hand", "hand_thin", "hand_a2s")  # most important first (amendment: Anime2Sketch arms; section 85: a2s_rough2, a2s_part)
 
 
 def read_rgb(path):
@@ -124,10 +124,22 @@ def main():
                 y0, x0 = int(round((h2 - 320) / 2.0)), int(round((w2 - 512) / 2.0))
                 full[y0:y0 + 320, x0:x0 + 512] = hs
                 grey["hand"] = cv2.resize(full, (W, H), interpolation=cv2.INTER_AREA)
+                # section 90b: two conversions toward Anime2Sketch's style (thin grey strokes)
+                ink = (grey["hand"] < 0.5).astype(np.uint8)
+                k3 = cv2.getStructuringElement(cv2.MORPH_CROSS, (3, 3))
+                skel, cur = np.zeros_like(ink), ink.copy()
+                while cur.any():  # morphological skeleton
+                    er = cv2.erode(cur, k3)
+                    skel |= cur - cv2.dilate(er, k3)
+                    cur = er
+                thin = cv2.GaussianBlur(cv2.dilate(skel, k3).astype(np.float32), (0, 0), 0.8)
+                grey["hand_thin"] = 1.0 - 0.7 * np.clip(thin / max(float(thin.max()), 1e-6), 0, 1)
+                if a2s is not None:
+                    grey["hand_a2s"] = a2s_sketch((np.repeat(grey["hand"][..., None], 3, 2) * 255 + 0.5).astype(np.uint8))
         return f1, f2, f3, sk, grey
 
     for arm in [x for x in ARMS if x in a.arms.split(",")]:  # arm-major: every triplet gets the most important arms first
-        if (arm.startswith("a2s") and a2s is None) or (arm == "a2s_part" and masks is None) or (arm == "hand" and not a.hand_dir):
+        if (arm.startswith("a2s") and a2s is None) or (arm == "a2s_part" and masks is None) or (arm.startswith("hand") and not a.hand_dir) or (arm == "hand_a2s" and a2s is None):
             continue
         for k, n in enumerate(names):
             d = os.path.join(out, n)

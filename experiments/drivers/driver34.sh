@@ -10,3 +10,8 @@ $PY -W ignore -u $S $R/atd12k_data --names $R/diag_e93/names_hand.json --repo $R
 echo "hand seed $SD done $(date '+%F %T')" >> $L/queue34.log
 done
 bash $R/rtx4900/experiments/drivers/driver33.sh
+# section 90b (appended while running; executes after driver33): style conversions of the hand drawings
+for SD in 123 7 2024; do
+$PY -W ignore -u $S $R/atd12k_data --names $R/diag_e93/names_hand.json --repo $R/rtx4900 --arms hand_thin,hand_a2s --hand_dir $R/human_sketch/drawn --a2s $R/external_dl/anime2sketch --seed $SD --out $R/diag_e93/out > $L/toon90b_hand_s$SD.log 2>&1
+echo "hand conversions seed $SD done $(date '+%F %T')" >> $L/queue34.log
+done
