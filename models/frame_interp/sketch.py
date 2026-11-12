@@ -37,6 +37,26 @@ def roughen(mask, rng, amp=3.0, drop=0.3):
     return cv2.remap(keep.astype(np.float32), xs + s * dx, ys + s * dy, cv2.INTER_LINEAR) > 0.5
 
 
+def roughen_grey(grey, rng, amp=3.0, drop=0.3, ink_thr=0.3):
+    """Section 85: rough version of a GREY sketch (1 = white, dark = lines, e.g. Anime2Sketch) without binarising: stroke components (ink > ink_thr) deleted
+    with probability `drop` together with their faint halo (the deleted strokes dilated by 2 px), the remaining grey ink displaced by the same kind of smooth
+    random field as `roughen`. Returns grey in [0, 1]. (Amendment before any run: at ink > 0.1 the faint halo joined all strokes into one component.)"""
+    h, w = grey.shape
+    ink = (1.0 - grey).astype(np.float32)
+    if drop > 0:
+        n, cc = cv2.connectedComponents((ink > ink_thr).astype(np.uint8), connectivity=8)
+        d = rng.rand(n) < drop
+        d[0] = False
+        gone = cv2.dilate(d[cc].astype(np.uint8), np.ones((5, 5), np.uint8)) > 0
+        ink = np.where(gone, 0.0, ink).astype(np.float32)
+    if amp > 0:
+        dx, dy = (cv2.GaussianBlur(rng.randn(h, w).astype(np.float32), (0, 0), 20) for _ in range(2))
+        s = amp / max(np.abs(dx).max(), np.abs(dy).max(), 1e-6)
+        xs, ys = np.meshgrid(np.arange(w, dtype=np.float32), np.arange(h, dtype=np.float32))
+        ink = cv2.remap(ink, xs + s * dx, ys + s * dy, cv2.INTER_LINEAR)
+    return np.clip(1.0 - ink, 0, 1)
+
+
 def sketch_tensor(mask):
     """boolean H x W mask -> 1 x H x W float tensor, lines = 1, softened with a Gaussian of sigma 1."""
     return torch.from_numpy(cv2.GaussianBlur(mask.astype(np.float32), (0, 0), 1.0))[None]

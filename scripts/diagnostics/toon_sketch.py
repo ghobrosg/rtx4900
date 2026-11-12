@@ -21,7 +21,7 @@ import numpy as np
 import torch
 from torchvision import transforms
 
-ARMS = ("none", "a2s_rough", "rough", "wrong", "a2s_clean", "clean")  # most important first (amendment: Anime2Sketch arms)
+ARMS = ("none", "a2s_rough", "rough", "wrong", "a2s_clean", "clean", "a2s_rough2", "a2s_part")  # most important first (amendment: Anime2Sketch arms; section 85: a2s_rough2, a2s_part)
 
 
 def read_rgb(path):
@@ -38,11 +38,13 @@ def main():
     p.add_argument("--arms", default=",".join(ARMS), help="comma list of arms to run (section 84b runs only 'rough' on validation triplets)")
     p.add_argument("--split", choices=["test", "val"], default="test", help="val: names are validation triplets (held-out training folders), read through the dataset class; rough-sketch seeds 200000 + index")
     p.add_argument("--a2s", default="", help="folder with Anime2Sketch's model.py and sketch_extractor.pth (ToonCrafter's own sketch extractor); enables the a2s_* arms")
+    p.add_argument("--masks", default="", help="section 85: npz with one 320x512 mask per triplet (key = triplet name); arm a2s_part keeps the a2s_clean sketch only inside it")
     a = p.parse_args()
     names = json.load(open(a.names))
     out, data = os.path.abspath(a.out), os.path.abspath(a.data)
     sys.path.insert(0, os.path.abspath(a.repo))
-    from models.frame_interp.sketch import line_mask, roughen
+    from models.frame_interp.sketch import line_mask, roughen, roughen_grey
+    masks = np.load(a.masks) if a.masks else None
     sys.path.insert(0, os.getcwd())
     import scripts.gradio.i2v_test_application as m
     cap, guides = {}, {}
@@ -92,10 +94,19 @@ def main():
             g = a2s_sketch(f2)
             grey["a2s_clean"] = g  # Anime2Sketch output as is (grey strokes)
             sk["a2s_rough"] = roughen(g < 0.5, np.random.RandomState(seed), 3.0, 0.3)  # binarised, then the same degradation and seed as "rough"
+            grey["a2s_rough2"] = roughen_grey(g, np.random.RandomState(seed), 3.0, 0.3)  # section 85: grey strokes kept, same degradation and seed
+            if masks is not None and n in masks:  # section 85: sketch only inside the uncertainty mask (given at the 512x320 crop; mapped back to the frame)
+                H, W = g.shape
+                h2, w2 = (320, int(320 * W / H)) if H <= W else (int(320 * H / W), 320)  # torchvision Resize(320) sizes
+                full = np.zeros((h2, w2), np.float32)
+                y0, x0 = int(round((h2 - 320) / 2.0)), int(round((w2 - 512) / 2.0))  # torchvision CenterCrop offsets
+                full[y0:y0 + 320, x0:x0 + 512] = masks[n]
+                mk = cv2.resize(full, (W, H), interpolation=cv2.INTER_LINEAR)
+                grey["a2s_part"] = 1.0 - (1.0 - g) * mk
         return f1, f2, f3, sk, grey
 
     for arm in [x for x in ARMS if x in a.arms.split(",")]:  # arm-major: every triplet gets the most important arms first
-        if arm.startswith("a2s") and a2s is None:
+        if (arm.startswith("a2s") and a2s is None) or (arm == "a2s_part" and masks is None):
             continue
         for k, n in enumerate(names):
             d = os.path.join(out, n)

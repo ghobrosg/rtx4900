@@ -1,0 +1,132 @@
+"""Uncertainty-guided compositing of AMT and ToonCrafter + sketch (RESEARCH_LOG.md section 85). Runs in the project venv; uses cached AMT outputs and maps.
+
+composite = m * ToonCrafter + (1 - m) * AMT at the 512x320 crop. Masks:
+  oracle (C0, upper bound, uses the ground truth): per-pixel lower error (squared error averaged over RGB, smoothed with sigma 4) -> ToonCrafter;
+  U (C1 / C2 / C3, no ground truth): AMT's own uncertainty U > t (cache from `amt_uncertainty_cache.py`).
+Both are dilated by 7 px and feathered (Gaussian sigma 3). t is chosen on the validation triplets by maximising the composite's mean PSNR over the U
+quantiles 50, 55, ..., 100% of all validation pixels (100% = AMT alone), then applied unchanged to the test triplets (`--t` fixes it instead, e.g. to
+reuse C1's threshold for the partial-sketch arm). Reports per level with paired bootstrap CIs (2,000 resamples) against AMT and against the standalone
+ToonCrafter arm, the falling Alice, and the masked share of the frame. `--save_masks` writes the test masks (for the a2s_part arm of `toon_sketch.py`).
+usage: python -I scripts/diagnostics/toon_composite.py ATD12K_DATA --arm a2s_clean --test_dir ../diag_e87/out --names ../diag_e87/names.json
+       --val_dir ../diag_e87/out_val --val_names ../diag_e87/names_val.json --cache_test ../diag_e88/amt_test.npz --cache_val ../diag_e88/amt_val.npz
+"""
+import argparse
+import json
+import os
+
+import cv2
+import numpy as np
+import torch
+
+ALICE = "Disney_v4_20_044383_s2"
+KER = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (15, 15))
+
+
+def soft(binary):
+    return np.clip(cv2.GaussianBlur(cv2.dilate(binary.astype(np.uint8), KER).astype(np.float32), (0, 0), 3), 0, 1)
+
+
+def rd(p):
+    return cv2.cvtColor(cv2.imread(p), cv2.COLOR_BGR2RGB).astype(np.float32) / 255.0
+
+
+def psnr(o, g):
+    return float(10 * np.log10(1.0 / max(((o - g) ** 2).mean(), 1e-10)))
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("data")
+    p.add_argument("--arm", required=True)
+    p.add_argument("--test_dir", required=True)
+    p.add_argument("--names", required=True)
+    p.add_argument("--val_dir", default="")
+    p.add_argument("--val_names", default="")
+    p.add_argument("--val_arm", default="", help="arm used on validation for tuning (default: --arm)")
+    p.add_argument("--cache_test", required=True)
+    p.add_argument("--cache_val", default="")
+    p.add_argument("--t", type=float, default=None)
+    p.add_argument("--save_masks", default="")
+    a = p.parse_args()
+    import lpips
+    from DISTS_pytorch import DISTS
+    dev = torch.device("cuda")
+    lp = lpips.LPIPS(net="alex", verbose=False).to(dev).eval()
+    dd = DISTS().to(dev).eval()
+    T = lambda x: torch.from_numpy(x).permute(2, 0, 1)[None].to(dev)
+
+    t = a.t
+    if t is None:
+        cv_ = np.load(a.cache_val)
+        vn = json.load(open(a.val_names))
+        va = a.val_arm or a.arm
+        V = [(cv_[f"amt_{n}"].astype(np.float32) / 255.0, cv_[f"u_{n}"].astype(np.float32), rd(os.path.join(a.val_dir, n, f"{va}.png")), rd(os.path.join(a.val_dir, n, "gt.png"))) for n in vn]
+        allu = np.concatenate([v[1].ravel() for v in V])
+        qs = list(range(50, 101, 5))
+        grid = [float(np.percentile(allu, q)) for q in qs[:-1]] + [np.inf]
+        res = []
+        for q, tt in zip(qs, grid):
+            ps = []
+            for am, u, tc, g in V:
+                m = soft(u > tt)[..., None]
+                ps.append(psnr(m * tc + (1 - m) * am, g))
+            res.append(np.mean(ps))
+            print(f"  val q{q:3d} t={tt:.4f}: composite PSNR {np.mean(ps):.3f}", flush=True)
+        j = int(np.argmax(res))
+        t = grid[j]
+        print(f"validation ({len(vn)}, arm {va}): AMT {res[-1]:.3f}; best quantile {qs[j]} t={t:.4f} -> {res[j]:.3f}", flush=True)
+
+    ct = np.load(a.cache_test)
+    names = json.load(open(a.names))
+    base = os.path.join(a.data, "datasets")
+    lv = np.array([json.load(open(os.path.join(base, "test_2k_annotations", n, n + ".json")))["level"] for n in names])
+    R = {k: {q: [] for q in ("psnr", "lpips", "dists")} for k in ("amt", "toon", "C0_oracle", "U_comp")}
+    share, masks = [], {}
+    with torch.no_grad():
+        for n in names:
+            am = ct[f"amt_{n}"].astype(np.float32) / 255.0
+            u = ct[f"u_{n}"].astype(np.float32)
+            tc = rd(os.path.join(a.test_dir, n, f"{a.arm}.png"))
+            g = rd(os.path.join(a.test_dir, n, "gt.png"))
+            eo = cv2.GaussianBlur(((tc - g) ** 2).mean(2), (0, 0), 4) < cv2.GaussianBlur(((am - g) ** 2).mean(2), (0, 0), 4)
+            mo = soft(eo)[..., None]
+            mu = soft(u > t)
+            masks[n] = mu
+            share.append(float(mu.mean()))
+            mu = mu[..., None]
+            for k, o in (("amt", am), ("toon", tc), ("C0_oracle", mo * tc + (1 - mo) * am), ("U_comp", mu * tc + (1 - mu) * am)):
+                o = np.ascontiguousarray(o.astype(np.float32))
+                R[k]["psnr"].append(psnr(o, g))
+                ot, gt_ = T(o), T(g)
+                R[k]["lpips"].append(lp(ot * 2 - 1, gt_ * 2 - 1).item())
+                R[k]["dists"].append(dd(ot, gt_).item())
+    G = {k: {q: np.array(v) for q, v in R[k].items()} for k in R}
+    share = np.array(share)
+    rng = np.random.RandomState(0)
+    ci = lambda d: np.percentile([d[rng.randint(0, len(d), len(d))].mean() for _ in range(2000)], [2.5, 97.5])
+    print(f"\ntest, arm {a.arm}, t={t:.4f}; U-mask share of the frame per level: " + ", ".join(f"L{l} {share[lv == l].mean():.1%}" for l in (0, 1, 2)))
+    print(f"{'method':10s} " + " | ".join(f"L{l} PSNR / LPIPS / DISTS" for l in (0, 1, 2)) + " | Alice")
+    ai = names.index(ALICE) if ALICE in names else None
+    for k in G:
+        print(f"{k:10s} " + " | ".join(f"{G[k]['psnr'][lv == l].mean():.2f} / {G[k]['lpips'][lv == l].mean():.4f} / {G[k]['dists'][lv == l].mean():.4f}" for l in (0, 1, 2))
+              + (f" | {G[k]['psnr'][ai]:.2f} / {G[k]['lpips'][ai]:.4f} / {G[k]['dists'][ai]:.4f}" if ai is not None else ""))
+    for ref in ("amt", "toon"):
+        print(f"\nminus {ref} (95% CI):")
+        for k in ("C0_oracle", "U_comp"):
+            parts = []
+            for l in (0, 1, 2):
+                m = lv == l
+                for q, fmt in (("psnr", "+.2f"), ("dists", "+.4f")):
+                    d = (G[k][q] - G[ref][q])[m]
+                    lo, hi = ci(d)
+                    parts.append(f"L{l} {q} {d.mean():{fmt}} [{lo:{fmt}}, {hi:{fmt}}]")
+            print(f"  {k:10s} " + " | ".join(parts))
+    if ai is not None:
+        print(f"\nAlice: U-mask share {share[ai]:.1%}")
+    np.savez(os.path.join(a.test_dir, f"composite_{a.arm}.npz"), names=np.array(names), levels=lv, t=t, share=share, **{f"{k}_{q}": G[k][q] for k in G for q in G[k]})
+    if a.save_masks:
+        np.savez_compressed(a.save_masks, **masks)
+
+
+if __name__ == "__main__":
+    main()
