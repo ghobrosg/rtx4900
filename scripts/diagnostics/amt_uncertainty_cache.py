@@ -28,6 +28,7 @@ def main():
     p.add_argument("data")
     p.add_argument("--names", required=True)
     p.add_argument("--split", choices=["test", "val", "sakuga"], default="test")
+    p.add_argument("--ext", default="jpg")
     p.add_argument("--sakuga", default="", help="section 86d: Sakuga triplet folder")
     p.add_argument("--amt_dir", required=True)
     p.add_argument("--amt_ckpt", required=True)
@@ -54,7 +55,7 @@ def main():
                 it = va[k]
                 i0, i1 = to8(it["i0"])[None].to(dev), to8(it["i1"])[None].to(dev)
             elif a.split == "sakuga":
-                i0, i1 = (load_rgb(os.path.join(a.sakuga, "triplets", n, f"frame{j}.jpg"))[None].to(dev) for j in (1, 3))
+                i0, i1 = (load_rgb(os.path.join(a.sakuga, "triplets", n, f"frame{j}.{a.ext}"))[None].to(dev) for j in (1, 3))
             else:
                 i0, i1 = (load_rgb(os.path.join(base, n, f"frame{j}.png"))[None].to(dev) for j in (1, 3))
             pd = InputPadder(i0.shape, 16)
@@ -67,6 +68,8 @@ def main():
             u = cv2.GaussianBlur(np.abs(outs[1] - outs[2]).mean(2), (0, 0), 4)
             res[f"amt_{n}"] = (outs[0] * 255 + 0.5).astype(np.uint8)
             res[f"u_{n}"] = u.astype(np.float16)
+            k0, k1 = (tf(x[0]).permute(1, 2, 0).cpu().numpy() for x in (i0, i1))  # section 87: static map of the key frames
+            res[f"s_{n}"] = cv2.GaussianBlur(np.abs(k0 - k1).max(2), (0, 0), 2).astype(np.float16)
             if k % 20 == 0:
                 print(f"{k + 1}/{len(names)} {n}: mean U {u.mean():.4f}", flush=True)
     np.savez_compressed(a.out, **res)

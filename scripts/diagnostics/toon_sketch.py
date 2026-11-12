@@ -37,6 +37,7 @@ def main():
     p.add_argument("--control_scale", type=float, default=0.6)
     p.add_argument("--arms", default=",".join(ARMS), help="comma list of arms to run (section 84b runs only 'rough' on validation triplets)")
     p.add_argument("--sakuga", default="", help="section 86d: Sakuga triplet folder (with --split sakuga; frames triplets/NAME/frame{1,2,3}.jpg)")
+    p.add_argument("--ext", default="jpg", help="frame file extension for --split sakuga (png for the section-89 clip)")
     p.add_argument("--split", choices=["test", "val", "sakuga"], default="test", help="val: names are validation triplets (held-out training folders), read through the dataset class; rough-sketch seeds 200000 + index")
     p.add_argument("--a2s", default="", help="folder with Anime2Sketch's model.py and sketch_extractor.pth (ToonCrafter's own sketch extractor); enables the a2s_* arms")
     p.add_argument("--seed", type=int, default=123, help="ToonCrafter sampling seed; outputs of seeds other than 123 are saved as ARM_sSEED.png (section 85 sample selection)")
@@ -88,7 +89,7 @@ def main():
             f1, f2, f3 = to8(it["i0"]), to8(it["gt"]), to8(it["i1"])
             seed = 200000 + names.index(n)
         elif a.split == "sakuga":
-            f1, f2, f3 = (read_rgb(os.path.join(a.sakuga, "triplets", n, f"frame{i}.jpg")) for i in (1, 2, 3))
+            f1, f2, f3 = (read_rgb(os.path.join(a.sakuga, "triplets", n, f"frame{i}.{a.ext}")) for i in (1, 2, 3))
             seed = 300000 + names.index(n)
         else:
             f1, f2, f3 = (read_rgb(os.path.join(base, n, f"frame{i}.png")) for i in (1, 2, 3))

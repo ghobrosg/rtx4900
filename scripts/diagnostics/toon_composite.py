@@ -46,6 +46,15 @@ def pick(cands, am, m):
     return min(cands, key=lambda c: float((np.abs(c - am) * w).sum() / max(w.sum() * 3, 1e-6)))
 
 
+def sdrift(tc, am, m, s0, e):
+    """Section 87: mean |ToonCrafter - AMT| over STATIC pixels (key-frame difference s0 < e) outside the mask; -inf (never gated) if < 1% static."""
+    st = (s0 < e).astype(np.float32)
+    if st.mean() < 0.01:
+        return -np.inf
+    w = (st * (1 - m))[..., None]
+    return float((np.abs(tc - am) * w).sum() / max(w.sum() * 3, 1e-6))
+
+
 def drift(tc, am, m):
     """Section 85e: mean |ToonCrafter - AMT| over the confident pixels (weight 1 - m)."""
     w = (1 - m)[..., None]
@@ -84,6 +93,9 @@ def main():
     p.add_argument("--drift_gate", action="store_true", help="section 85e: per triplet, AMT alone when ToonCrafter's drift D (mean |ToonCrafter - AMT| on confident pixels) exceeds d, d chosen on validation")
     p.add_argument("--two_sided", action="store_true", help="section 85g: needs --samples; ToonCrafter image = per-pixel median of the samples, weight *= 1 - soft(S > s), S = sample spread, s chosen on validation")
     p.add_argument("--s", type=float, default=None, help="fixed spread threshold for --two_sided (frozen pipeline; inf = no ToonCrafter-side mask) instead of tuning it on validation")
+    p.add_argument("--static_gate", action="store_true", help="section 87: replaces the drift gate; drift measured on static pixels (key-frame difference < --static_e) outside the mask; needs s_<name> in the caches")
+    p.add_argument("--static_e", type=float, default=0.03)
+    p.add_argument("--ds", type=float, default=None, help="fixed static-gate threshold instead of tuning it on validation")
     p.add_argument("--levels", default="", help="json {name: level} instead of the ATD-12K annotations (section 86d)")
     p.add_argument("--tag", default="", help="suffix of the saved .npz (section 86: '_rife' when the caches hold another base model)")
     p.add_argument("--colour", action="store_true", help="section 85c: colour-match ToonCrafter to AMT's confident surroundings before compositing")
@@ -97,7 +109,7 @@ def main():
 
     sfx = [""] + [x for x in a.samples.split(",") if x]
     t = a.t
-    if t is None or (a.drift_gate and a.d is None) or (a.two_sided and a.s is None):  # validation only when a threshold is tuned
+    if t is None or (a.drift_gate and a.d is None) or (a.two_sided and a.s is None) or (a.static_gate and a.ds is None):  # validation only when a threshold is tuned
         cv_ = np.load(a.cache_val)
         vn = json.load(open(a.val_names))
         va = a.val_arm or a.arm
@@ -150,6 +162,22 @@ def main():
         j = int(np.argmax(res))
         sgate = grid[j]
         print(f"validation two-sided: best quantile {qs[j]} s={sgate:.4f} -> {res[j]:.3f}", flush=True)
+    sdg = a.ds if a.ds is not None else np.inf
+    if a.static_gate and a.ds is None:  # section 87: tune the static-gate threshold on validation
+        VD = []
+        for (am, u, tcs, g), n in zip(V, vn):
+            m_ = soft(u > t)
+            tc_ = spread(tcs)[1] if a.two_sided else pick(tcs, am, m_)
+            VD.append((sdrift(tc_, am, m_, cv_[f"s_{n}"].astype(np.float32), a.static_e), psnr(comp(tc_, am, m_, a.colour), g), psnr(am, g)))
+        vd = np.array([x[0] for x in VD])
+        qs = list(range(50, 101, 5))
+        grid = [float(np.percentile(vd[np.isfinite(vd)], q)) for q in qs[:-1]] + [np.inf]
+        res = [np.mean([pc if d_ <= dd_ else pa for d_, pc, pa in VD]) for dd_ in grid]
+        for q, dd_, r_ in zip(qs, grid, res):
+            print(f"  val static gate q{q:3d} ds={dd_:.4f}: gated composite PSNR {r_:.3f}", flush=True)
+        j = int(np.argmax(res))
+        sdg = grid[j]
+        print(f"validation static gate: best quantile {qs[j]} ds={sdg:.4f} -> {res[j]:.3f}; triplets with < 1% static pixels: {int(np.isinf(vd).sum())}", flush=True)
 
     ct = np.load(a.cache_test)
     names = json.load(open(a.names))
@@ -172,7 +200,7 @@ def main():
                 S_, tc = spread(tcs)
             else:
                 tc = pick(tcs, am, mu)  # with no extra samples: the seed-123 output
-            if drift(tc, am, mu) > dgate:
+            if (sdrift(tc, am, mu, ct[f"s_{n}"].astype(np.float32), a.static_e) > sdg) if a.static_gate else (drift(tc, am, mu) > dgate):
                 mu = np.zeros_like(mu)  # section 85e: ToonCrafter not trusted for this triplet
             if a.two_sided:
                 mu = mu * (1 - soft(S_ > sgate))
@@ -209,7 +237,7 @@ def main():
             print(f"  {k:10s} " + " | ".join(parts))
     if ai is not None:
         print(f"\nAlice: U-mask share {share[ai]:.1%}")
-    np.savez(os.path.join(a.test_dir, f"composite_{a.arm}{'_colour' if a.colour else ''}{'_pick' if a.samples else ''}{'_gate' if a.drift_gate else ''}{'_2sided' if a.two_sided else ''}{a.tag}.npz"), names=np.array(names), levels=lv, t=t, share=share, **{f"{k}_{q}": G[k][q] for k in G for q in G[k]})
+    np.savez(os.path.join(a.test_dir, f"composite_{a.arm}{'_colour' if a.colour else ''}{'_pick' if a.samples else ''}{'_gate' if a.drift_gate else ''}{'_2sided' if a.two_sided else ''}{'_static' if a.static_gate else ''}{a.tag}.npz"), names=np.array(names), levels=lv, t=t, share=share, **{f"{k}_{q}": G[k][q] for k in G for q in G[k]})
     if a.save_masks:
         np.savez_compressed(a.save_masks, **masks)
 
