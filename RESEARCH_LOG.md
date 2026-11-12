@@ -2705,3 +2705,8 @@ AMT: 33.37 / 30.01 / 26.93, DISTS L2 0.0862, Alice 20.51. Time = 19.5 s per samp
 
 ## 2026-11-12 — RESULTS FROZEN
 Sections 88 and 90b were the last pre-registered runs. No further experiments before the poster; every claim on the poster and in the report comes from sections up to 90b. Anything new after this point is labelled exploratory.
+
+### Section 88b (pre-registered before any run; an approved exception to the freeze, the last run before the poster): samples curve on fresh test set 2
+Section 88 was on the development test set (set 1). To state it on the poster, it is repeated on test set 2 (`diag_e89`, 92 triplets, already used once for the 85f confirmation but never for choosing anything about k). Five extra ToonCrafter + a2s_clean samples with seeds 11, 42, 99, 314, 2718 (same driver as 85f), then the frozen pipeline (t 0.0293, d 0.0206, s inf) with the median of the first k seeds, k = 1, 2, 3, 5, 8, scored exactly as in section 88.
+**Predictions.** P-88b (PSNR): on the hardest class, the composite with k = 8 beats the composite with k = 3 (paired difference, 95% bootstrap CI above zero). P-88c (perceptual): on the hardest class, the k = 8 minus k = 3 DISTS difference CI includes zero or favours k = 3 (the extra PSNR is averaging, not better drawing). Expected: both hold (about 75% each), from section 88.
+**Decision rule.** The poster may say "more samples raise PSNR on unseen frames" only if P-88b holds, and "but the perceptual gain does not grow" only if P-88c holds; otherwise the samples curve is shown as development-set only. The pipeline stays at k = 3 whatever happens. After this the results are frozen again.
