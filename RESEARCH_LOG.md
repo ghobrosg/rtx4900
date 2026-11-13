@@ -2710,3 +2710,21 @@ Sections 88 and 90b were the last pre-registered runs. No further experiments be
 Section 88 was on the development test set (set 1). To state it on the poster, it is repeated on test set 2 (`diag_e89`, 92 triplets, already used once for the 85f confirmation but never for choosing anything about k). Five extra ToonCrafter + a2s_clean samples with seeds 11, 42, 99, 314, 2718 (same driver as 85f), then the frozen pipeline (t 0.0293, d 0.0206, s inf) with the median of the first k seeds, k = 1, 2, 3, 5, 8, scored exactly as in section 88.
 **Predictions.** P-88b (PSNR): on the hardest class, the composite with k = 8 beats the composite with k = 3 (paired difference, 95% bootstrap CI above zero). P-88c (perceptual): on the hardest class, the k = 8 minus k = 3 DISTS difference CI includes zero or favours k = 3 (the extra PSNR is averaging, not better drawing). Expected: both hold (about 75% each), from section 88.
 **Decision rule.** The poster may say "more samples raise PSNR on unseen frames" only if P-88b holds, and "but the perceptual gain does not grow" only if P-88c holds; otherwise the samples curve is shown as development-set only. The pipeline stays at k = 3 whatever happens. After this the results are frozen again.
+
+### Section 88b result: samples curve on test set 2; P-88b HOLDS (narrowly), P-88c HOLDS (`diag_e89/score_88b_k{1,2,3,5,8}.txt`, `diff_88b_k8_vs_k3.txt`)
+Scored exactly as section 88 (frozen t, d, s = inf; median of the first k seeds). Reproduction check passes: k = 3 equals section 85f (+0.16 / +1.51 / +2.29, DISTS L2 -0.0137). Time per sample per frame about 20 s (queue35: 1,800-1,840 s per seed of 92 frames).
+
+| k | composite minus AMT, PSNR L0 / L1 / L2 (95% CI on L2) | DISTS L2 minus AMT | median ToonCrafter alone, PSNR L0 / L1 / L2 | its DISTS L2 |
+|---|---|---|---|---|
+| 1 | -0.72 / +1.08 / +0.84 [+0.08, +1.65] | -0.0117 | 30.68 / 29.08 / 28.56 | 0.0593 |
+| 2 | -0.12 / +1.31 / +1.59 [+0.85, +2.32] | -0.0081 | 31.80 / 29.60 / 29.77 | 0.0666 |
+| 3 | +0.16 / +1.51 / +2.29 [+1.59, +3.02] | -0.0137 | 32.28 / 30.02 / 30.68 | 0.0574 |
+| 5 | +0.39 / +1.88 / +2.58 [+1.90, +3.27] | -0.0138 | 32.81 / 30.68 / 31.27 | 0.0586 |
+| 8 | +0.68 / +2.18 / +2.85 [+2.20, +3.52] | -0.0133 | 33.26 / 31.24 / 31.82 | 0.0616 |
+
+AMT: 33.11 / 28.36 / 27.98, DISTS L2 0.0718.
+**Paired k = 8 minus k = 3 (composite):** PSNR L0 +0.52 [+0.29, +0.77], L1 +0.67 [+0.24, +1.15], **L2 +0.56 [+0.01, +1.06]**; DISTS L2 **+0.0003 [-0.0016, +0.0023]**. Median ToonCrafter alone, k = 8 minus k = 3: PSNR L2 +1.14 [+0.55, +1.67], DISTS L2 +0.0043 [+0.0012, +0.0072] (perceptually WORSE with more samples).
+**Scoring.** P-88b HOLDS, but only just (lower CI bound +0.01 dB). P-88c HOLDS (DISTS CI includes zero; for the generator alone, more samples make DISTS worse). **Decision (pre-registered):** the poster may say "more samples raise PSNR on unseen frames, but the perceptual gain does not grow", and must give the size honestly: on fresh frames 3 -> 8 samples adds about +0.6 dB on the hardest class (development set: about +0.9), at 2.7x the generator time. The pipeline stays at k = 3. The dev-set curve overstated the gains at every k (e.g. k = 1: +1.66 dev vs +0.84 fresh), which is another reason fresh-set numbers are the ones to report.
+
+## 2026-11-12 — RESULTS FROZEN AGAIN (after 88b)
+No further experiments before the poster. Every poster and report claim comes from sections up to 88b. Anything new after this point is labelled exploratory.
