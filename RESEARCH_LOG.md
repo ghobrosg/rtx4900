@@ -2728,3 +2728,6 @@ AMT: 33.11 / 28.36 / 27.98, DISTS L2 0.0718.
 
 ## 2026-11-12 — RESULTS FROZEN AGAIN (after 88b)
 No further experiments before the poster. Every poster and report claim comes from sections up to 88b. Anything new after this point is labelled exploratory.
+
+### Poster figure (not an experiment; results stay frozen): three random unseen examples
+For the practice poster, three hard (level-2) triplets of fresh test set 2 were drawn with numpy RandomState(20261113).choice over all level-2 names, without replacement and with no re-draws, and shown as AMT | frozen composite | truth, cropped (120 x 192 px) where U inside the repainted mask is largest. Whole-frame PSNR: Disney_v4_19_000732_s2 36.24 -> 39.36 (+3.12), Japan_v2_2_119006_s2 34.71 -> 32.34 (-2.37; ToonCrafter shifts a railing), Disney_v4_21_022277_s1 24.85 -> 28.45 (+3.60). The loss is shown on the poster. Script `presentation/poster/make_poster_figs.py` (outside the repository; ATD-12K frames).
