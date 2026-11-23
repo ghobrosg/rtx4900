@@ -2762,3 +2762,12 @@ Pipeline minus AMT on the 9 hard drawn frames (paired, 95% CI): raw hand -1.76, 
 **Decision rule.** "The pipeline works with real animators' sketches (one dataset of professional line-art keyframes)" only if P-92a or P-92b holds AND that arm's hardest-tertile DISTS is not worse than AMT's (mean); the claim names the arm (raw sketch, or sketch passed through Anime2Sketch). If both fail: the hand-drawn-sketch limitation stands, now with professional drawings too. Every arm is reported. Caveats fixed now: these are production line-art keyframes (cleaner than a quick sketch), one dataset, 90 triplets, thresholds carried over from ATD-12K unchanged.
 
 **Section 92 amendment (before any ToonCrafter generation or scoring):** 12 of the 90 drawn sketches (all from the work "dogmatism") are stored as light lines on a black background. Format normalisation, fixed now: a sketch whose median grey value is below 128 is inverted (dark lines on white) before it is used in sk_raw and sk_a2s. No other change. Triplets drawn: 90 from 10 works (rejected while drawing: 61 not wide, 49 held drawings); AMT crop PSNR tertile cuts 19.65 / 24.25 dB, mean AMT PSNR per tertile 31.12 / 22.54 / 15.45.
+
+### 91 result, synthetic part (P-91e), 2026-11-23
+
+45 hard test-set-2 triplets, synthetic tracings (made from A2S of the true frame, 0.5 px median line offset), frozen pipeline, median of seeds 123 / 7 / 2024 (`diag_e94/score_syn_tr.txt`, `score_syn_raw.txt`, `diff_syn_tr_vs_raw.txt`). AMT 27.98 dB / DISTS 0.0718.
+- syn_tr (translated) pipeline minus AMT: PSNR **+0.03 [-0.49, +0.52]**, DISTS -0.0012 [-0.0051, +0.0019]. ToonCrafter alone 27.53.
+- syn_raw (tracing fed directly) pipeline minus AMT: PSNR **-0.73 [-1.43, -0.09]**, DISTS +0.0055 [-0.0001, +0.0105].
+- syn_tr minus syn_raw: PSNR **+0.76 [+0.12, +1.48]**, DISTS **-0.0066 [-0.0106, -0.0025]**.
+
+**P-91e fails** (it needed both): the translator beats feeding the tracing directly, but even with near-perfect synthetic tracings it only ties AMT. So the translator recovers part of the loss, not all of it, even with no wobble at all: this is not only a drawing-quality problem. **Section 91 overall: the human-sketch claim is not made.** What can be said: "a learned translator consistently narrows the gap between traced sketches and the simulated sketch (+1.07 dB real, +0.76 dB synthetic), but traced sketches still do not beat AMT." Section 92 (real animators' sketches, Anita) is unaffected and is running.
