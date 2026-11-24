@@ -2771,3 +2771,26 @@ Pipeline minus AMT on the 9 hard drawn frames (paired, 95% CI): raw hand -1.76, 
 - syn_tr minus syn_raw: PSNR **+0.76 [+0.12, +1.48]**, DISTS **-0.0066 [-0.0106, -0.0025]**.
 
 **P-91e fails** (it needed both): the translator beats feeding the tracing directly, but even with near-perfect synthetic tracings it only ties AMT. So the translator recovers part of the loss, not all of it, even with no wobble at all: this is not only a drawing-quality problem. **Section 91 overall: the human-sketch claim is not made.** What can be said: "a learned translator consistently narrows the gap between traced sketches and the simulated sketch (+1.07 dB real, +0.76 dB synthetic), but traced sketches still do not beat AMT." Section 92 (real animators' sketches, Anita) is unaffected and is running.
+
+### 92 result, 2026-11-24
+
+Frozen pipeline (AMT-S crop512, U mask t = 0.0293, drift gate d = 0.0206, median of seeds 123 / 7 / 2024), 90 Anita triplets from 10 works, tertiles of AMT crop PSNR. Run paused by the user at 19:40 on 2026-11-23 and resumed 11:19 on 2026-11-24 (`driver38.sh`, skips complete runs; the interrupted sk_a2s seed-2024 and sk_raw seed-123 runs were redone; all 810 outputs present). Files: `diag_e95/score_{sk_a2s,sk_raw,gt_a2s}.txt`, `diag_e95/diffs_92.txt`.
+
+PSNR / DISTS per tertile (0 easiest, 2 hardest):
+
+| | L0 | L1 | L2 |
+|---|---|---|---|
+| AMT | 31.10 / 0.0806 | 22.54 / 0.1181 | 15.45 / 0.1766 |
+| pipeline, sk_a2s | 30.29 / 0.0743 | 23.78 / 0.1079 | 16.60 / 0.1585 |
+| pipeline, sk_raw | 30.39 / 0.0767 | 23.50 / 0.1089 | 16.74 / 0.1572 |
+| pipeline, gt_a2s (reference) | 30.66 / 0.0726 | 24.62 / 0.1016 | 17.13 / 0.1581 |
+
+Pipeline minus AMT, paired, 95% CI:
+- sk_a2s: L0 -0.81 [-3.49, +0.87] | L1 **+1.24 [+0.71, +1.84]** | L2 **+1.14 [+0.56, +1.79]**; L2 DISTS **-0.0181 [-0.0335, -0.0051]**.
+- sk_raw: L0 -0.71 [-3.56, +1.07] | L1 **+0.96 [+0.38, +1.57]** | L2 **+1.28 [+0.41, +2.19]**; L2 DISTS **-0.0193 [-0.0389, -0.0019]**.
+- gt_a2s: L0 -0.44 [-3.17, +1.28] | L1 +2.08 [+1.60, +2.59] | L2 +1.68 [+1.02, +2.34]; L2 DISTS -0.0185 [-0.0300, -0.0083].
+Between conditions (PSNR): sk_raw minus sk_a2s L2 +0.14 [-0.50, +0.84]; sk_raw minus gt_a2s L2 -0.39 [-1.21, +0.34]; sk_a2s minus gt_a2s L2 -0.53 [-1.13, +0.04].
+
+**P-92a holds** (sk_a2s L2 +1.14, CI above zero). **P-92b holds** (sk_raw L2 +1.28, CI above zero). **P-92c holds** (better arm sk_raw is 0.39 dB below gt_a2s at L2, within 1 dB). **P-92d fails** (sk_a2s loses 0.81 dB mean at L0, more than 0.5; CI wide, [-3.49, +0.87], gt_a2s also loses 0.44 there).
+**Decision (pre-registered): the claim is made.** "The frozen pipeline works with real animators' sketches: on 90 triplets of professional line-art keyframes (Anita dataset, 10 works, unseen by every model), it beats AMT on the hardest third by +1.28 dB with the raw sketch and +1.14 dB with the sketch passed through Anime2Sketch, with better DISTS, and comes within 0.4 dB of the simulated sketch." The raw sketch needs no Anime2Sketch step (the two arms do not differ). Caveats as fixed in advance: production line art (cleaner than a quick sketch), one dataset, 90 triplets, thresholds carried over from ATD-12K unchanged; and on the easiest third the pipeline costs a little on average (P-92d fails), so the gain is for hard motion.
+**Exploratory, not a claim (seen after scoring):** ToonCrafter alone beats the composite on the hardest third in every arm (sk_a2s 18.27 vs 16.60, sk_raw 18.63 vs 16.74, gt_a2s 21.27 vs 17.13), so on Anita the mask/gate keeps too much of AMT, as on Sakuga (section 86d). Not tuned on Anita: these 90 triplets are a test set.
