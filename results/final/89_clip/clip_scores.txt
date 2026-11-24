@@ -1,0 +1,5 @@
+48 dropped frames; masked share mean 0.1%, gated 46
+  amt          PSNR 35.13 (min 25.80) | flicker proxy mean 3.38/255, max 12.07/255, mean frame-to-frame change 2.66/255
+  toon_median  PSNR 22.28 (min 14.82) | flicker proxy mean 15.55/255, max 44.60/255, mean frame-to-frame change 9.85/255
+  composite    PSNR 35.14 (min 25.80) | flicker proxy mean 3.38/255, max 12.07/255, mean frame-to-frame change 2.66/255
+videos in ../diag_e92/videos (left to right in side_by_side: AMT | composite | median ToonCrafter)

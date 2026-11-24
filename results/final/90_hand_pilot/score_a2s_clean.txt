@@ -1,0 +1,22 @@
+  print(f"\ntest, arm {a.arm}, t={t:.4f}; U-mask share of the frame per level: " + ", ".join(f"L{l} {share[lv == l].mean():.1%}" for l in (0, 1, 2)))
+  ret = ret.dtype.type(ret / rcount)
+  print(f"{k:10s} " + " | ".join(f"{G[k]['psnr'][lv == l].mean():.2f} / {G[k]['lpips'][lv == l].mean():.4f} / {G[k]['dists'][lv == l].mean():.4f}" for l in (0, 1, 2))
+  ci = lambda d: np.percentile([d[rng.randint(0, len(d), len(d))].mean() for _ in range(2000)], [2.5, 97.5])
+  parts.append(f"L{l} {q} {d.mean():{fmt}} [{lo:{fmt}}, {hi:{fmt}}]")
+
+test, arm a2s_clean, t=0.0293; U-mask share of the frame per level: L0 16.4%, L1 nan%, L2 18.4%
+method     L0 PSNR / LPIPS / DISTS | L1 PSNR / LPIPS / DISTS | L2 PSNR / LPIPS / DISTS | Alice
+amt        20.51 / 0.1156 / 0.1537 | nan / nan / nan | 29.91 / 0.0589 / 0.0494 | 20.51 / 0.1156 / 0.1537
+toon       24.64 / 0.0545 / 0.1282 | nan / nan / nan | 32.07 / 0.0357 / 0.0457 | 24.64 / 0.0545 / 0.1282
+C0_oracle  24.98 / 0.0509 / 0.1193 | nan / nan / nan | 33.51 / 0.0285 / 0.0401 | 24.98 / 0.0509 / 0.1193
+U_comp     24.26 / 0.0740 / 0.1342 | nan / nan / nan | 31.36 / 0.0392 / 0.0432 | 24.26 / 0.0740 / 0.1342
+
+minus amt (95% CI):
+  C0_oracle  L0 psnr +4.47 [+4.47, +4.47] | L0 dists -0.0344 [-0.0344, -0.0344] | L1 psnr +nan [+nan, +nan] | L1 dists +nan [+nan, +nan] | L2 psnr +3.60 [+2.39, +5.03] | L2 dists -0.0093 [-0.0180, -0.0004]
+  U_comp     L0 psnr +3.75 [+3.75, +3.75] | L0 dists -0.0194 [-0.0194, -0.0194] | L1 psnr +nan [+nan, +nan] | L1 dists +nan [+nan, +nan] | L2 psnr +1.45 [+0.64, +2.26] | L2 dists -0.0062 [-0.0112, -0.0021]
+
+minus toon (95% CI):
+  C0_oracle  L0 psnr +0.34 [+0.34, +0.34] | L0 dists -0.0089 [-0.0089, -0.0089] | L1 psnr +nan [+nan, +nan] | L1 dists +nan [+nan, +nan] | L2 psnr +1.44 [+0.73, +2.16] | L2 dists -0.0056 [-0.0092, -0.0026]
+  U_comp     L0 psnr -0.38 [-0.38, -0.38] | L0 dists +0.0061 [+0.0061, +0.0061] | L1 psnr +nan [+nan, +nan] | L1 dists +nan [+nan, +nan] | L2 psnr -0.71 [-1.92, +0.37] | L2 dists -0.0025 [-0.0114, +0.0048]
+
+Alice: U-mask share 16.4%

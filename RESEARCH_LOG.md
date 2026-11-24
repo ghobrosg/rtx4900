@@ -8,6 +8,121 @@ Each entry says what is **verified** (checked with evidence), **not verified**, 
 
 ---
 
+<!-- toc start -->
+## Contents
+
+The final results, each with its section, numbers and data file, are collected in [RESULTS.md](RESULTS.md). The summary just below is from 20 Oct (stage 1) and is kept as written.
+
+**Stage 1: Vimeo-90K, flow-guided U-Net (proposal scope)**
+
+- [Summary of findings (as of 20 Oct 2026; sections cited in brackets)](#summary-of-findings-as-of-20-oct-2026-sections-cited-in-brackets)
+- [Environment, data, flow cache, first review (Adriana)](#2026-10-12--environment-data-flow-cache-first-review-adriana) · 2026-10-12
+  - [1. Environment](#1-environment)
+  - [2. Data](#2-data)
+  - [3. Flow cache (proposal step 1)](#3-flow-cache-proposal-step-1)
+  - [4. Cache verification (on the finished part, 42,240 files at the time)](#4-cache-verification-on-the-finished-part-42240-files-at-the-time)
+  - [5. Code review (read-only, nothing run or changed)](#5-code-review-read-only-nothing-run-or-changed)
+  - [6. Teammate result: Sintel flow figure (Rahul)](#6-teammate-result-sintel-flow-figure-rahul)
+  - [7. Decisions](#7-decisions)
+  - [8. Uncertainty cache: 64-triplet test (found and fixed a bug)](#8-uncertainty-cache-64-triplet-test-found-and-fixed-a-bug)
+  - [9. Pilot training (1,000 steps) and no-learning reference PSNRs](#9-pilot-training-1000-steps-and-no-learning-reference-psnrs)
+  - [10. Diagnostic pilot: design (written BEFORE results)](#10-diagnostic-pilot-design-written-before-results)
+  - [11. Full training runs (100k steps)](#11-full-training-runs-100k-steps)
+  - [12. Test-set comparison (3,782 official test triplets)](#12-test-set-comparison-3782-official-test-triplets)
+  - [13. Verification of merged `main` (2026-10-13, commit `1c574c6`, PR #1)](#13-verification-of-merged-main-2026-10-13-commit-1c574c6-pr-1)
+  - [14. Go/no-go tests for the selector idea: design (written BEFORE running)](#14-gono-go-tests-for-the-selector-idea-design-written-before-running)
+  - [15. Flow-corruption-augmented Model B: design (written BEFORE running)](#15-flow-corruption-augmented-model-b-design-written-before-running)
+  - [16. SEA-RAFT checkpoint C-T-TSKH432x960-M: zero-shot swap and Model C fine-tuning (2026-10-19)](#16-sea-raft-checkpoint-c-t-tskh432x960-m-zero-shot-swap-and-model-c-fine-tuning-2026-10-19)
+  - [17. Extra seeds for A, B_flow20 and B_flow20_aug: design (written BEFORE running; 19 Oct 2026, 19:20)](#17-extra-seeds-for-a-b_flow20-and-b_flow20_aug-design-written-before-running-19-oct-2026-1920)
+  - [18. Sintel check of the fine-tuned flow and of the uncertainty map: design (written BEFORE running; 20 Oct ...](#18-sintel-check-of-the-fine-tuned-flow-and-of-the-uncertainty-map-design-written-before-running-20-oct-2026-1230)
+  - [19. Animation data: what was checked and the next step (20 Oct 2026, 14:00)](#19-animation-data-what-was-checked-and-the-next-step-20-oct-2026-1400)
+  - [20. Zero-shot animation evaluation on AnimeRun test scenes: design (written BEFORE any result; 20 Oct 2026,...](#20-zero-shot-animation-evaluation-on-animerun-test-scenes-design-written-before-any-result-20-oct-2026-1519)
+  - [21. Teammate literature report in `docs/` (pushed 20 Oct) and how it maps onto what exists](#21-teammate-literature-report-in-docs-pushed-20-oct-and-how-it-maps-onto-what-exists)
+  - [22. Quick novelty check and selector headroom on animation (20 Oct 2026, 16:10)](#22-quick-novelty-check-and-selector-headroom-on-animation-20-oct-2026-1610)
+  - [23. Estimator study across the 12 released SEA-RAFT checkpoints: design (written BEFORE any run; 20 Oct 202...](#23-estimator-study-across-the-12-released-sea-raft-checkpoints-design-written-before-any-run-20-oct-2026-1707)
+  - [24. ATD-12K: provenance and zero-shot evaluation design (written BEFORE any result; 20 Oct 2026, 17:34)](#24-atd-12k-provenance-and-zero-shot-evaluation-design-written-before-any-result-20-oct-2026-1734)
+  - [25. Animation-stage training on ATD-12K (SEA-RAFT frozen): design (written BEFORE any training; 20 Oct 2026...](#25-animation-stage-training-on-atd-12k-sea-raft-frozen-design-written-before-any-training-20-oct-2026-1945)
+  - [26. Overnight queue: seeds and SEA-RAFT unfreezing for the animation stage (design written BEFORE any run; ...](#26-overnight-queue-seeds-and-sea-raft-unfreezing-for-the-animation-stage-design-written-before-any-run-20-oct-2026-2314)
+  - [27. What are we improving, and where could novelty come from? (discussion; 20 Oct 2026, 23:25; nothing belo...](#27-what-are-we-improving-and-where-could-novelty-come-from-discussion-20-oct-2026-2325-nothing-below-has-been-run-except-the-one-check-marked-as-such)
+  - [28. Frame-rate multiplier (suggested by the team) and a measurement of repeating the midpoint model (20 Oct...](#28-frame-rate-multiplier-suggested-by-the-team-and-a-measurement-of-repeating-the-midpoint-model-20-oct-2026-late-evening)
+  - [29. Focus on animation: benchmark against published methods, then close the gap (design written BEFORE any ...](#29-focus-on-animation-benchmark-against-published-methods-then-close-the-gap-design-written-before-any-external-model-is-run-20-oct-2026-2339)
+
+**Stage 2: adapting AMT to animation (loss study, seeds, large motion)**
+
+- [Section 30: fine-tune a pretrained AMT on animation](#2026-10-20--section-30-fine-tune-a-pretrained-amt-on-animation-pre-registered-written-before-any-result) · 2026-10-20
+- [Section 31: literature check](#2026-10-21--section-31-literature-check-web-search-abstractssnippets-only-full-papers-not-read-so-details-below-are-unverified) · 2026-10-21
+- [Section 32: broader literature scan for levers that could improve results](#2026-10-21--section-32-broader-literature-scan-for-levers-that-could-improve-results-web-search-abstractssnippets-only-numbers-are-authors-self-reports-unverified) · 2026-10-21
+- [Section 33: project plan](#2026-10-21--section-33-project-plan-written-before-any-of-these-experiments-deadline-not-known-to-me-so-phases-are-ordered-by-priority-not-dated) · 2026-10-21
+- [Section 34: novelty assessment of the planned work](#2026-10-21--section-34-novelty-assessment-of-the-planned-work-web-search-snippets-only-full-papers-not-read-absence-of-a-hit-is-not-proof-of-absence) · 2026-10-21
+- [Section 35: timing probe](#2026-10-21--section-35-timing-probe-pre-registered-exploratory-measurement-written-before-the-run) · 2026-10-21
+- [Section 36: weight-space interpolation between zero-shot and fine-tuned AMT](#2026-10-21--section-36-weight-space-interpolation-between-zero-shot-and-fine-tuned-amt-pre-registered-before-any-run) · 2026-10-21
+- [Section 37: flow-gated per-sample weight interpolation](#2026-10-21--section-37-flow-gated-per-sample-weight-interpolation-pre-registered-before-any-run) · 2026-10-21
+- [Section 38: scan of recent methodology for a genuinely new method](#2026-10-21--section-38-scan-of-recent-methodology-for-a-genuinely-new-method-web-search-snippets-only-every-not-found-is-absence-of-evidence) · 2026-10-21
+- [Section 39: deep check of candidates A, B, C](#2026-10-21--section-39-deep-check-of-candidates-a-b-c-web-search-snippets-only-abstracts-not-full-papers) · 2026-10-21
+- [Section 40: candidate flagship — human-preference-aligned loss/reward for animation interpolation (literature check o...](#2026-10-21--section-40-candidate-flagship--human-preference-aligned-lossreward-for-animation-interpolation-literature-check-only-nothing-run-snippets-not-full-papers) · 2026-10-21
+- [Section 41: direction change under discussion — improve ToonCrafter itself](#2026-10-21--section-41-direction-change-under-discussion--improve-tooncrafter-itself-user-request-rented-gpus-possible-feasibility-facts-only-nothing-run) · 2026-10-21
+- [Section 42: external proposal ("Where to Draw Next?" — predict which extra sketch best repairs a generative cartoon i...](#2026-10-21--section-42-external-proposal-where-to-draw-next--predict-which-extra-sketch-best-repairs-a-generative-cartoon-inbetweening-checked-nothing-run) · 2026-10-21
+- [Section 43: loss study on pretrained AMT-S (EISAI-style replication; pre-registered before any run)](#2026-10-21--section-43-loss-study-on-pretrained-amt-s-eisai-style-replication-pre-registered-before-any-run) · 2026-10-21
+- [Section 44: novelty verification of two proposed ideas, and a correction to section 39](#2026-10-21--section-44-novelty-verification-of-two-proposed-ideas-and-a-correction-to-section-39-web-search-snippets-only-not-found--absence-of-evidence) · 2026-10-21
+- [Section 45: Sakuga data source decision](#2026-10-21--section-45-sakuga-data-source-decision-user-decision-provenance-recorded) · 2026-10-21
+- [Section 46: Sakuga slice, triplet building and checks](#2026-10-21--section-46-sakuga-slice-triplet-building-and-checks-data-preparation-no-training-yet) · 2026-10-21
+- [Section 47: rented GPU (Vast.ai) and day-1 jobs](#2026-10-21--section-47-rented-gpu-vastai-and-day-1-jobs-pre-registered-before-running) · 2026-10-21
+- [Section 48: "pick, don't blend" — mask-sharpening probe](#2026-10-21--section-48-pick-dont-blend--mask-sharpening-probe-pre-registered-before-any-run) · 2026-10-21
+- [Section 49: LPIPS-term follow-up on AMT-S](#2026-10-21--section-49-lpips-term-follow-up-on-amt-s-pre-registered-before-running) · 2026-10-21
+- [Section 50: hard-case training on AMT-S](#2026-10-21--section-50-hard-case-training-on-amt-s-pre-registered-before-any-run) · 2026-10-21
+- [Section 51: LPIPS-term recipe on the larger AMT backbones, rented A100](#2026-10-21--section-51-lpips-term-recipe-on-the-larger-amt-backbones-rented-a100-pre-registered-before-any-run) · 2026-10-21
+- [Section 52: ToonCrafter zero-shot baseline on 100 ATD-12K test triplets](#2026-10-22--section-52-tooncrafter-zero-shot-baseline-on-100-atd-12k-test-triplets-pre-registered-before-the-full-run-one-smoke-test-triplet-seen) · 2026-10-22
+- [Section 53: queued overnight batch on the local GPU](#2026-10-22--section-53-queued-overnight-batch-on-the-local-gpu-pre-registered-before-any-run-slider-on-the-lpips-arm-frozen-module-ablation-automatic-replication-of-hard-case-arms) · 2026-10-22
+- [Section 54: robustness of the LPIPS recipe to learning rate and training length](#2026-10-22--section-54-robustness-of-the-lpips-recipe-to-learning-rate-and-training-length-pre-registered-before-any-run) · 2026-10-22
+- [Section 55: robustness result and follow-up batch](#2026-10-22--section-55-robustness-result-and-follow-up-batch-follow-up-pre-registered-before-it-runs) · 2026-10-22
+- [Section 56: follow-up results (section 55) and the headline-setting replication](#2026-10-22--section-56-follow-up-results-section-55-and-the-headline-setting-replication-pre-registered-before-it-runs) · 2026-10-22
+- [Section 57: day-3 jobs on the rented A100](#2026-10-22--section-57-day-3-jobs-on-the-rented-a100-pre-registered-before-running) · 2026-10-22
+- [Section 58: large-motion failures — adaptive input scale for AMT (training-free; pre-registered before the full run; ...](#2026-10-22--section-58-large-motion-failures--adaptive-input-scale-for-amt-training-free-pre-registered-before-the-full-run-a-1-triplet-check-only-that-scale-05-runs) · 2026-10-22
+- [Section 59: input scale for large motion, line-distance-constrained policy and the larger backbones](#2026-10-22--section-59-input-scale-for-large-motion-line-distance-constrained-policy-and-the-larger-backbones-pre-registered-before-the-run) · 2026-10-22
+- [Section 60: a metric we did not train on (DISTS) and a second dataset](#2026-10-22--section-60-a-metric-we-did-not-train-on-dists-and-a-second-dataset-pre-registered-before-the-run) · 2026-10-22
+- [Section 62: adversarial (PatchGAN) term against blur](#2026-10-22--section-62-adversarial-patchgan-term-against-blur-pre-registered-before-the-run) · 2026-10-22
+- [Section 61: first human check (pilot, ONE rater; analysis plan stated in the page-builder docstring and `scripts/huma...](#2026-10-22--section-61-first-human-check-pilot-one-rater-analysis-plan-stated-in-the-page-builder-docstring-and-scriptshuman_checkanalyze_ratingspy-no-numeric-predictions-written-beforehand) · 2026-10-22
+- [Section 63: three more loss arms on AMT-S](#2026-10-22--section-63-three-more-loss-arms-on-amt-s-pre-registered-before-the-runs-run-after-the-section-62-arms) · 2026-10-22
+- [Section 64: two more improvement attempts aimed at the remaining weakness](#2026-10-22--section-64-two-more-improvement-attempts-aimed-at-the-remaining-weakness-pre-registered-before-the-runs) · 2026-10-22
+- [Section 65: replicating the adversarial arm](#2026-10-22--section-65-replicating-the-adversarial-arm-pre-registered-before-the-runs-runs-on-the-rented-machine-after-day-3) · 2026-10-22
+- [Section 66: two kinds of large-motion blur](#2026-10-22--section-66-two-kinds-of-large-motion-blur-diagnostic-no-training-scriptsdiagnosticsblur_sweeppy-diag_blur) · 2026-10-22
+- [Section 67: combining the regression model (AMT) with the generative model (ToonCrafter)](#2026-10-22--section-67-combining-the-regression-model-amt-with-the-generative-model-tooncrafter-pre-registered-before-the-run-analysis-of-existing-outputs-no-training) · 2026-10-22
+- [Section 68: can we tell WHEN the generative model should take over? Stage 0 of the AMT + ToonCrafter combination](#2026-10-22--section-68-can-we-tell-when-the-generative-model-should-take-over-stage-0-of-the-amt--tooncrafter-combination-pre-registered-before-the-analysis) · 2026-10-22
+- [Section 69: the combination already exists (MoG-VFI); run it as a baseline](#2026-10-22--section-69-the-combination-already-exists-mog-vfi-run-it-as-a-baseline-pre-registered-before-any-run) · 2026-10-22
+- [Section 70: spatially adaptive input scale (training-free; pre-registered before the run)](#2026-10-22--section-70-spatially-adaptive-input-scale-training-free-pre-registered-before-the-run) · 2026-10-22
+- [Section 71: rating page version 2 built (for non-team raters; not yet run)](#2026-10-22--section-71-rating-page-version-2-built-for-non-team-raters-not-yet-run) · 2026-10-22
+- [Execution note: the rented A100 was stopped by Vast.ai when the account credit ran out](#2026-10-23--execution-note-the-rented-a100-was-stopped-by-vastai-when-the-account-credit-ran-out) · 2026-10-23
+- [Talk deck v3 built (outside the repository: `CSC490/presentation/progress_talk_v3.pptx`, scripts `make_figures2.py`, ...](#2026-10-23--talk-deck-v3-built-outside-the-repository-csc490presentationprogress_talk_v3pptx-scripts-make_figures2py-make_gallerypy-build_deck3py) · 2026-10-23
+- [Section 72: the demo (frame-rate multiplier with a sharpness slider) and the speaker plan](#2026-10-23--section-72-the-demo-frame-rate-multiplier-with-a-sharpness-slider-and-the-speaker-plan) · 2026-10-23
+- [Section 73: three attempts at large motion](#2026-10-23--section-73-three-attempts-at-large-motion-pre-registered-before-any-run-training-free-inference-only) · 2026-10-23
+- [Section 74: three more experiments](#2026-10-23--section-74-three-more-experiments-pre-registered-before-any-run) · 2026-10-23
+- [Section 75: are the "stray wisps" measurable, and does interpolating the weights reduce them?](#2026-11-09--section-75-are-the-stray-wisps-measurable-and-does-interpolating-the-weights-reduce-them-pre-registered-before-any-run) · 2026-11-09
+
+**Stage 3: content change and sketch guidance**
+
+- [Section 76: a test-time extra pyramid level for AMT ("self-cascade"), pre-registered before any run](#2026-11-11--section-76-a-test-time-extra-pyramid-level-for-amt-self-cascade-pre-registered-before-any-run) · 2026-11-11
+- [Section 77: can the model COMMIT to one drawing where the drawing changes (the falling-Alice case)? Exploratory probe...](#2026-11-11--section-77-can-the-model-commit-to-one-drawing-where-the-drawing-changes-the-falling-alice-case-exploratory-probes-not-pre-registered-result-negative) · 2026-11-11
+- [Section 78: sketch-guided interpolation through the coarse-flow injection point](#2026-11-11--section-78-sketch-guided-interpolation-through-the-coarse-flow-injection-point-pre-registered-before-any-run) · 2026-11-11
+- [Section 79: external baselines FILM and RIFE 4.26, zero-shot](#2026-11-11--section-79-external-baselines-film-and-rife-426-zero-shot-pre-registered-before-the-full-run-suggested-by-the-team-member) · 2026-11-11
+- [Section 80: our recipe on RIFE 4.26](#2026-11-11--section-80-our-recipe-on-rife-426-pre-registered-before-launch-scriptsfinetune_rifepy-experimentsdriversdriver25sh) · 2026-11-11
+- [Section 81: fixing the content-change case (falling Alice): research, and a re-test of section 73 at the corrected in...](#2026-11-11--section-81-fixing-the-content-change-case-falling-alice-research-and-a-re-test-of-section-73-at-the-corrected-injection-point-pre-registered-before-any-run) · 2026-11-11
+- [Section 82: training AMT to read an inbetween sketch](#2026-11-11--section-82-training-amt-to-read-an-inbetween-sketch-pre-registered-before-launch-scriptsfinetune_amt_sketchpy-modelsframe_interpsketchpy-experimentsdriversdriver26sh) · 2026-11-11
+- [Section 83: a generative model guided by the sketch (ToonCrafter + sketch encoder) for the content-change case](#2026-11-11--section-83-a-generative-model-guided-by-the-sketch-tooncrafter--sketch-encoder-for-the-content-change-case-pre-registered-before-any-run-download-approved-by-the-team-member) · 2026-11-11
+- [Section 84: AMT / ToonCrafter-with-sketch hybrid with a ground-truth-free switch](#2026-11-11--section-84-amt--tooncrafter-with-sketch-hybrid-with-a-ground-truth-free-switch-pre-registered-before-any-run-analysis-of-existing-outputs-scriptsdiagnosticstoon_hybridpy) · 2026-11-11
+
+**Stage 4: uncertainty-guided sketch compositing (final method) and its tests**
+
+- [Section 85: uncertainty-guided compositing: AMT where it can track the motion, ToonCrafter + sketch only where it cannot](#2026-11-11--section-85-uncertainty-guided-compositing-amt-where-it-can-track-the-motion-tooncrafter--sketch-only-where-it-cannot-pre-registered-before-any-run) · 2026-11-11
+- [Section 86: the frozen compositing pipeline on a second interpolator, and the sketch budget curve](#2026-11-12--section-86-the-frozen-compositing-pipeline-on-a-second-interpolator-and-the-sketch-budget-curve-pre-registered-before-any-run) · 2026-11-12
+- [Sections 87-89](#2026-11-12--sections-87-89-pre-registered-before-any-run) · 2026-11-12
+- [RESULTS FROZEN](#2026-11-12--results-frozen) · 2026-11-12
+- [RESULTS FROZEN AGAIN (after 88b)](#2026-11-12--results-frozen-again-after-88b) · 2026-11-12
+- [Section 91: a learned sketch translator for real hand drawings](#2026-11-23--section-91-a-learned-sketch-translator-for-real-hand-drawings-pre-registered-before-any-code-is-run-an-approved-exception-after-the-poster-freeze-labelled-as-new-work-target-freeze-29-nov) · 2026-11-23
+- [Section 91b](#2026-11-23--section-91b-pre-registered-before-any-code-is-changed-the-user-cannot-make-new-drawings-so-the-test-uses-simulated-tracings-from-a-second-independent-simulator) · 2026-11-23
+- [Section 92: the frozen pipeline with REAL animators' sketches (Anita dataset; pre-registered before any triplet is dr...](#2026-11-23--section-92-the-frozen-pipeline-with-real-animators-sketches-anita-dataset-pre-registered-before-any-triplet-is-drawn-or-any-model-is-run) · 2026-11-23
+
+<!-- toc end -->
+
 ## Summary of findings (as of 20 Oct 2026; sections cited in brackets)
 1. **Flow guidance beats an image-only model on Vimeo.** On the 3,782 test triplets, three seeds each: B with flow ÷ 20 and flow-corruption augmentation 34.55 ± 0.03 dB, B with flow ÷ 20 34.39 ± 0.03,
    image-only A 33.51 ± 0.09 (+1.04 and +0.87 dB over A, same sign in every seed). The original raw-flow B ties A (one seed). The flow input needed rescaling (÷ 20) to train well (sections 10-12, 15, 17).

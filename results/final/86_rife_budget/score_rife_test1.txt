@@ -1,0 +1,41 @@
+  val q 50 t=0.0020: composite PSNR 30.407
+  val q 55 t=0.0025: composite PSNR 30.522
+  val q 60 t=0.0030: composite PSNR 30.748
+  val q 65 t=0.0036: composite PSNR 30.901
+  val q 70 t=0.0044: composite PSNR 31.138
+  val q 75 t=0.0056: composite PSNR 31.323
+  val q 80 t=0.0073: composite PSNR 31.551
+  val q 85 t=0.0098: composite PSNR 31.786
+  val q 90 t=0.0145: composite PSNR 32.179
+  val q 95 t=0.0273: composite PSNR 32.592
+  val q100 t=inf: composite PSNR 32.342
+validation (92, arm a2s_clean): AMT 32.342; best quantile 95 t=0.0273 -> 32.592
+  val drift q 50 d=0.0091: gated composite PSNR 32.322
+  val drift q 55 d=0.0094: gated composite PSNR 32.327
+  val drift q 60 d=0.0099: gated composite PSNR 32.438
+  val drift q 65 d=0.0109: gated composite PSNR 32.562
+  val drift q 70 d=0.0118: gated composite PSNR 32.603
+  val drift q 75 d=0.0135: gated composite PSNR 32.645
+  val drift q 80 d=0.0188: gated composite PSNR 32.676
+  val drift q 85 d=0.0513: gated composite PSNR 32.698
+  val drift q 90 d=0.0933: gated composite PSNR 32.652
+  val drift q 95 d=0.0950: gated composite PSNR 32.634
+  val drift q100 d=inf: gated composite PSNR 32.592
+validation drift gate: best quantile 85 d=0.0513 -> 32.698
+
+test, arm a2s_clean, t=0.0273; U-mask share of the frame per level: L0 7.7%, L1 13.9%, L2 21.5%
+method     L0 PSNR / LPIPS / DISTS | L1 PSNR / LPIPS / DISTS | L2 PSNR / LPIPS / DISTS | Alice
+amt        33.11 / 0.0187 / 0.0246 | 29.93 / 0.0606 / 0.0547 | 27.10 / 0.0708 / 0.0667 | 20.43 / 0.1058 / 0.1227
+toon       32.29 / 0.0229 / 0.0331 | 30.58 / 0.0496 / 0.0572 | 30.45 / 0.0488 / 0.0649 | 24.64 / 0.0545 / 0.1282
+C0_oracle  35.04 / 0.0156 / 0.0250 | 33.24 / 0.0332 / 0.0464 | 31.71 / 0.0394 / 0.0579 | 24.89 / 0.0511 / 0.1187
+U_comp     33.45 / 0.0181 / 0.0265 | 30.87 / 0.0556 / 0.0560 | 29.88 / 0.0517 / 0.0628 | 24.04 / 0.0773 / 0.1370
+
+minus amt (95% CI):
+  C0_oracle  L0 psnr +1.93 [+1.33, +2.58] | L0 dists +0.0004 [-0.0012, +0.0019] | L1 psnr +3.31 [+2.42, +4.30] | L1 dists -0.0083 [-0.0222, +0.0015] | L2 psnr +4.61 [+4.00, +5.26] | L2 dists -0.0088 [-0.0147, -0.0035]
+  U_comp     L0 psnr +0.34 [-0.31, +0.97] | L0 dists +0.0019 [+0.0003, +0.0038] | L1 psnr +0.94 [-0.89, +2.14] | L1 dists +0.0013 [-0.0057, +0.0082] | L2 psnr +2.77 [+2.20, +3.37] | L2 dists -0.0040 [-0.0087, +0.0007]
+
+minus toon (95% CI):
+  C0_oracle  L0 psnr +2.75 [+1.72, +3.88] | L0 dists -0.0081 [-0.0121, -0.0051] | L1 psnr +2.65 [+1.23, +4.63] | L1 dists -0.0108 [-0.0156, -0.0065] | L2 psnr +1.26 [+0.93, +1.62] | L2 dists -0.0070 [-0.0093, -0.0050]
+  U_comp     L0 psnr +1.16 [+0.21, +2.21] | L0 dists -0.0066 [-0.0094, -0.0041] | L1 psnr +0.28 [-1.12, +1.84] | L1 dists -0.0012 [-0.0097, +0.0124] | L2 psnr -0.58 [-1.12, -0.05] | L2 dists -0.0022 [-0.0068, +0.0027]
+
+Alice: U-mask share 16.1%

@@ -23,6 +23,19 @@ RULES = [
     (r"^AMT-S_scaleaug$", "AMT-S headline recipe with scale augmentation (section 64, negative); evaluated at last.pth"),
     (r"^AMT-S_soup$", "AMT-S: average of the weights of the three headline seeds (section 64); evaluated as is"),
     (r"^AMT-S_flow$", "AMT-S fine-tuned with SEA-RAFT flow mixed in after the coarsest decoder (E2b, section 74); needs the external flow at inference; evaluated at best.pth (validation)"),
+    (r"^AMT-S_flow_s\d$", "AMT-S_flow (E2b) with seeds 1 and 2 (section 75 R1/R2); evaluated at best.pth"),
+    (r"^AMT-S_crop384(_s\d)?$", "AMT-S headline recipe with 384 px training crops, seeds 0-2 (section 75 R3/round 4); evaluated at last.pth"),
+    (r"^AMT-S_bs(18|32)c256$", "AMT-S headline recipe, larger batch with 256 crops: pixels-per-step control for the crop study (section 75 round 4); evaluated at last.pth"),
+    (r"^AMT-S_crop512(_s\d)?$", "AMT-S headline recipe with 512 px training crops, seeds 0-2 (section 75); seed 0 (last.pth) is the INTERPOLATOR OF THE FINAL COMPOSITING PIPELINE (sections 85-92)"),
+    (r"^AMT-S_crop512_PARTIAL", "aborted run, killed at step 2,500; DO NOT USE"),
+    (r"^AMT-L_crop512$", "AMT-L headline recipe with 512 px crops, one seed (section 75); evaluated at last.pth"),
+    (r"^AMT-S_flow_crop512(_s\d)?$", "AMT-S with SEA-RAFT flow (E2b) and 512 px crops, seeds 0-2 (section 75); evaluated at best.pth"),
+    (r"^AMT-S_gan_warm$", "AMT-S adversarial term warm-started from the headline, 8,000 steps (section 75 R4); evaluated at last.pth"),
+    (r"^AMT-S_(lp|adv)_stray\d$", "AMT-S stray-edge penalty arms, with or without the adversarial term (section 75 round 7, negative); evaluated at last.pth"),
+    (r"^AMT-S_sketch2$", "AMT-S trained to read an inbetween sketch (section 82, negative)"),
+    (r"^AMT-S_sketch_v1_STOPPED", "first sketch-reading run, stopped at step ~4,500, not used anywhere (section 82)"),
+    (r"^RIFE426_lpips$", "RIFE 4.26 fine-tuned with our recipe (LPIPS term); the second interpolator of section 86; evaluated at best.pth"),
+    (r"^RIFE426_base$", "RIFE 4.26 fine-tuned without the perceptual term (control, section 80)"),
     (r"^A(_s\d)?$", "A: image-only U-Net, Vimeo-90K (stage 1)"),
     (r"^B$", "B: flow-guided U-Net, Vimeo-90K, SEA-RAFT flow, first version (flow not rescaled)"),
     (r"^B_flow20(_s\d)?$", "B: flow-guided U-Net, Vimeo-90K, flow input divided by 20"),
@@ -57,8 +70,8 @@ def main():
     names = sorted({n for r in roots if os.path.isdir(r) for n in os.listdir(r)})
     for n in names:
         d = next((os.path.join(r, n) for r in roots if os.path.isdir(os.path.join(r, n))), None)
-        last_rule = re.match(r"^AMT-[SLG]_(lpips_m1_lr4e-5_30k|head|gan|dists|lpips_edge|scaleaug|lpips_s|soup)", n) is not None
-        main_file = "last.pth" if last_rule and n != "AMT-S_flow" else "best.pth"
+        last_rule = re.match(r"^AMT-[SLG]_(lpips_m1_lr4e-5_30k|head|gan|dists|lpips_edge|scaleaug|lpips_s|soup|crop|bs\d|lp_stray|adv_stray)", n) is not None
+        main_file = "last.pth" if last_rule and not n.startswith("AMT-S_flow") else "best.pth"
         if d is None or not os.path.exists(os.path.join(d, main_file)):
             continue
         desc = next((t for pat, t in RULES if re.match(pat, n)), "unclassified")

@@ -1,0 +1,53 @@
+  val q 50 t=0.0020: composite PSNR 30.320
+  val q 55 t=0.0024: composite PSNR 30.465
+  val q 60 t=0.0028: composite PSNR 30.553
+  val q 65 t=0.0034: composite PSNR 30.800
+  val q 70 t=0.0041: composite PSNR 31.098
+  val q 75 t=0.0051: composite PSNR 31.363
+  val q 80 t=0.0066: composite PSNR 31.627
+  val q 85 t=0.0090: composite PSNR 31.888
+  val q 90 t=0.0136: composite PSNR 32.328
+  val q 95 t=0.0293: composite PSNR 32.742
+  val q100 t=inf: composite PSNR 32.453
+validation (92, arm a2s_clean): AMT 32.453; best quantile 95 t=0.0293 -> 32.742
+  val drift q 50 d=0.0094: gated composite PSNR 32.473
+  val drift q 55 d=0.0096: gated composite PSNR 32.535
+  val drift q 60 d=0.0103: gated composite PSNR 32.605
+  val drift q 65 d=0.0108: gated composite PSNR 32.661
+  val drift q 70 d=0.0125: gated composite PSNR 32.735
+  val drift q 75 d=0.0135: gated composite PSNR 32.826
+  val drift q 80 d=0.0168: gated composite PSNR 32.891
+  val drift q 85 d=0.0518: gated composite PSNR 32.891
+  val drift q 90 d=0.0920: gated composite PSNR 32.795
+  val drift q 95 d=0.0941: gated composite PSNR 32.795
+  val drift q100 d=inf: gated composite PSNR 32.742
+validation drift gate: best quantile 80 d=0.0168 -> 32.891
+  val spread q 50 s=0.0032: two-sided composite PSNR 32.471
+  val spread q 55 s=0.0036: two-sided composite PSNR 32.473
+  val spread q 60 s=0.0040: two-sided composite PSNR 32.474
+  val spread q 65 s=0.0046: two-sided composite PSNR 32.474
+  val spread q 70 s=0.0054: two-sided composite PSNR 32.472
+  val spread q 75 s=0.0067: two-sided composite PSNR 32.464
+  val spread q 80 s=0.0090: two-sided composite PSNR 32.466
+  val spread q 85 s=0.0126: two-sided composite PSNR 32.470
+  val spread q 90 s=0.0179: two-sided composite PSNR 32.523
+  val spread q 95 s=0.0311: two-sided composite PSNR 32.683
+  val spread q100 s=inf: two-sided composite PSNR 33.158
+validation two-sided: best quantile 100 s=inf -> 33.158
+
+test, arm a2s_clean, t=0.0293; U-mask share of the frame per level: L0 6.1%, L1 9.7%, L2 20.4%
+method     L0 PSNR / LPIPS / DISTS | L1 PSNR / LPIPS / DISTS | L2 PSNR / LPIPS / DISTS | Alice
+amt        33.37 / 0.0205 / 0.0254 | 30.01 / 0.0621 / 0.0569 | 26.93 / 0.0921 / 0.0862 | 20.51 / 0.1156 / 0.1537
+toon       32.29 / 0.0229 / 0.0331 | 30.58 / 0.0496 / 0.0572 | 30.45 / 0.0488 / 0.0649 | 24.64 / 0.0545 / 0.1282
+C0_oracle  35.19 / 0.0157 / 0.0244 | 33.24 / 0.0336 / 0.0466 | 31.67 / 0.0404 / 0.0588 | 24.98 / 0.0509 / 0.1193
+U_comp     33.58 / 0.0188 / 0.0261 | 31.37 / 0.0526 / 0.0520 | 29.76 / 0.0587 / 0.0664 | 24.26 / 0.0740 / 0.1343
+
+minus amt (95% CI):
+  C0_oracle  L0 psnr +1.82 [+1.20, +2.50] | L0 dists -0.0009 [-0.0036, +0.0015] | L1 psnr +3.23 [+2.35, +4.21] | L1 dists -0.0103 [-0.0208, -0.0021] | L2 psnr +4.74 [+4.10, +5.37] | L2 dists -0.0274 [-0.0352, -0.0198]
+  U_comp     L0 psnr +0.21 [-0.44, +0.79] | L0 dists +0.0008 [-0.0011, +0.0029] | L1 psnr +1.36 [+0.78, +2.03] | L1 dists -0.0049 [-0.0099, -0.0015] | L2 psnr +2.82 [+2.19, +3.49] | L2 dists -0.0199 [-0.0271, -0.0132]
+
+minus toon (95% CI):
+  C0_oracle  L0 psnr +2.90 [+1.81, +4.10] | L0 dists -0.0087 [-0.0133, -0.0052] | L1 psnr +2.65 [+1.30, +4.46] | L1 dists -0.0106 [-0.0148, -0.0068] | L2 psnr +1.22 [+0.88, +1.59] | L2 dists -0.0061 [-0.0080, -0.0044]
+  U_comp     L0 psnr +1.29 [+0.20, +2.50] | L0 dists -0.0070 [-0.0107, -0.0037] | L1 psnr +0.79 [-1.00, +2.89] | L1 dists -0.0053 [-0.0134, +0.0056] | L2 psnr -0.70 [-1.30, -0.16] | L2 dists +0.0015 [-0.0034, +0.0063]
+
+Alice: U-mask share 16.3%

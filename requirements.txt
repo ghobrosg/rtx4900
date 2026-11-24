@@ -9,3 +9,9 @@ einops
 matplotlib
 lpips
 safetensors
+# evaluation and the later sections (DISTS metric, analysis tables, video I/O, AMT configs)
+DISTS-pytorch
+pandas
+imageio
+imageio-ffmpeg
+omegaconf

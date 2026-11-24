@@ -22,16 +22,33 @@ The SHA-256 prefixes let a teammate verify that a copied checkpoint is the same 
 | `AMT-G_lpips_s1` | AMT-L / AMT-G, LPIPS term, lr 2e-5, 15,000 steps, seeds 0 to 2 (sections 51 and 57); evaluated at last.pth | seed 1, steps 15000 | 117 MB | last:00c6ead322b3b2cd | no (regenerate with its script) |
 | `AMT-G_lpips_s2` | AMT-L / AMT-G, LPIPS term, lr 2e-5, 15,000 steps, seeds 0 to 2 (sections 51 and 57); evaluated at last.pth | seed 2, steps 15000 | 117 MB | last:31ea6b6e7acffcb2 | no (regenerate with its script) |
 | `AMT-L_atd` | Pretrained AMT fine-tuned on ATD-12K (Charbonnier + ternary loss) | seed 0, steps 8000 | 49 MB | best:3485d851745328d2 | yes |
+| `AMT-L_crop512` | AMT-L headline recipe with 512 px crops, one seed (section 75); evaluated at last.pth | seed 0, steps 30000 | 49 MB | last:bd6799db42744d68 | yes |
 | `AMT-L_gan_a003_s0` | AMT fine-tune with the headline recipe plus an adversarial (PatchGAN) term, weight in the name (a001 = 0.01, a003 = 0.03, a010 = 0.1) (sections 62, 63, 65); evaluated at last.pth | seed 0, steps 30000 | 49 MB | last:d43e25301c3e2cf9 | yes |
 | `AMT-L_head_s0` | AMT-L / AMT-G, headline recipe (lr 4e-5, 30,000 steps, LPIPS x1) (section 57); evaluated at last.pth | seed 0, steps 30000 | 49 MB | last:d503eddd43d9569a | yes |
 | `AMT-L_lpips_s0` | AMT-L / AMT-G, LPIPS term, lr 2e-5, 15,000 steps, seeds 0 to 2 (sections 51 and 57); evaluated at last.pth | seed 0, steps 15000 | 49 MB | last:ba1ec18b2a285fa6 | no (regenerate with its script) |
 | `AMT-L_lpips_s1` | AMT-L / AMT-G, LPIPS term, lr 2e-5, 15,000 steps, seeds 0 to 2 (sections 51 and 57); evaluated at last.pth | seed 1, steps 15000 | 49 MB | last:e979ae3477772bc1 | no (regenerate with its script) |
 | `AMT-L_lpips_s2` | AMT-L / AMT-G, LPIPS term, lr 2e-5, 15,000 steps, seeds 0 to 2 (sections 51 and 57); evaluated at last.pth | seed 2, steps 15000 | 49 MB | last:b11a1deda8d6edea | no (regenerate with its script) |
+| `AMT-S_adv_stray1` | AMT-S stray-edge penalty arms, with or without the adversarial term (section 75 round 7, negative); evaluated at last.pth | seed 0, steps 30000 | 11 MB | last:36ac24102318ca3d | no (regenerate with its script) |
+| `AMT-S_adv_stray3` | AMT-S stray-edge penalty arms, with or without the adversarial term (section 75 round 7, negative); evaluated at last.pth | seed 0, steps 30000 | 11 MB | last:9ee95da1b328ead5 | no (regenerate with its script) |
 | `AMT-S_atd` | Pretrained AMT fine-tuned on ATD-12K (Charbonnier + ternary loss) | seed 0, steps 15000 | 11 MB | best:b68ae62b59680d9a | yes |
+| `AMT-S_bs18c256` | AMT-S headline recipe, larger batch with 256 crops: pixels-per-step control for the crop study (section 75 round 4); evaluated at last.pth | seed 0, steps 30000 | 11 MB | last:e2ab51b9def4b326 | no (regenerate with its script) |
+| `AMT-S_bs32c256` | AMT-S headline recipe, larger batch with 256 crops: pixels-per-step control for the crop study (section 75 round 4); evaluated at last.pth | seed 0, steps 30000 | 11 MB | last:b0e9c7979a7c57dc | no (regenerate with its script) |
+| `AMT-S_crop384` | AMT-S headline recipe with 384 px training crops, seeds 0-2 (section 75 R3/round 4); evaluated at last.pth | seed 0, steps 30000 | 11 MB | last:bb783a7fa1b7301d | no (regenerate with its script) |
+| `AMT-S_crop384_s1` | AMT-S headline recipe with 384 px training crops, seeds 0-2 (section 75 R3/round 4); evaluated at last.pth | seed 1, steps 30000 | 11 MB | last:02081eb201c768ef | no (regenerate with its script) |
+| `AMT-S_crop384_s2` | AMT-S headline recipe with 384 px training crops, seeds 0-2 (section 75 R3/round 4); evaluated at last.pth | seed 2, steps 30000 | 11 MB | last:e2950b810061abff | no (regenerate with its script) |
+| `AMT-S_crop512` | AMT-S headline recipe with 512 px training crops, seeds 0-2 (section 75); seed 0 (last.pth) is the INTERPOLATOR OF THE FINAL COMPOSITING PIPELINE (sections 85-92) | seed 0, steps 30000 | 11 MB | last:3ca31b160f93cbc1 | yes |
+| `AMT-S_crop512_PARTIAL_killed_at_step2500_DO_NOT_USE` | aborted run, killed at step 2,500; DO NOT USE | seed 0, steps 30000 | 11 MB | last:582a9f80e2c964e6 | no (regenerate with its script) |
+| `AMT-S_crop512_s1` | AMT-S headline recipe with 512 px training crops, seeds 0-2 (section 75); seed 0 (last.pth) is the INTERPOLATOR OF THE FINAL COMPOSITING PIPELINE (sections 85-92) | seed 1, steps 30000 | 11 MB | last:0812995cba3a6bce | yes |
+| `AMT-S_crop512_s2` | AMT-S headline recipe with 512 px training crops, seeds 0-2 (section 75); seed 0 (last.pth) is the INTERPOLATOR OF THE FINAL COMPOSITING PIPELINE (sections 85-92) | seed 2, steps 30000 | 11 MB | last:8312832c0042b971 | yes |
 | `AMT-S_dists` | AMT-S headline recipe with DISTS as the perceptual term (section 63); evaluated at last.pth | seed 0, steps 30000 | 11 MB | last:70c40424a0aaff10 | yes |
 | `AMT-S_edge_m1` | Pretrained AMT-S fine-tuned on ATD-12K with an extra loss term (loss study, RESEARCH_LOG section 43) | seed 0, steps 15000 | 11 MB | best:a70eef56e02b9179 | no (regenerate with its script) |
 | `AMT-S_edge_m3` | Pretrained AMT-S fine-tuned on ATD-12K with an extra loss term (loss study, RESEARCH_LOG section 43) | seed 0, steps 15000 | 11 MB | best:c5039507f26d5ff6 | no (regenerate with its script) |
 | `AMT-S_flow` | AMT-S fine-tuned with SEA-RAFT flow mixed in after the coarsest decoder (E2b, section 74); needs the external flow at inference; evaluated at best.pth (validation) | seed 0, steps 30000 | 11 MB | best:34d6ebab57eaa838 | yes |
+| `AMT-S_flow_crop512` | AMT-S with SEA-RAFT flow (E2b) and 512 px crops, seeds 0-2 (section 75); evaluated at best.pth | seed 0, steps 30000 | 11 MB | best:a923a2b0d16936f0 | yes |
+| `AMT-S_flow_crop512_s1` | AMT-S with SEA-RAFT flow (E2b) and 512 px crops, seeds 0-2 (section 75); evaluated at best.pth | seed 1, steps 30000 | 11 MB | best:b5e98cb2a50e263b | yes |
+| `AMT-S_flow_crop512_s2` | AMT-S with SEA-RAFT flow (E2b) and 512 px crops, seeds 0-2 (section 75); evaluated at best.pth | seed 2, steps 30000 | 11 MB | best:035e39bf899bad3c | yes |
+| `AMT-S_flow_s1` | AMT-S_flow (E2b) with seeds 1 and 2 (section 75 R1/R2); evaluated at best.pth | seed 1, steps 30000 | 11 MB | best:8f0e78c1e55e3ae2 | no (regenerate with its script) |
+| `AMT-S_flow_s2` | AMT-S_flow (E2b) with seeds 1 and 2 (section 75 R1/R2); evaluated at best.pth | seed 2, steps 30000 | 11 MB | best:1fba9a1e4c41206b | no (regenerate with its script) |
 | `AMT-S_freeze_motion` | AMT-S with only the motion modules (feat_encoder, update2-4, decoder4) or only the rest trained (frozen-module study, sections 53 and 55) | seed 0, steps 15000 | 11 MB | best:89b34d084e3b5c6d | no (regenerate with its script) |
 | `AMT-S_freeze_motion_s1` | AMT-S with only the motion modules (feat_encoder, update2-4, decoder4) or only the rest trained (frozen-module study, sections 53 and 55) | seed 1, steps 15000 | 11 MB | best:a7f9d7ba3c6a0a14 | no (regenerate with its script) |
 | `AMT-S_freeze_motion_s2` | AMT-S with only the motion modules (feat_encoder, update2-4, decoder4) or only the rest trained (frozen-module study, sections 53 and 55) | seed 2, steps 15000 | 11 MB | best:66d3afcf40e56aa3 | no (regenerate with its script) |
@@ -43,6 +60,7 @@ The SHA-256 prefixes let a teammate verify that a copied checkpoint is the same 
 | `AMT-S_gan_a003_s1` | AMT fine-tune with the headline recipe plus an adversarial (PatchGAN) term, weight in the name (a001 = 0.01, a003 = 0.03, a010 = 0.1) (sections 62, 63, 65); evaluated at last.pth | seed 1, steps 30000 | 11 MB | last:2506e8dfb87b91d4 | yes |
 | `AMT-S_gan_a003_s2` | AMT fine-tune with the headline recipe plus an adversarial (PatchGAN) term, weight in the name (a001 = 0.01, a003 = 0.03, a010 = 0.1) (sections 62, 63, 65); evaluated at last.pth | seed 2, steps 30000 | 11 MB | last:d58dc6c1d171be4b | yes |
 | `AMT-S_gan_a010` | AMT fine-tune with the headline recipe plus an adversarial (PatchGAN) term, weight in the name (a001 = 0.01, a003 = 0.03, a010 = 0.1) (sections 62, 63, 65); evaluated at last.pth | seed 0, steps 30000 | 11 MB | last:21e00ca82e31916f | no (regenerate with its script) |
+| `AMT-S_gan_warm` | AMT-S adversarial term warm-started from the headline, 8,000 steps (section 75 R4); evaluated at last.pth | seed 0, steps 8000 | 11 MB | last:d7c132c70a65599d | no (regenerate with its script) |
 | `AMT-S_hard_over` | AMT-S + LPIPS with hard-case oversampling / loss weighting / Sakuga mixing (negative, section 50) | seed 0, steps 15000 | 11 MB | best:e939702443564f57 | no (regenerate with its script) |
 | `AMT-S_hard_sak` | AMT-S + LPIPS with hard-case oversampling / loss weighting / Sakuga mixing (negative, section 50) | seed 0, steps 15000 | 11 MB | best:8bdbc08aa42e9cdc | no (regenerate with its script) |
 | `AMT-S_hard_w` | AMT-S + LPIPS with hard-case oversampling / loss weighting / Sakuga mixing (negative, section 50) | seed 0, steps 15000 | 11 MB | best:d38c61f9f327d1d9 | no (regenerate with its script) |
@@ -50,6 +68,7 @@ The SHA-256 prefixes let a teammate verify that a copied checkpoint is the same 
 | `AMT-S_head_s2` | AMT-S headline recipe, seeds 1 and 2 (section 56); evaluated at last.pth | seed 2, steps 30000 | 11 MB | last:1bd0a9fe6398eee5 | yes |
 | `AMT-S_line_m1` | Pretrained AMT-S fine-tuned on ATD-12K with an extra loss term (loss study, RESEARCH_LOG section 43) | seed 0, steps 15000 | 11 MB | best:5bbcffdf6825deb2 | no (regenerate with its script) |
 | `AMT-S_line_m3` | Pretrained AMT-S fine-tuned on ATD-12K with an extra loss term (loss study, RESEARCH_LOG section 43) | seed 0, steps 15000 | 11 MB | best:88f722aca092f033 | no (regenerate with its script) |
+| `AMT-S_lp_stray1` | AMT-S stray-edge penalty arms, with or without the adversarial term (section 75 round 7, negative); evaluated at last.pth | seed 0, steps 30000 | 11 MB | last:355da35a6dc9cf43 | no (regenerate with its script) |
 | `AMT-S_lpips_edge` | AMT-S headline recipe with LPIPS + Sobel edge term (section 63, negative); evaluated at last.pth | seed 0, steps 30000 | 11 MB | last:cc64f58f1d0fc702 | no (regenerate with its script) |
 | `AMT-S_lpips_m05` | AMT-S + LPIPS term: weight 0.5 / 1, learning-rate, length or seed variants of the loss study (sections 43, 47, 49) | seed 0, steps 15000 | 11 MB | best:8c2edfec8908bcb1 | no (regenerate with its script) |
 | `AMT-S_lpips_m1` | AMT-S + LPIPS term: weight 0.5 / 1, learning-rate, length or seed variants of the loss study (sections 43, 47, 49) | seed 0, steps 15000 | 11 MB | best:4d1cc9e8ee9a76f7 | no (regenerate with its script) |
@@ -63,6 +82,8 @@ The SHA-256 prefixes let a teammate verify that a copied checkpoint is the same 
 | `AMT-S_lpips_m2` | Pretrained AMT-S fine-tuned on ATD-12K with an extra loss term (loss study, RESEARCH_LOG section 43) | seed 0, steps 15000 | 11 MB | best:c84023ffbcc5e1c5 | no (regenerate with its script) |
 | `AMT-S_lpips_m3` | Pretrained AMT-S fine-tuned on ATD-12K with an extra loss term (loss study, RESEARCH_LOG section 43) | seed 0, steps 15000 | 11 MB | best:d0e72d002f5bdbf3 | no (regenerate with its script) |
 | `AMT-S_scaleaug` | AMT-S headline recipe with scale augmentation (section 64, negative); evaluated at last.pth | seed 0, steps 30000 | 11 MB | last:0010c4eef8143d97 | no (regenerate with its script) |
+| `AMT-S_sketch2` | AMT-S trained to read an inbetween sketch (section 82, negative) | seed 0, steps 20000 | 11 MB | best:50941e4715c6d56d | no (regenerate with its script) |
+| `AMT-S_sketch_v1_STOPPED_sketch_unused` | first sketch-reading run, stopped at step ~4,500, not used anywhere (section 82) | seed 0, steps 20000 | 11 MB | best:c3b6e49d5677c884 | no (regenerate with its script) |
 | `AMT-S_soup` | AMT-S: average of the weights of the three headline seeds (section 64); evaluated as is |  | 11 MB | last:6b09f018e7310f70 | yes |
 | `A_atd` | A_atd: image-only U-Net, animation stage on ATD-12K (init from A) | seed 0, steps 20000 | 29 MB | best:0c4ac8c21ee044a6 | yes |
 | `A_atd_s1` | A_atd: image-only U-Net, animation stage on ATD-12K (init from A) | seed 1, steps 20000 | 29 MB | best:3e092da092e1fc86 | yes |
@@ -85,5 +106,7 @@ The SHA-256 prefixes let a teammate verify that a copied checkpoint is the same 
 | `C_control_tskh432` | Model C control: same recipe as C but SEA-RAFT TSKH432-M frozen | seed 0, steps 8000 | 105 MB | best:d5a1e192e1a85b03, raft_best:1dcff6cc2f15e875 | yes |
 | `C_probe_tskh432` | Model C pilot (short run), SEA-RAFT TSKH432-M fine-tuned jointly | seed 0, steps 8000 | 105 MB | best:d9dbc5d3d4a16f2c, raft_best:309c84cd46359408 | no (regenerate with its script) |
 | `C_tskh432` | Model C: SEA-RAFT TSKH432-M fine-tuned jointly with the generator (Vimeo-90K) | seed 0, steps 8000 | 105 MB | best:f373cd194a7dfd93, raft_best:718c6a1fbaefdeaa | yes |
+| `RIFE426_base` | RIFE 4.26 fine-tuned without the perceptual term (control, section 80) | seed 0, steps 30000 | 22 MB | best:784aedb80e19aefa | no (regenerate with its script) |
+| `RIFE426_lpips` | RIFE 4.26 fine-tuned with our recipe (LPIPS term); the second interpolator of section 86; evaluated at best.pth | seed 0, steps 30000 | 22 MB | best:c5355f3ed1c0377d | yes |
 
-69 checkpoints listed; `unclassified` rows need a rule in the script.
+92 checkpoints listed; `unclassified` rows need a rule in the script.

@@ -1,0 +1,17 @@
+1.95 M parameters; train 9500, val 500; no_hand=False
+step 1000 train 0.0919 val 0.0364 (best 0.0364) 1.4 min
+step 2000 train 0.0348 val 0.0297 (best 0.0297) 2.6 min
+step 3000 train 0.0312 val 0.0274 (best 0.0274) 3.8 min
+step 4000 train 0.0306 val 0.0265 (best 0.0265) 4.9 min
+step 5000 train 0.0300 val 0.0261 (best 0.0261) 6.1 min
+step 6000 train 0.0295 val 0.0261 (best 0.0261) 7.3 min
+step 7000 train 0.0293 val 0.0257 (best 0.0257) 8.5 min
+step 8000 train 0.0284 val 0.0253 (best 0.0253) 9.6 min
+step 9000 train 0.0283 val 0.0248 (best 0.0248) 10.8 min
+step 10000 train 0.0279 val 0.0247 (best 0.0247) 12.0 min
+step 11000 train 0.0276 val 0.0242 (best 0.0242) 13.1 min
+step 12000 train 0.0276 val 0.0241 (best 0.0241) 14.2 min
+step 13000 train 0.0274 val 0.0240 (best 0.0240) 15.4 min
+step 14000 train 0.0271 val 0.0238 (best 0.0238) 16.5 min
+step 15000 train 0.0272 val 0.0238 (best 0.0238) 17.7 min
+val reference (same loss): a2s_amt 0.1843, white 0.2968

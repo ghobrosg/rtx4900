@@ -17,7 +17,12 @@ CORE = ["A", "A_s1", "A_s2", "B_flow20_aug", "B_flow20_aug_s1", "B_flow20_aug_s2
 # The fine-tunes behind the final results: AMT fine-tunes are evaluated at their LAST step (last.pth), the flow-in-the-loop model at its best validation step (best.pth).
 # AMT-G_head_s0 (123 MB) is over the GitHub limit and is not exported. Run folders may be in --runs or in the folder pulled from the rented machine (--extra_runs).
 FINAL = ["AMT-S_lpips_m1_lr4e-5_30k", "AMT-S_head_s1", "AMT-S_head_s2", "AMT-S_gan_a003", "AMT-S_gan_a003_s1", "AMT-S_gan_a003_s2", "AMT-S_flow", "AMT-S_soup", "AMT-S_dists",
-         "AMT-L_head_s0", "AMT-L_gan_a003_s0"]
+         "AMT-L_head_s0", "AMT-L_gan_a003_s0",
+         # sections 75-92: larger-crop and flow-in-the-loop fine-tunes; AMT-S_crop512 (last.pth) is the interpolator of the frozen compositing pipeline,
+         # RIFE426_lpips (best.pth) the second interpolator of section 86
+         "AMT-S_crop512", "AMT-S_crop512_s1", "AMT-S_crop512_s2", "AMT-S_flow_crop512", "AMT-S_flow_crop512_s1", "AMT-S_flow_crop512_s2",
+         "AMT-L_crop512", "RIFE426_lpips"]
+WITH_BEST = {"AMT-S_flow", "AMT-S_flow_crop512", "AMT-S_flow_crop512_s1", "AMT-S_flow_crop512_s2", "RIFE426_lpips"}  # evaluated at best.pth
 
 
 def export_final(roots, out):
@@ -30,7 +35,7 @@ def export_final(roots, out):
         dst = os.path.join(out, n)
         os.makedirs(dst, exist_ok=True)
         for f in ("last.pth", "best.pth", "config.json"):
-            if f == "best.pth" and n != "AMT-S_flow":
+            if f == "best.pth" and n not in WITH_BEST:
                 continue
             if os.path.exists(os.path.join(src, f)):
                 size = os.path.getsize(os.path.join(src, f))

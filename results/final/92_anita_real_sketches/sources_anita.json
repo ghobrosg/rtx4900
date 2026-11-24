@@ -1,0 +1,812 @@
+{
+ "hero_217_a_0085": {
+  "work": "hero",
+  "scene": "217_a",
+  "frames": [
+   "0083.png",
+   "0085.png",
+   "0086.png"
+  ]
+ },
+ "dogmatism_193_a_0040": {
+  "work": "dogmatism",
+  "scene": "193_a",
+  "frames": [
+   "0039.png",
+   "0040.png",
+   "0041.png"
+  ]
+ },
+ "pirate_204_a_0142": {
+  "work": "pirate",
+  "scene": "204_a",
+  "frames": [
+   "0140.png",
+   "0142.png",
+   "0143.png"
+  ]
+ },
+ "dogmatism_195_a_0197": {
+  "work": "dogmatism",
+  "scene": "195_a",
+  "frames": [
+   "0196.png",
+   "0197.png",
+   "0198.png"
+  ]
+ },
+ "hope_58_a_0001": {
+  "work": "hope",
+  "scene": "58_a",
+  "frames": [
+   "0000.png",
+   "0001.png",
+   "0002.png"
+  ]
+ },
+ "mirror_8_a_0032": {
+  "work": "mirror",
+  "scene": "8_a",
+  "frames": [
+   "0031.png",
+   "0032.png",
+   "0033.png"
+  ]
+ },
+ "hero_214_a_0112": {
+  "work": "hero",
+  "scene": "214_a",
+  "frames": [
+   "0110.png",
+   "0112.png",
+   "0114.png"
+  ]
+ },
+ "hero_217_a_0024": {
+  "work": "hero",
+  "scene": "217_a",
+  "frames": [
+   "0022.png",
+   "0024.png",
+   "0026.png"
+  ]
+ },
+ "dogmatism_188_a_0033": {
+  "work": "dogmatism",
+  "scene": "188_a",
+  "frames": [
+   "0032.png",
+   "0033.png",
+   "0034.png"
+  ]
+ },
+ "hero_217_a_0126": {
+  "work": "hero",
+  "scene": "217_a",
+  "frames": [
+   "0125.png",
+   "0126.png",
+   "0127.png"
+  ]
+ },
+ "hope_56_a_0006": {
+  "work": "hope",
+  "scene": "56_a",
+  "frames": [
+   "0005.png",
+   "0006.png",
+   "0007.png"
+  ]
+ },
+ "hope_81_a_0004": {
+  "work": "hope",
+  "scene": "81_a",
+  "frames": [
+   "0003.png",
+   "0004.png",
+   "0005.png"
+  ]
+ },
+ "hope_45_a_0003": {
+  "work": "hope",
+  "scene": "45_a",
+  "frames": [
+   "0002.png",
+   "0003.png",
+   "0004.png"
+  ]
+ },
+ "hope_27_a_0011": {
+  "work": "hope",
+  "scene": "27_a",
+  "frames": [
+   "0010.png",
+   "0011.png",
+   "0012.png"
+  ]
+ },
+ "2023_reels_zixu_119_a_0032": {
+  "work": "2023_reels_zixu",
+  "scene": "119_a",
+  "frames": [
+   "0031.png",
+   "0032.png",
+   "0033.png"
+  ]
+ },
+ "mirror_9_a_0019": {
+  "work": "mirror",
+  "scene": "9_a",
+  "frames": [
+   "0018.png",
+   "0019.png",
+   "0020.png"
+  ]
+ },
+ "pirate_204_a_0279": {
+  "work": "pirate",
+  "scene": "204_a",
+  "frames": [
+   "0277.png",
+   "0279.png",
+   "0281.png"
+  ]
+ },
+ "mirror_14_a_0022": {
+  "work": "mirror",
+  "scene": "14_a",
+  "frames": [
+   "0021.png",
+   "0022.png",
+   "0023.png"
+  ]
+ },
+ "mirror_5_a_0002": {
+  "work": "mirror",
+  "scene": "5_a",
+  "frames": [
+   "0001.png",
+   "0002.png",
+   "0003.png"
+  ]
+ },
+ "2023_reels_zixu_127_a_0005": {
+  "work": "2023_reels_zixu",
+  "scene": "127_a",
+  "frames": [
+   "0004.png",
+   "0005.png",
+   "0006.png"
+  ]
+ },
+ "pirate_204_a_0212": {
+  "work": "pirate",
+  "scene": "204_a",
+  "frames": [
+   "0210.png",
+   "0212.png",
+   "0214.png"
+  ]
+ },
+ "dogmatism_195_a_0117": {
+  "work": "dogmatism",
+  "scene": "195_a",
+  "frames": [
+   "0116.png",
+   "0117.png",
+   "0118.png"
+  ]
+ },
+ "dogmatism_195_a_0030": {
+  "work": "dogmatism",
+  "scene": "195_a",
+  "frames": [
+   "0029.png",
+   "0030.png",
+   "0031.png"
+  ]
+ },
+ "dogmatism_193_a_0121": {
+  "work": "dogmatism",
+  "scene": "193_a",
+  "frames": [
+   "0120.png",
+   "0121.png",
+   "0122.png"
+  ]
+ },
+ "mirror_1_a_0010": {
+  "work": "mirror",
+  "scene": "1_a",
+  "frames": [
+   "0009.png",
+   "0010.png",
+   "0011.png"
+  ]
+ },
+ "dance_221_a_0010": {
+  "work": "dance",
+  "scene": "221_a",
+  "frames": [
+   "0009.png",
+   "0010.png",
+   "0011.png"
+  ]
+ },
+ "hope_81_a_0003": {
+  "work": "hope",
+  "scene": "81_a",
+  "frames": [
+   "0002.png",
+   "0003.png",
+   "0004.png"
+  ]
+ },
+ "hope_51_a_0019": {
+  "work": "hope",
+  "scene": "51_a",
+  "frames": [
+   "0018.png",
+   "0019.png",
+   "0020.png"
+  ]
+ },
+ "hero_213_a_0076": {
+  "work": "hero",
+  "scene": "213_a",
+  "frames": [
+   "0075.png",
+   "0076.png",
+   "0077.png"
+  ]
+ },
+ "dogmatism_192_a_0193": {
+  "work": "dogmatism",
+  "scene": "192_a",
+  "frames": [
+   "0192.png",
+   "0193.png",
+   "0194.png"
+  ]
+ },
+ "dogmatism_188_a_0187": {
+  "work": "dogmatism",
+  "scene": "188_a",
+  "frames": [
+   "0186.png",
+   "0187.png",
+   "0188.png"
+  ]
+ },
+ "hope_18_a_0008": {
+  "work": "hope",
+  "scene": "18_a",
+  "frames": [
+   "0007.png",
+   "0008.png",
+   "0009.png"
+  ]
+ },
+ "hope_83_b_0001": {
+  "work": "hope",
+  "scene": "83_b",
+  "frames": [
+   "0000.png",
+   "0001.png",
+   "0002.png"
+  ]
+ },
+ "sierra_dragon_207_a_0085": {
+  "work": "sierra_dragon",
+  "scene": "207_a",
+  "frames": [
+   "0081.png",
+   "0085.png",
+   "0088.png"
+  ]
+ },
+ "hero_213_a_0078": {
+  "work": "hero",
+  "scene": "213_a",
+  "frames": [
+   "0077.png",
+   "0078.png",
+   "0079.png"
+  ]
+ },
+ "dogmatism_198_a_0016": {
+  "work": "dogmatism",
+  "scene": "198_a",
+  "frames": [
+   "0015.png",
+   "0016.png",
+   "0017.png"
+  ]
+ },
+ "dogmatism_188_a_0037": {
+  "work": "dogmatism",
+  "scene": "188_a",
+  "frames": [
+   "0036.png",
+   "0037.png",
+   "0038.png"
+  ]
+ },
+ "hero_214_a_0086": {
+  "work": "hero",
+  "scene": "214_a",
+  "frames": [
+   "0084.png",
+   "0086.png",
+   "0088.png"
+  ]
+ },
+ "lma_test_205_a_0020": {
+  "work": "lma_test",
+  "scene": "205_a",
+  "frames": [
+   "0019.png",
+   "0020.png",
+   "0021.png"
+  ]
+ },
+ "mirror_12_a_0004": {
+  "work": "mirror",
+  "scene": "12_a",
+  "frames": [
+   "0003.png",
+   "0004.png",
+   "0005.png"
+  ]
+ },
+ "lma_test_205_a_0065": {
+  "work": "lma_test",
+  "scene": "205_a",
+  "frames": [
+   "0064.png",
+   "0065.png",
+   "0066.png"
+  ]
+ },
+ "mirror_1_a_0052": {
+  "work": "mirror",
+  "scene": "1_a",
+  "frames": [
+   "0051.png",
+   "0052.png",
+   "0053.png"
+  ]
+ },
+ "hope_82_a_0001": {
+  "work": "hope",
+  "scene": "82_a",
+  "frames": [
+   "0000.png",
+   "0001.png",
+   "0002.png"
+  ]
+ },
+ "mirror_9_a_0022": {
+  "work": "mirror",
+  "scene": "9_a",
+  "frames": [
+   "0021.png",
+   "0022.png",
+   "0023.png"
+  ]
+ },
+ "hope_51_a_0018": {
+  "work": "hope",
+  "scene": "51_a",
+  "frames": [
+   "0017.png",
+   "0018.png",
+   "0019.png"
+  ]
+ },
+ "mirror_5_a_0005": {
+  "work": "mirror",
+  "scene": "5_a",
+  "frames": [
+   "0004.png",
+   "0005.png",
+   "0006.png"
+  ]
+ },
+ "dogmatism_193_a_0002": {
+  "work": "dogmatism",
+  "scene": "193_a",
+  "frames": [
+   "0001.png",
+   "0002.png",
+   "0003.png"
+  ]
+ },
+ "mirror_8_a_0057": {
+  "work": "mirror",
+  "scene": "8_a",
+  "frames": [
+   "0056.png",
+   "0057.png",
+   "0058.png"
+  ]
+ },
+ "lma_test_205_a_0011": {
+  "work": "lma_test",
+  "scene": "205_a",
+  "frames": [
+   "0010.png",
+   "0011.png",
+   "0012.png"
+  ]
+ },
+ "dance_221_a_0011": {
+  "work": "dance",
+  "scene": "221_a",
+  "frames": [
+   "0010.png",
+   "0011.png",
+   "0012.png"
+  ]
+ },
+ "hero_216_a_0038": {
+  "work": "hero",
+  "scene": "216_a",
+  "frames": [
+   "0036.png",
+   "0038.png",
+   "0040.png"
+  ]
+ },
+ "mirror_8_a_0023": {
+  "work": "mirror",
+  "scene": "8_a",
+  "frames": [
+   "0022.png",
+   "0023.png",
+   "0024.png"
+  ]
+ },
+ "hero_214_a_0104": {
+  "work": "hero",
+  "scene": "214_a",
+  "frames": [
+   "0102.png",
+   "0104.png",
+   "0106.png"
+  ]
+ },
+ "hope_82_a_0009": {
+  "work": "hope",
+  "scene": "82_a",
+  "frames": [
+   "0008.png",
+   "0009.png",
+   "0010.png"
+  ]
+ },
+ "sierra_dragon_207_a_0067": {
+  "work": "sierra_dragon",
+  "scene": "207_a",
+  "frames": [
+   "0064.png",
+   "0067.png",
+   "0070.png"
+  ]
+ },
+ "dance_221_a_0057": {
+  "work": "dance",
+  "scene": "221_a",
+  "frames": [
+   "0056.png",
+   "0057.png",
+   "0058.png"
+  ]
+ },
+ "mirror_1_a_0019": {
+  "work": "mirror",
+  "scene": "1_a",
+  "frames": [
+   "0018.png",
+   "0019.png",
+   "0020.png"
+  ]
+ },
+ "trapeze_artist_219_a_0033": {
+  "work": "trapeze_artist",
+  "scene": "219_a",
+  "frames": [
+   "0032.png",
+   "0033.png",
+   "0034.png"
+  ]
+ },
+ "hope_56_a_0001": {
+  "work": "hope",
+  "scene": "56_a",
+  "frames": [
+   "0000.png",
+   "0001.png",
+   "0002.png"
+  ]
+ },
+ "mirror_9_a_0027": {
+  "work": "mirror",
+  "scene": "9_a",
+  "frames": [
+   "0026.png",
+   "0027.png",
+   "0028.png"
+  ]
+ },
+ "2023_reels_zixu_120_a_0073": {
+  "work": "2023_reels_zixu",
+  "scene": "120_a",
+  "frames": [
+   "0072.png",
+   "0073.png",
+   "0074.png"
+  ]
+ },
+ "hope_24_a_0001": {
+  "work": "hope",
+  "scene": "24_a",
+  "frames": [
+   "0000.png",
+   "0001.png",
+   "0002.png"
+  ]
+ },
+ "hope_54_c_0001": {
+  "work": "hope",
+  "scene": "54_c",
+  "frames": [
+   "0000.png",
+   "0001.png",
+   "0002.png"
+  ]
+ },
+ "hero_216_a_0094": {
+  "work": "hero",
+  "scene": "216_a",
+  "frames": [
+   "0092.png",
+   "0094.png",
+   "0096.png"
+  ]
+ },
+ "dogmatism_194_a_0026": {
+  "work": "dogmatism",
+  "scene": "194_a",
+  "frames": [
+   "0025.png",
+   "0026.png",
+   "0027.png"
+  ]
+ },
+ "2023_reels_zixu_119_a_0092": {
+  "work": "2023_reels_zixu",
+  "scene": "119_a",
+  "frames": [
+   "0091.png",
+   "0092.png",
+   "0093.png"
+  ]
+ },
+ "hope_56_a_0003": {
+  "work": "hope",
+  "scene": "56_a",
+  "frames": [
+   "0002.png",
+   "0003.png",
+   "0004.png"
+  ]
+ },
+ "2023_reels_zixu_119_a_0009": {
+  "work": "2023_reels_zixu",
+  "scene": "119_a",
+  "frames": [
+   "0008.png",
+   "0009.png",
+   "0010.png"
+  ]
+ },
+ "hope_38_b_0003": {
+  "work": "hope",
+  "scene": "38_b",
+  "frames": [
+   "0002.png",
+   "0003.png",
+   "0004.png"
+  ]
+ },
+ "hope_35_a_0009": {
+  "work": "hope",
+  "scene": "35_a",
+  "frames": [
+   "0008.png",
+   "0009.png",
+   "0010.png"
+  ]
+ },
+ "hope_82_a_0024": {
+  "work": "hope",
+  "scene": "82_a",
+  "frames": [
+   "0023.png",
+   "0024.png",
+   "0025.png"
+  ]
+ },
+ "hero_213_a_0013": {
+  "work": "hero",
+  "scene": "213_a",
+  "frames": [
+   "0010.png",
+   "0013.png",
+   "0016.png"
+  ]
+ },
+ "hope_45_a_0007": {
+  "work": "hope",
+  "scene": "45_a",
+  "frames": [
+   "0006.png",
+   "0007.png",
+   "0008.png"
+  ]
+ },
+ "dogmatism_194_a_0011": {
+  "work": "dogmatism",
+  "scene": "194_a",
+  "frames": [
+   "0010.png",
+   "0011.png",
+   "0012.png"
+  ]
+ },
+ "hope_64_b_0002": {
+  "work": "hope",
+  "scene": "64_b",
+  "frames": [
+   "0001.png",
+   "0002.png",
+   "0003.png"
+  ]
+ },
+ "hero_215_a_0092": {
+  "work": "hero",
+  "scene": "215_a",
+  "frames": [
+   "0091.png",
+   "0092.png",
+   "0093.png"
+  ]
+ },
+ "hero_215_a_0027": {
+  "work": "hero",
+  "scene": "215_a",
+  "frames": [
+   "0026.png",
+   "0027.png",
+   "0028.png"
+  ]
+ },
+ "dogmatism_198_a_0024": {
+  "work": "dogmatism",
+  "scene": "198_a",
+  "frames": [
+   "0023.png",
+   "0024.png",
+   "0025.png"
+  ]
+ },
+ "hope_16_a_0002": {
+  "work": "hope",
+  "scene": "16_a",
+  "frames": [
+   "0001.png",
+   "0002.png",
+   "0003.png"
+  ]
+ },
+ "hero_218_a_0011": {
+  "work": "hero",
+  "scene": "218_a",
+  "frames": [
+   "0010.png",
+   "0011.png",
+   "0012.png"
+  ]
+ },
+ "hope_68_b_0002": {
+  "work": "hope",
+  "scene": "68_b",
+  "frames": [
+   "0001.png",
+   "0002.png",
+   "0003.png"
+  ]
+ },
+ "hero_212_a_0037": {
+  "work": "hero",
+  "scene": "212_a",
+  "frames": [
+   "0036.png",
+   "0037.png",
+   "0038.png"
+  ]
+ },
+ "dogmatism_198_a_0022": {
+  "work": "dogmatism",
+  "scene": "198_a",
+  "frames": [
+   "0021.png",
+   "0022.png",
+   "0023.png"
+  ]
+ },
+ "hope_20_a_0008": {
+  "work": "hope",
+  "scene": "20_a",
+  "frames": [
+   "0007.png",
+   "0008.png",
+   "0009.png"
+  ]
+ },
+ "dogmatism_192_a_0308": {
+  "work": "dogmatism",
+  "scene": "192_a",
+  "frames": [
+   "0307.png",
+   "0308.png",
+   "0309.png"
+  ]
+ },
+ "hope_83_b_0008": {
+  "work": "hope",
+  "scene": "83_b",
+  "frames": [
+   "0007.png",
+   "0008.png",
+   "0009.png"
+  ]
+ },
+ "dogmatism_194_a_0001": {
+  "work": "dogmatism",
+  "scene": "194_a",
+  "frames": [
+   "0000.png",
+   "0001.png",
+   "0002.png"
+  ]
+ },
+ "hope_25_a_0006": {
+  "work": "hope",
+  "scene": "25_a",
+  "frames": [
+   "0005.png",
+   "0006.png",
+   "0007.png"
+  ]
+ },
+ "hope_71_a_0001": {
+  "work": "hope",
+  "scene": "71_a",
+  "frames": [
+   "0000.png",
+   "0001.png",
+   "0002.png"
+  ]
+ },
+ "trapeze_artist_219_a_0063": {
+  "work": "trapeze_artist",
+  "scene": "219_a",
+  "frames": [
+   "0048.png",
+   "0063.png",
+   "0065.png"
+  ]
+ }
+}

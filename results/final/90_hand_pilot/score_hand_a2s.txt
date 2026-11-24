@@ -1,0 +1,17 @@
+
+test, arm hand_a2s, t=0.0293; U-mask share of the frame per level: L0 16.4%, L1 nan%, L2 12.7%
+method     L0 PSNR / LPIPS / DISTS | L1 PSNR / LPIPS / DISTS | L2 PSNR / LPIPS / DISTS | Alice
+amt        20.51 / 0.1156 / 0.1537 | nan / nan / nan | 29.91 / 0.0589 / 0.0494 | 20.51 / 0.1156 / 0.1537
+toon       20.11 / 0.0926 / 0.1429 | nan / nan / nan | 25.75 / 0.0958 / 0.0897 | 20.11 / 0.0926 / 0.1429
+C0_oracle  22.18 / 0.0934 / 0.1468 | nan / nan / nan | 30.97 / 0.0539 / 0.0587 | 22.18 / 0.0934 / 0.1468
+U_comp     21.05 / 0.0973 / 0.1433 | nan / nan / nan | 28.15 / 0.0659 / 0.0581 | 21.05 / 0.0973 / 0.1433
+
+minus amt (95% CI):
+  C0_oracle  L0 psnr +1.67 [+1.67, +1.67] | L0 dists -0.0069 [-0.0069, -0.0069] | L1 psnr +nan [+nan, +nan] | L1 dists +nan [+nan, +nan] | L2 psnr +1.06 [+0.59, +1.74] | L2 dists +0.0093 [+0.0036, +0.0156]
+  U_comp     L0 psnr +0.54 [+0.54, +0.54] | L0 dists -0.0103 [-0.0103, -0.0103] | L1 psnr +nan [+nan, +nan] | L1 dists +nan [+nan, +nan] | L2 psnr -1.76 [-2.96, -0.80] | L2 dists +0.0087 [+0.0039, +0.0139]
+
+minus toon (95% CI):
+  C0_oracle  L0 psnr +2.07 [+2.07, +2.07] | L0 dists +0.0038 [+0.0038, +0.0038] | L1 psnr +nan [+nan, +nan] | L1 dists +nan [+nan, +nan] | L2 psnr +5.22 [+3.63, +6.88] | L2 dists -0.0309 [-0.0421, -0.0195]
+  U_comp     L0 psnr +0.93 [+0.93, +0.93] | L0 dists +0.0004 [+0.0004, +0.0004] | L1 psnr +nan [+nan, +nan] | L1 dists +nan [+nan, +nan] | L2 psnr +2.40 [+1.33, +3.52] | L2 dists -0.0316 [-0.0449, -0.0172]
+
+Alice: U-mask share 16.4%
