@@ -66,6 +66,8 @@ def main():
     p.add_argument("--n_val", type=int, default=500)
     p.add_argument("--limit", type=int, default=0, help="smoke test: only the first N triplets of every set")
     p.add_argument("--skip_full", action="store_true", help="skip the full 2,000-triplet test set")
+    p.add_argument("--names", default=None, help="section 94: names .json of the cached test set (default: test set 2)")
+    p.add_argument("--set_name", default="test2", help="section 94: name of that set; caches are written as cache_<set_name>_{s1,blend}.npz")
     a = p.parse_args()
     import lpips
     from DISTS_pytorch import DISTS
@@ -162,7 +164,7 @@ def main():
     # ---------- test sets ----------
     base = os.path.join(a.data, "datasets")
     all_test = sorted(os.listdir(os.path.join(base, "test_2k_540p")))
-    sets = [("test2", json.load(open(os.path.join(ROOT, "results", "final", "85_confirmation_test2", "names_test2.json"))))]
+    sets = [(a.set_name, json.load(open(a.names or os.path.join(ROOT, "results", "final", "85_confirmation_test2", "names_test2.json"))))]
     if not a.skip_full:
         sets.append(("full2000", all_test))
     for set_name, names in sets:
@@ -185,7 +187,7 @@ def main():
                 T[key].append(metrics(outs[key][None], g))
                 u = umap(np_img(outs[key][1.0]), np_img(outs[key][0.0]))
                 share[key].append(float(soft(u > T_FROZEN).mean()))
-                if set_name == "test2":
+                if set_name != "full2000":
                     caches[key][f"amt_{n}"] = (np_img(outs[key][None]) * 255 + 0.5).astype(np.uint8)
                     caches[key][f"u_{n}"] = u.astype(np.float16)
                     k0, k1 = (np_img(crop(x)) for x in (i0, i1))
@@ -209,9 +211,9 @@ def main():
         np.savez(os.path.join(a.out, f"per_triplet_{set_name}.npz"), names=np.array(names), levels=levels, best=np.array(best),
                  **{f"{k}_{q}": G(T, k, q) for k in T for q in ("psnr", "lpips", "dists", "cd")},
                  **{f"share_{k}": np.array(share[k]) for k in share})
-        if set_name == "test2":
+        if set_name != "full2000":
             for key in ("s1", "blend"):
-                np.savez_compressed(os.path.join(a.out, f"cache_test2_{key}.npz"), **caches[key])
+                np.savez_compressed(os.path.join(a.out, f"cache_{set_name}_{key}.npz"), **caches[key])
     say("done")
 
 
