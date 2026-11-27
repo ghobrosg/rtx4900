@@ -15,7 +15,7 @@ Every claim the poster and the report make, with its numbers, where the evidence
 - "Test set 2" is a second, untouched set of ATD-12K test triplets, kept back for confirmation (`results/final/85_confirmation_test2/names_test2.json`).
 
 **Evidence folders.**
-- The section 85–92 files are in `results/final/<topic>/`.
+- The section 85–93 files are in `results/final/<topic>/`.
 - Older results are in `results/diag_*/`, named as the log cites them.
 - Folders written outside the repository on the machine that ran them (`diag_e88` … `diag_e95`) map to `results/final/` as listed in each row below.
 
@@ -53,6 +53,11 @@ The pipeline runs at ToonCrafter's 512×320 crop.
 - **Anita is gated conservatively (exploratory, seen after scoring, not tuned).** ToonCrafter alone beats the composite on Anita's hardest third (e.g. 18.6 vs 16.7 dB with the raw sketch), so the gate keeps too much of AMT there.
 - **Scope:** 512×320 only. Sketches must be clean line art.
 
+**Post-freeze follow-ups (section 93, Rahul's trials, 27 Nov; test set 2 reused for the fourth time).** Both are negative under their pre-registered rules; the pipeline above is unchanged.
+- **Half-size AMT pass (93a):** +0.64 dB at L2 for AMT alone, but only **+0.18 [+0.08, +0.29]** dB on the full pipeline, below the pre-registered +0.2 dB (P-93a fails; no cost at L0, DISTS unchanged). The two fixes act on the same large-motion pixels.
+- **AMT-anchored ToonCrafter (93b):** vs the pipeline without the gate, L2 **+0.26 [−0.09, +0.64]** dB (P-93d fails). Against the gated pipeline it is +0.47 [+0.03, +0.97], but removing the gate alone accounts for +0.21 of that. Exploratory: better at L0 (+0.31 [+0.05, +0.61]) and on DISTS at L0 and L1.
+- Evidence: `final/93_teammate_trials/`.
+
 ## 2. Fine-tuning AMT for animation (sections 43–75)
 
 Test set: ATD-12K test, 2,000 triplets. Comparisons are against the published AMT of the same size.
@@ -84,3 +89,4 @@ There is one rating page (`scripts/human_check/`), and it has been rated by team
 - "compositing beats the generator" (it does not on average; it makes the generator safe to use)
 - "works with any sketch": it works with clean professional line art and with Anime2Sketch-style sketches; quick tracings failed
 - anything at resolutions other than 512×320 for the sketch pipeline
+- "the section 93 changes improve the pipeline": the combined +0.65 dB (half-size pass + anchoring + no gate) is three changes chosen after a fourth look at test set 2; it needs a fresh test set

@@ -21,16 +21,16 @@ A map of the repository: what each folder holds, and which scripts produce the f
 | `models/AMT/` | Vendored AMT code (Li et al., CVPR 2023). The published weights are downloaded at run time (CC BY-NC 4.0) |
 | `models/SEA-RAFT/` | Vendored SEA-RAFT (frozen flow estimator) |
 | `scripts/` | Training (`train_*.py`, `finetune_amt*.py`, `finetune_rife.py`), data preparation (`sakuga_*.py`, `cache_flows.py`), checkpoint export and registry, demo |
-| `scripts/diagnostics/` | Every evaluation and analysis behind the log (68 scripts, listed below). None of them train a model, except `translator.py` (section 91) |
+| `scripts/diagnostics/` | Every evaluation and analysis behind the log (71 scripts, listed below). None of them train a model, except `translator.py` (section 91) |
 | `scripts/analysis/` | Paired bootstrap comparisons of per-triplet result files (sections 62–65, 70–74) |
 | `scripts/figures/` | Figures of the 3 Nov talk; they write outside the repository |
 | `scripts/human_check/` | Blind pairwise rating pages (v1–v3) and the ratings analysis; pages are written outside the repository (copyrighted frames) |
 | `inference/` | Stage-1 inference: interpolate a pair, folder or video; A vs B comparison report |
-| `experiments/drivers/` | The queue scripts exactly as they were run, numbered in order (`driver.sh`, `driver2.sh` … `driver38.sh`). They contain absolute paths of the machine they ran on: read them as a record, or edit the paths before rerunning |
+| `experiments/drivers/` | The queue scripts exactly as they were run, numbered in order (`driver.sh`, `driver2.sh` … `driver39.sh`). They contain absolute paths of the machine they ran on: read them as a record, or edit the paths before rerunning |
 | `deploy/` | Scripts for the rented GPU (Vast.ai) and WSL helpers |
 | `checkpoints/` | Every checkpoint cited in the report (best.pth or last.pth + config.json); see `MODELS.md` for which file is evaluated |
 | `results/diag_*/` | Per-triplet CSVs, logs and small arrays behind the stage 1–3 numbers; folder names match the paths cited in the log |
-| `results/final/` | Score files of sections 85–92 (the final method), by topic; see below |
+| `results/final/` | Score files of sections 85–93 (the final method), by topic; see below |
 | `results/overnight_logs/` | Training and evaluation logs of the overnight queues |
 | `docs/` | This file, the original proposal README (`PROPOSAL_README.md`), the teammates' literature reports (PDF) |
 
@@ -45,7 +45,7 @@ The scripts run in this order. All of them are in `scripts/diagnostics/`.
 | 3. Composite, drift gate, scoring with paired CIs | `toon_composite.py --drift_gate --samples _s7,_s2024 --two_sided --t 0.0293 --d 0.0206 --s inf` | project venv | score table on stdout, `composite_*.npz` |
 | 4. Paired difference between two composites | `composite_diff.py` | project venv | CIs per level |
 
-Supporting scripts: `budget_curve.py` (86b), `clip_triplets.py` and `clip_demo.py` (89), `alice_figure.py` and `save_a2s_sketch.py` (figures, written outside the repo), `translator_data.py` and `translator.py` (91), `anita_triplets.py` and `anita_sketches.py` (92). The drivers that ran them are `experiments/drivers/driver28.sh` to `driver38.sh`; each log section names its driver.
+Supporting scripts: `budget_curve.py` (86b), `clip_triplets.py` and `clip_demo.py` (89), `alice_figure.py` and `save_a2s_sketch.py` (figures, written outside the repo), `translator_data.py` and `translator.py` (91), `anita_triplets.py` and `anita_sketches.py` (92), `amt_scale_blend_crop.py`, `amt_trial_cache.py`, `toon_anchor.py` (ToonCrafter venv) and `toon_trial_score.py` (93, Rahul's post-freeze trials). The drivers that ran them are `experiments/drivers/driver28.sh` to `driver39.sh`; each log section names its driver.
 
 ## `results/final/`
 
@@ -60,6 +60,7 @@ Supporting scripts: `budget_curve.py` (86b), `clip_triplets.py` and `clip_demo.p
 | `90_hand_pilot/` | 90, 90b | our traced drawings: raw, thinned, Anime2Sketch |
 | `91_translator/` | 91 | sketch translator: real tracings, synthetic tracings, training logs |
 | `92_anita_real_sketches/` | 92 | real animators' sketches (Anita): three conditions, pairwise differences, triplet sources for licence credit |
+| `93_teammate_trials/` | 93 | post-freeze: half-size AMT pass on the pipeline (93a), AMT-anchored ToonCrafter with and without the gate (93b), paired differences |
 
 The score files are the scripts' stdout with Python warnings removed. Images and caches are not committed: the ATD-12K and Sakuga frames are copyrighted, and the caches can be regenerated.
 
