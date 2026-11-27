@@ -1,0 +1,33 @@
+=== 2026-11-27 09:34 NVIDIA GeForce RTX 5090 torch 2.11.0+cu128; ckpt checkpoints/AMT-S_crop512/last.pth
+  val 1/500 (1 s)
+  val 51/500 (16 s)
+  val 101/500 (32 s)
+  val 151/500 (47 s)
+  val 201/500 (61 s)
+  val 251/500 (77 s)
+  val 301/500 (92 s)
+  val 351/500 (107 s)
+  val 401/500 (122 s)
+  val 451/500 (138 s)
+validation (500 triplets, 512x320 crop): scale 1 PSNR 32.538 Chamfer 3.325 | scale 0.5 PSNR 32.668
+  t0  4 w  8: PSNR 32.721 LPIPS 0.0348 DISTS 0.0370 Chamfer 3.296
+  t0  4 w 16: PSNR 32.728 LPIPS 0.0350 DISTS 0.0369 Chamfer 3.267
+  t0  8 w  8: PSNR 32.696 LPIPS 0.0348 DISTS 0.0366 Chamfer 3.194
+  t0  8 w 16: PSNR 32.700 LPIPS 0.0350 DISTS 0.0366 Chamfer 3.225
+  t0 12 w  8: PSNR 32.677 LPIPS 0.0349 DISTS 0.0364 Chamfer 3.133
+  t0 12 w 16: PSNR 32.675 LPIPS 0.0352 DISTS 0.0366 Chamfer 3.141
+  t0 16 w  8: PSNR 32.659 LPIPS 0.0350 DISTS 0.0364 Chamfer 3.092
+  t0 16 w 16: PSNR 32.653 LPIPS 0.0354 DISTS 0.0366 Chamfer 3.123
+  t0 24 w  8: PSNR 32.622 LPIPS 0.0355 DISTS 0.0365 Chamfer 3.072
+  t0 24 w 16: PSNR 32.618 LPIPS 0.0358 DISTS 0.0367 Chamfer 3.268
+CHOSEN on validation (rule: max PSNR s.t. Chamfer <= scale 1 + 0.3): (t0, w) = (4, 16)
+  test2 1/92 (0 s)
+
+--- test2: 92 triplets (levels L0/L1/L2: [np.int64(23), np.int64(24), np.int64(45)]); blend (t0, w) = (4, 16)
+            L0 PSNR / LPIPS / DISTS |                       L1 |                       L2 | ToonCrafter share L0/L1/L2
+s1        33.15 / 0.0251 / 0.0268 |  28.37 / 0.0466 / 0.0425 |  27.99 / 0.0803 / 0.0717 |  7.8% / 13.4% / 24.2%
+blend     33.28 / 0.0252 / 0.0273 |  28.56 / 0.0462 / 0.0441 |  28.63 / 0.0700 / 0.0664 |  8.0% / 13.7% / 21.9%
+  blend - scale 1, psnr: all +0.3965 [+0.2629, +0.5598] | L0 +0.1272 [+0.0449, +0.2140] | L1 +0.1917 [+0.1056, +0.3016] | L2 +0.6434 [+0.3997, +0.9761]
+  blend - scale 1, dists: all -0.0020 [-0.0047, +0.0001] | L0 +0.0005 [-0.0003, +0.0012] | L1 +0.0016 [+0.0008, +0.0025] | L2 -0.0053 [-0.0102, -0.0012]
+  blend - scale 1, lpips: all -0.0051 [-0.0087, -0.0023] | L0 +0.0001 [-0.0003, +0.0004] | L1 -0.0004 [-0.0021, +0.0009] | L2 -0.0103 [-0.0173, -0.0048]
+done

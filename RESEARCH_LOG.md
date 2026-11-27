@@ -2932,3 +2932,26 @@ Caches rebuilt on our RTX 5090 (float32) with `amt_scale_blend_crop.py --skip_fu
 - With B: pipeline 33.43 / 29.94 / 30.45 dB (frozen 33.27 / 29.87 / 30.27); the U mask shrinks at L2 (21.8% -> 19.7%).
 - **B minus frozen pipeline (paired):** PSNR L0 +0.16 [+0.03, +0.34], L1 +0.07 [-0.01, +0.14], **L2 +0.18 [+0.08, +0.29]**; DISTS L0 +0.0004 [-0.0000, +0.0008], L1 +0.0003, **L2 -0.0008 [-0.0025, +0.0007]**.
 **P-93a fails** (L2 +0.18: CI above zero, but below the pre-registered +0.2 dB minimum). P-93b holds (L0 +0.16, no cost). P-93c holds (L2 DISTS -0.0008). **Decision (pre-registered): the claim "the half-size pass improves the full pipeline" is not made.** What can be said: a small, consistent gain (+0.18 dB at L2, CI above zero, no cost on easy frames, DISTS unchanged). Why so much smaller than the +0.64 at AMT level: the half-size pass helps exactly where motion is large, and those are largely the pixels the U mask already hands to ToonCrafter, so the two fixes overlap. No setting re-chosen. Test set 2, fourth use.
+
+### Section 93b result, 2026-11-27 (`diag_e96/out_anchor`, driver `experiments/drivers/driver39.sh`; score files in `results/final/93_teammate_trials/`)
+**Equivalence check passed:** `toon_anchor.py`'s `free` arm on 2 validation triplets matches the existing `toon_sketch.py` a2s_clean outputs at 52 to 58 dB PSNR (same output up to GPU nondeterminism), so the existing float32 test-set-2 outputs (`diag_e89/out`) are the control. Generation: arms anc_s1 and anc_blend, seeds 123 / 7 / 2024, 92 triplets, float32 on the RTX 5090, about 18 s per triplet and arm, 54 min per seed, peak 24 GB.
+**Scoring bug found and fixed before the result was read.** In `toon_composite.py`, the test-time drift gate used `--d` whenever it was given, even without `--drift_gate`, so the first "no-gate" runs were gated (the frozen no-gate minus gated difference came out exactly 0). Fixed (one line: the gate now applies only with `--drift_gate`); the frozen gated run still gives L2 +2.29 [+1.59, +3.02] after the fix, and no earlier reported run is affected (every earlier run with `--d` also had `--drift_gate`; checked in `experiments/drivers/`). All numbers below are from the corrected runs (`--t 0.0293 --s inf`, no `--d`).
+
+Composite PSNR / DISTS per level (test set 2, 92 triplets; AMT 33.11 / 28.36 / 27.98 dB for scale 1):
+
+| composite | L0 | L1 | L2 | L2 minus AMT |
+|---|---|---|---|---|
+| frozen, gated (section 85) | 33.27 / 0.0279 | 29.87 / 0.0426 | 30.27 / 0.0581 | +2.29 [+1.59, +3.02] |
+| frozen, no gate (control) | 33.27 / 0.0279 | 29.87 / 0.0426 | 30.48 / 0.0557 | +2.50 [+1.77, +3.22] |
+| A: anc_s1, no gate | 33.58 / 0.0266 | 30.16 / 0.0385 | 30.74 / 0.0549 | +2.76 [+2.22, +3.32] |
+| A+B: anc_blend, no gate | 33.67 / 0.0264 | 30.24 / 0.0392 | 30.92 / 0.0547 | +2.94 (vs scale-1 AMT; +2.30 [+1.80, +2.82] vs the blended AMT) |
+
+Paired differences (95% CI):
+- **P-93d, A minus frozen no-gate:** PSNR L0 +0.31 [+0.05, +0.61], L1 +0.29 [-0.03, +0.70], **L2 +0.26 [-0.09, +0.64]**; DISTS L2 -0.0008 [-0.0029, +0.0014].
+- **P-93e, A minus frozen gated:** L2 +0.47 [+0.03, +0.97]; DISTS L2 -0.0032 [-0.0094, +0.0010].
+- Removing the gate alone (frozen no-gate minus gated): L0 and L1 0 (the gate fires only on L2 triplets of test set 2), L2 +0.21 [+0.00, +0.58].
+- **P-93f:** A+B at L2 30.92 dB vs A 30.74 and B (93a, gated) 30.45. A+B minus A: L2 +0.18 [+0.02, +0.36].
+- Under A the gate never fires (anc_s1 gated and ungated identical), as expected from the review note.
+
+**P-93d fails** (L2 +0.26, CI includes zero). **P-93e holds** (+0.47, CI above zero). **P-93f holds** (30.92 >= 30.74). **Decision (pre-registered): the claim "anchoring improves the pipeline" is not made.** The +0.47 dB of P-93e is "removing the gate plus anchoring", of which removing the gate alone is +0.21 dB. Sakuga and Anita are not run (they were conditional on P-93d).
+**Exploratory, not claims (levels and metrics not pre-registered for A):** anchoring does help the easy and middle classes: L0 PSNR +0.31 [+0.05, +0.61], DISTS L0 -0.0014 [-0.0025, -0.0003] and L1 -0.0041 [-0.0063, -0.0021]. ToonCrafter's own frame becomes cleaner (L0 32.28 -> 32.83 dB, DISTS L1 0.0488 -> 0.0425): pinning the confident region to AMT stops the generator from redrawing the background. The combination of all three changes (half-size pass + anchoring + no gate) minus the frozen gated pipeline is L0 +0.40 [+0.11, +0.74], L1 +0.37 [+0.05, +0.77], L2 +0.65 [+0.19, +1.20] (`diff_93x_blend_vs_frozen_gated.txt`). That is three changes at once, chosen after seeing test set 2 for the fourth time, so it is a lead for a fresh test set, not a result.

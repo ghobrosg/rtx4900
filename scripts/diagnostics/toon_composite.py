@@ -129,7 +129,7 @@ def main():
         j = int(np.argmax(res))
         t = grid[j]
         print(f"validation ({len(vn)}, arm {va}): AMT {res[-1]:.3f}; best quantile {qs[j]} t={t:.4f} -> {res[j]:.3f}", flush=True)
-    dgate = a.d if a.d is not None else np.inf
+    dgate = a.d if (a.drift_gate and a.d is not None) else np.inf  # 27 Nov: --d alone no longer gates (section 93b)
     if a.drift_gate and a.d is None:
         VD = []
         for am, u, tcs, g in V:
