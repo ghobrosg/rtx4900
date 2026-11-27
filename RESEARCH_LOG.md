@@ -2967,3 +2967,21 @@ Paired differences (95% CI):
 - **P-94c:** L2 DISTS mean difference <= 0.
 - **P-94d (replication of the main claim, not of section 93):** the frozen pipeline beats AMT at L2 on test set 3, CI above zero.
 - **Decision rule.** "The combination improves the pipeline" only if P-94a, b and c hold; reported as a post-freeze improvement measured on test set 3 with the poster's pipeline still the frozen one. If P-94a fails, section 93 is closed as negative; no further variant is tried on test set 3. P-94d is reported either way. Descriptive only (no claim): B with the gate vs frozen, frozen without the gate vs with it.
+
+### Section 94 result, 2026-11-27 (`diag_e97/`, driver40; score files in `results/final/94_test3/`)
+Validation chose (t0, w) = (4, 16) again (the stop check passed). Generation: 92 triplets x 3 seeds x 2 arms, no errors, 15:52 to 18:48. AMT level on test set 3: half-size blend minus scale 1, L2 +0.30 [+0.21, +0.39] dB (test set 2: +0.64).
+
+| composite (test set 3) | L0 PSNR / DISTS | L1 | L2 | L2 minus AMT (scale 1) |
+|---|---|---|---|---|
+| frozen, gated (control) | 34.53 / 0.0300 | 29.72 / 0.0466 | 29.64 / 0.0627 | +2.02 [+1.50, +2.58] |
+| combined (B + A, no gate) | 34.79 / 0.0298 | 30.27 / 0.0421 | 29.92 / 0.0595 | +2.30 |
+| B, gated (descriptive) | 34.65 / 0.0307 | 29.81 / 0.0465 | 29.84 / 0.0611 | +2.22 |
+| frozen, no gate (descriptive) | 34.53 / 0.0300 | 29.72 / 0.0466 | 29.76 / 0.0620 | +2.14 |
+
+- **P-94a, combined minus frozen:** PSNR L0 +0.25 [-0.02, +0.53], L1 +0.55 [-0.04, +1.34], **L2 +0.27 [-0.04, +0.61]**. **Fails** (CI includes zero).
+- **P-94b:** L0 +0.25, holds. **P-94c:** L2 DISTS -0.0032 [-0.0064, -0.0002], holds.
+- **P-94d, frozen pipeline minus AMT:** L0 +1.02 [+0.33, +1.69], L1 +1.18 [-0.05, +2.18], **L2 +2.02 [+1.50, +2.58]**, L2 DISTS -0.0061 [-0.0100, -0.0025]. **Holds.**
+- Descriptive: B gated minus frozen L2 +0.20 [+0.09, +0.31] (as in 93a, +0.18); removing the gate alone L2 +0.12 [+0.00, +0.33]; combined minus B gated L2 +0.08 [-0.21, +0.36], L1 DISTS -0.0044 [-0.0091, -0.0006].
+
+**Decision (pre-registered): the claim "the combination improves the pipeline" is not made; section 93 is closed as negative and no further variant is tried on test set 3.** The direction is the same as on test set 2 (+0.27 here vs +0.65 there, the earlier number inflated by selection on that set), with better DISTS, but the PSNR interval includes zero. Of the parts, the half-size pass is the only one with a consistent PSNR effect (+0.18 and +0.20 dB at L2 on two sets, both CIs above zero, but below the +0.2 bar fixed in 93a; not re-decided); anchoring adds about +0.1 dB at L2 and helps DISTS on the middle class.
+**The main claim replicates on a third untouched set (P-94d):** the frozen pipeline beats AMT on the hardest class by +2.02 dB [+1.50, +2.58] (test set 2: +2.29 [+1.59, +3.02]), with better DISTS, and on this set also on the easiest class (+1.02 [+0.33, +1.69]).
