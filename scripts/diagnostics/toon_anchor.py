@@ -9,7 +9,9 @@ Settings otherwise as `toon_sketch.py` (section 83/85): 512x320, empty prompt, 5
 a2s_clean (Anime2Sketch of the true middle frame on control frame 8), frame 8 compared.
 Arms: free (no anchor: the frozen pipeline's generator), anc_s1 (anchored to AMT scale 1), anc_blend (anchored to AMT + half-scale blend).
 --half casts the large sub-networks to float16 so the model fits in 16 GB (the team's runs were float32 under autocast); noise-schedule buffers stay
-float32. Writes OUT/<name>/<arm>.png and gt.png at the crop.
+float32. Writes OUT/<name>/<arm>.png (seed 123) or <arm>_s<seed>.png (other seeds, the naming `toon_composite.py --samples` reads) and gt.png at
+the crop. --split test (section 93b) reads test_2k_540p exactly as `toon_sketch.py` does; with --names and --cache_prefix cache_test2_ it uses the
+test-set-2 caches of `amt_scale_blend_crop.py`.
 usage (from the ToonCrafter checkout, ToonCrafter venv):
   python -W ignore PATH/TO/rtx4900/scripts/diagnostics/toon_anchor.py D:/datasets/atd12k --cache_dir TRIAL --repo PATH/TO/rtx4900 --a2s PATH/TO/Anime2Sketch --out TRIAL/toon --half
 """
@@ -50,15 +52,18 @@ def main():
     p.add_argument("--steps", type=int, default=50)
     p.add_argument("--limit", type=int, default=0)
     p.add_argument("--half", action="store_true")
+    p.add_argument("--split", choices=("val", "test"), default="val")
+    p.add_argument("--names", default="", help="names json (default: CACHE_DIR/names.json)")
+    p.add_argument("--cache_prefix", default="cache_", help="cache file prefix: cache_ (trial) or cache_test2_ (test set 2)")
     p.add_argument("--no_miopen", action="store_true", help="ROCm: use PyTorch's own convolutions instead of MIOpen (on an RX 9070 XT a MIOpen "
                    "solver recorded in its find database returned NaN in float16 for every image after the first)")
     a = p.parse_args()
     if a.no_miopen:
         torch.backends.cudnn.enabled = False
-    names = json.load(open(os.path.join(a.cache_dir, "names.json")))
+    names = json.load(open(a.names or os.path.join(a.cache_dir, "names.json")))
     if a.limit:
         names = names[: a.limit]
-    caches = {k: np.load(os.path.join(a.cache_dir, f"cache_{k}.npz")) for k in ("s1", "blend")}
+    caches = {k: np.load(os.path.join(a.cache_dir, f"{a.cache_prefix}{k}.npz")) for k in ("s1", "blend")}
     out = os.path.abspath(a.out)
     os.makedirs(out, exist_ok=True)
     sys.path.insert(0, os.path.abspath(a.repo))
@@ -175,23 +180,30 @@ def main():
             y = (a2s(x) + 1) / 2
         return F.interpolate(y, size=img.shape[:2], mode="bilinear", align_corners=False)[0, 0].clamp(0, 1).cpu().numpy()
 
-    _, val_names = split_atd(os.path.abspath(a.data), 500)
-    va = Atd12k(os.path.abspath(a.data), val_names, False)
+    if a.split == "val":
+        _, val_names = split_atd(os.path.abspath(a.data), 500)
+        va = Atd12k(os.path.abspath(a.data), val_names, False)
+    read_rgb = lambda path: cv2.cvtColor(cv2.imread(path, cv2.IMREAD_UNCHANGED)[..., :3], cv2.COLOR_BGR2RGB)  # as toon_sketch.py
+    sfx = "" if a.seed == 123 else f"_s{a.seed}"
     to8 = lambda t: (t.permute(1, 2, 0).numpy() * 255 + 0.5).astype(np.uint8)
     tf = transforms.Compose([transforms.Resize(320), transforms.CenterCrop((320, 512))])
     t_all = time.time()
     for k, n in enumerate(names):
-        it = va[val_names.index(n)]
-        f1, f2, f3 = to8(it["i0"]), to8(it["gt"]), to8(it["i1"])
+        if a.split == "val":
+            it = va[val_names.index(n)]
+            f1, f2, f3 = to8(it["i0"]), to8(it["gt"]), to8(it["i1"])
+        else:
+            f1, f2, f3 = (read_rgb(os.path.join(os.path.abspath(a.data), "datasets", "test_2k_540p", n, f"frame{i}.png")) for i in (1, 2, 3))
         d = os.path.join(out, n)
         os.makedirs(d, exist_ok=True)
         gt = tf(torch.from_numpy(f2).permute(2, 0, 1).float() / 255.0)
-        cv2.imwrite(os.path.join(d, "gt.png"), cv2.cvtColor((gt.permute(1, 2, 0).numpy() * 255 + 0.5).astype(np.uint8), cv2.COLOR_RGB2BGR))
+        if not os.path.exists(os.path.join(d, "gt.png")):
+            cv2.imwrite(os.path.join(d, "gt.png"), cv2.cvtColor((gt.permute(1, 2, 0).numpy() * 255 + 0.5).astype(np.uint8), cv2.COLOR_RGB2BGR))
         sk = a2s_sketch(f2)
         blank = np.full(f1.shape, 255, np.uint8)
         frame8 = (sk[..., None] * 255 + 0.5).astype(np.uint8).repeat(3, 2)
         for arm in [x for x in ARMS if x in a.arms.split(",")]:
-            path = os.path.join(d, f"{arm}.png")
+            path = os.path.join(d, f"{arm}{sfx}.png")
             if os.path.exists(path):
                 continue
             if arm == "free":
