@@ -55,3 +55,14 @@ wandb/
 /results/**/*.png
 !/results/**/*.npz
 !/results/**/*.log
+
+# Report figures: ATD-12K / Sakuga frames are copyrighted, rebuilt locally, never committed
+/docs/report/fig/
+# LaTeX build output
+/docs/report/*.aux
+/docs/report/*.log
+/docs/report/*.out
+/docs/report/*.fls
+/docs/report/*.fdb_latexmk
+# Built report PDF contains copyrighted frames: upload to Quercus, do not commit
+/docs/report/*.pdf

@@ -23,7 +23,7 @@ A map of the repository: what each folder holds, and which scripts produce the f
 | `scripts/` | Training (`train_*.py`, `finetune_amt*.py`, `finetune_rife.py`), data preparation (`sakuga_*.py`, `cache_flows.py`), checkpoint export and registry, demo |
 | `scripts/diagnostics/` | Every evaluation and analysis behind the log (71 scripts, listed below). None of them train a model, except `translator.py` (section 91) |
 | `scripts/analysis/` | Paired bootstrap comparisons of per-triplet result files (sections 62–65, 70–74) |
-| `scripts/figures/` | Figures of the 3 Nov talk; they write outside the repository |
+| `scripts/figures/` | Figures of the 3 Nov talk, the poster and the report (`make_line_zoom3.py`); they write outside the repository |
 | `scripts/human_check/` | Blind pairwise rating pages (v1–v3) and the ratings analysis; pages are written outside the repository (copyrighted frames) |
 | `inference/` | Stage-1 inference: interpolate a pair, folder or video; A vs B comparison report |
 | `experiments/drivers/` | The queue scripts exactly as they were run, numbered in order (`driver.sh`, `driver2.sh` … `driver40.sh`). They contain absolute paths of the machine they ran on: read them as a record, or edit the paths before rerunning |
@@ -33,6 +33,7 @@ A map of the repository: what each folder holds, and which scripts produce the f
 | `results/final/` | Score files of sections 85–94 (the final method), by topic; see below |
 | `results/overnight_logs/` | Training and evaluation logs of the overnight queues |
 | `docs/` | This file, the original proposal README (`PROPOSAL_README.md`), the teammates' literature reports (PDF) |
+| `docs/report/` | The final report: `neurips_2026.tex` (submitted version, NeurIPS 2026 style), Rahul's draft `report.tex`, build instructions and the list of figures (`README.md`). Figures and the PDF are not committed (copyrighted frames) |
 
 ## The final method (sections 85–92): which script does what
 
