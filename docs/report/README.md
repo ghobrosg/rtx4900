@@ -4,8 +4,8 @@
 |---|---|
 | `neurips_2026.tex` | **The final report**, in the official NeurIPS 2026 style (preprint mode, with the footer replaced by the course name). This is the version submitted on Quercus. |
 | `neurips_2026.sty` | Official NeurIPS 2026 style file. |
-| `report.tex` | Rahul's draft (7 Dec) in a NeurIPS-like layout. `neurips_2026.tex` was built from it, and the draft is kept for the record. |
-| `checklist.tex` | NeurIPS paper checklist from the template. It isn't used; the course rubric doesn't ask for it. |
+
+`neurips_2026.tex` was built from Rahul's draft `report.tex` (7 Dec). All of the draft's content is in the final version, so the draft was removed; it is in git history (commit efdf5b5).
 
 ## Build
 
