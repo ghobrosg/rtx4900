@@ -2,7 +2,7 @@
 
 **Uncertainty-guided repair of frame interpolation for hand-drawn animation**
 
-CSC490H5 Machine Learning for Vision, University of Toronto Mississauga, Fall 2026 · **Group 1** (next flow)
+CSC490H5 Machine Learning for Vision, University of Toronto Mississauga, Fall 2026 · **Group 1** (rtx4900)
 Lehshak Teelockchand · Rahul Guru Kiran · George Ghobros · Adriana Gaydov
 Repository: https://github.com/ghobrosg/rtx4900 (public)
 
