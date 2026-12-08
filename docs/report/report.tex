@@ -1,0 +1,713 @@
+\documentclass[10pt]{article}
+% NeurIPS-like single-column layout (the official style file could not be downloaded here)
+\usepackage[letterpaper,textwidth=5.5in,textheight=9in,top=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{times}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage{algorithm}
+\usepackage[noend]{algpseudocode}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit,calc,shapes.geometric}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.16}
+\usepgfplotslibrary{groupplots}
+\usepackage{caption}
+\renewcommand{\topfraction}{0.9}\renewcommand{\textfraction}{0.08}\renewcommand{\floatpagefraction}{0.8}\setlength{\textfloatsep}{10pt plus 2pt minus 2pt}\setlength{\floatsep}{8pt}\setlength{\intextsep}{8pt}
+\usepackage{subcaption}
+\usepackage{enumitem}
+\usepackage{xurl}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+
+\setlist{itemsep=1pt,topsep=3pt}
+\captionsetup{font=small,labelfont=bf}
+\setlength{\parskip}{3pt}
+\setlength{\parindent}{0pt}
+
+\definecolor{amtc}{HTML}{3B6EA8}
+\definecolor{toonc}{HTML}{C8742A}
+\definecolor{oursc}{HTML}{2E8B57}
+\definecolor{greyc}{HTML}{8A8A8A}
+
+\newcommand{\dB}{\,\text{dB}}
+\newcommand{\ci}[2]{\,[#1,#2]}
+
+\title{\vspace{-3em}\Large\bf Sketch Where It Fails:\\ Uncertainty-Guided Repair of Frame Interpolation\\ for Hand-Drawn Animation}
+\author{
+Lehshak Teelockchand \quad Rahul Guru Kiran \quad George Ghobros \quad Adriana Gaydov\\[2pt]
+University of Toronto, CSC490H5 Machine Learning for Vision\\ Group 1: RTX4900\\
+\small Repository: \url{https://github.com/ghobrosg/rtx4900}
+}
+\date{}
+
+\begin{document}
+\emergencystretch=1.5em
+\maketitle
+\vspace{-1.5em}
+
+\begin{abstract}
+Video frame interpolation predicts the frame between two given frames. Models trained on real video fail on hand-drawn animation, where drawings jump by large distances between frames and parts of the drawing change shape rather than move. We first adapt a published interpolator (AMT) to animation and find that plain fine-tuning raises PSNR while blurring line art, which a perceptual loss term fixes. Our main contribution is a pipeline in which the interpolator flags its own failures: the disagreement between AMT's two single-frame predictions gives an uncertainty map with no training and no ground truth. Only inside that map do we paste the output of a sketch-guided generative model (ToonCrafter), with a drift gate that falls back to AMT when the generator redraws the scene. On held-out ATD-12K triplets that were never used to make a decision, the pipeline improves the hardest motion class by $+2.29\dB$ (95\% CI $[+1.59,+3.02]$) over our fine-tuned AMT, replicates on a second untouched set ($+2.02\dB$), transfers to a second interpolator (RIFE, $+2.47\dB$), and works with real animators' line art ($+1.28\dB$ on the hardest third). The main takeaway: for animation, a regression interpolator and a generative model fail in different pixels, and a cheap self-estimated uncertainty is enough to combine them.
+\end{abstract}
+
+%=====================================================================
+\section{Introduction}
+\label{sec:intro}
+
+\textbf{Problem.} Given two frames $I_0$ and $I_1$, video frame interpolation (VFI) predicts the middle frame $I_{1/2}$. In 2D animation, \emph{inbetweening} (drawing the frames between key poses) is one of the most labour-intensive parts of production, so a tool that proposes good inbetweens is directly useful to animators. It also raises frame rates of existing cartoons.
+
+\textbf{Why it is hard.} Modern VFI models (RIFE~\citep{huang2022rife}, FILM~\citep{reda2022film}, AMT~\citep{li2023amt}) estimate optical flow and warp the input frames. Animation breaks their assumptions in three ways:
+\begin{enumerate}[leftmargin=1.5em]
+\item \textbf{Large, non-linear motion.} Animation is often drawn ``on twos'' (12 drawings per second), so displacements are large, and motion is exaggerated.
+\item \textbf{Flat colours and thin lines.} Flow needs texture to match; flat regions give it nothing, and averaging two plausible positions of a thin line produces a blurry ghost.
+\item \textbf{Content change.} Between key frames a hand may open or a character may turn. No warp of the inputs contains the new drawing, so a flow-based model cannot produce it in principle.
+\end{enumerate}
+Generative models (ToonCrafter~\citep{xing2024tooncrafter}) can draw new content, especially when guided by a sketch of the middle frame, but they drift: they recolour or slightly re-draw regions that a flow model gets exactly right.
+
+\textbf{Our approach and contributions.}
+\begin{enumerate}[leftmargin=1.5em]
+\item \textbf{Adapting a flow interpolator to animation} (Sec.~\ref{sec:finetune}). We show that fine-tuning AMT on ATD-12K with its own losses raises PSNR but blurs lines (LPIPS and line distance get worse), and that adding an LPIPS term gives a model better than the published AMT on PSNR, LPIPS and line distance in 3 of 3 seeds. Larger crops and external SEA-RAFT~\citep{wang2024searaft} flow further help large motion.
+\item \textbf{Uncertainty-guided sketch repair} (Sec.~\ref{sec:method}, our main novelty). AMT's two single-source candidates disagree exactly where it fails. We threshold this disagreement and paste a sketch-guided generative frame only there, with a drift gate. The pipeline is training-free on top of the two models.
+\item \textbf{Checking why it works} (Sec.~\ref{sec:why}). We verify that the uncertainty map localises AMT's errors (ROC AUC $0.87$ to $0.95$), that the gain comes from the sketch's information rather than from the generator alone, and how much of the frame the generator must replace.
+\item \textbf{A careful evaluation protocol.} Every experiment was pre-registered with written predictions and a decision rule, uses paired bootstrap confidence intervals, and the final method was confirmed on two test sets nobody had looked at. Negative results are reported.
+\end{enumerate}
+
+%=====================================================================
+\section{Related work}
+\label{sec:related}
+
+\textbf{Flow-based VFI.} Super SloMo~\citep{jiang2018superslomo} and ToFlow~\citep{xue2019toflow} warp the inputs with estimated flow and blend them. RIFE~\citep{huang2022rife} estimates intermediate flow directly and is fast; FILM~\citep{reda2022film} targets large motion with a scale-agnostic feature pyramid. AMT~\citep{li2023amt}, which we build on, builds bidirectional all-pairs correlation volumes (as in RAFT~\citep{teed2020raft}) and predicts several flow fields per pixel whose warped candidates are blended by learned masks. \emph{Our contribution relative to these:} we do not propose a new interpolator; we adapt AMT and use its internal structure (two single-source candidates) as a free uncertainty estimate.
+
+\textbf{Optical flow.} RAFT~\citep{teed2020raft} iteratively refines flow using all-pairs correlation; SEA-RAFT~\citep{wang2024searaft} is a faster, more accurate successor with a mixture-of-Laplace loss. We use frozen SEA-RAFT as the motion estimator in stage 1 and as extra flow input in stage 2.
+
+\textbf{Animation interpolation.} AnimeInterp~\citep{siyao2021animeinterp} introduced the ATD-12K dataset with motion-difficulty labels and a segment-guided matching module for flat colours. EISAI~\citep{chen2022eisai} showed that pixel losses blur line art and proposed perceptual and line-aware training, which our loss study replicates on a modern backbone. AnimeRun~\citep{siyao2022animerun} provides ground-truth correspondence for 2D animation. ToonCrafter~\citep{xing2024tooncrafter} adapts a video diffusion model to cartoon interpolation and accepts sparse sketch guidance; it handles content change but drifts in colour and geometry. ToonComposer~\citep{li2025tooncomposer} lets a user specify regions where the model generates freely, but the region is chosen by the user, not by a failure estimate. \emph{Our difference:} the region is chosen automatically by the flow model's own uncertainty, and outside it the flow model's pixels are kept.
+
+\textbf{Uncertainty and error-aware fusion.} Plack et al.~\citep{plack2023fit} is the closest prior work: their interpolator predicts an error map, and for rendered (CG) content the high-error patches are rendered for the middle frame and fed back. Chi et al.~\citep{chi2022errorensemble} fuse several interpolators with error-aware spatial ensembles. \emph{Our difference:} (i) the extra information is an animator's sketch, not a rendered patch, which fits hand-drawn production; (ii) uncertainty comes from the disagreement of an existing model's two candidates, with no error head to train; (iii) we composite a flow model with a sketch-guided \emph{generative} model per pixel; and (iv) we measure how much of the frame must be replaced. To our knowledge these four points are new; we did not do an exhaustive literature review.
+
+\textbf{Perceptual metrics and weight interpolation.} We report LPIPS~\citep{zhang2018lpips} and DISTS~\citep{ding2020dists}; DISTS is never used for training, so it is an independent check. WiSE-FT~\citep{wortsman2022wiseft} interpolates between zero-shot and fine-tuned weights; we tested the same idea for AMT (Appendix~\ref{app:negative}).
+
+%=====================================================================
+\section{Data}
+\label{sec:data}
+
+\begin{table}[!tb]
+\centering\small
+\caption{Datasets. ``Triplet'' $=(I_0, I_{1/2}, I_1)$; inputs are $I_0,I_1$ (and optionally a sketch of $I_{1/2}$), the target is $I_{1/2}$.}
+\label{tab:data}
+\begin{tabular}{@{}llll@{}}
+\toprule
+Dataset & Content & Size and resolution & Use \\
+\midrule
+Vimeo-90K~\citep{xue2019toflow} & real video & 51,313 train / 3,782 test, $448{\times}256$ & stage 1 (Sec.~\ref{sec:stage1}) \\
+MPI Sintel~\citep{butler2012sintel} & CG film, true flow & 200 pairs per pass & choosing the flow estimator \\
+ATD-12K~\citep{siyao2021animeinterp} & 2D animation & 10,000 train / 2,000 test, $960{\times}540$ & main dataset \\
+Sakuga-42M~\citep{pan2024sakuga} & 2D animation clips & triplets cut from a subset & second source (replication) \\
+Anita~\citep{pan2024anita} & professional line art & 90 triplets from 10 works & real animators' sketches \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Datasets} are summarised in Table~\ref{tab:data}. ATD-12K, the main dataset, contains triplets from 2D animated films, each labelled with a motion-difficulty level: L0 (easy), L1 (medium) and L2 (hard, large or complex motion). The 2,000 test triplets split into 798 / 634 / 568 by level.
+
+\textbf{Inputs and outputs, by example.} A data point is two RGB frames, e.g.\ a character standing ($I_0$) and the same character mid-fall ($I_1$), and the target is the true middle drawing $I_{1/2}$ (e.g.\ the character with arms raised). For the final method an additional input is a line sketch $s$ of the middle frame: black lines on a white background at the generator's $512{\times}320$ resolution. The output is an RGB frame of the same size as the inputs. One test triplet we use throughout (``falling Alice'') is a content-change case where the girl's pose changes completely between the key frames; AMT scores $20.5\dB$ on it. Figure~\ref{fig:data} shows this triplet. Dataset frames are shown here for research illustration only; they are not in the repository because ATD-12K and Sakuga frames are copyrighted.
+
+\begin{figure}[!htbp]
+\centering
+\begin{subfigure}{0.31\textwidth}\includegraphics[width=\linewidth]{fig/key0.jpg}\caption*{input $I_0$ (key frame 1)}\end{subfigure}\hfill
+\begin{subfigure}{0.31\textwidth}\includegraphics[width=\linewidth]{fig/target.jpg}\caption*{target $I_{1/2}$}\end{subfigure}\hfill
+\begin{subfigure}{0.31\textwidth}\includegraphics[width=\linewidth]{fig/key1.jpg}\caption*{input $I_1$ (key frame 2)}\end{subfigure}
+\caption{A data example from ATD-12K (L2, the ``falling Alice'' triplet). The middle pose is in neither key frame, so no warp of the inputs can produce it.}
+\label{fig:data}
+\end{figure}
+
+\textbf{Simulated and real sketches.} An animator would draw the sketch; for large-scale evaluation we simulate it by running Anime2Sketch~\citep{xiang2022anime2sketch} on the ground-truth middle frame. This is optimistic (the sketch is perfectly aligned), so we also test (i) degraded sketches with deleted and displaced strokes, (ii) ten drawings traced by a team member, and (iii) real professional line art from the Anita dataset, which no model in the pipeline has seen (Sec.~\ref{sec:robust}).
+
+\textbf{Splits.} The ATD-12K test set is never used to choose anything. We hold out 500 training triplets as validation for checkpoint selection, and all thresholds of the final method are chosen on validation triplets. Development of the final method used 92 test triplets (``test set 1''; 23 / 24 / 45 per level); the frozen method was then confirmed on ``test set 2'' (92 triplets drawn at random from test triplets never used before) and later on ``test set 3'' (92 more, drawn on 27 Nov).
+
+%=====================================================================
+\section{Method}
+\label{sec:method}
+
+\begin{figure}[!tb]
+\centering
+\begin{tikzpicture}[
+  font=\footnotesize,
+  box/.style={draw, rounded corners=2pt, align=center, minimum height=0.95cm, inner sep=3pt},
+  data/.style={draw, align=center, minimum height=0.7cm, inner sep=2pt, fill=gray!8},
+  arr/.style={-{Latex[length=2mm]}, thick}]
+\node[data] (I0) at (0,0.45) {$I_0$};
+\node[data] (I1) at (0,-0.45) {$I_1$};
+\node[draw=none, fit=(I0)(I1), inner sep=1pt] (keys) {};
+\node[data, fill=toonc!12] (S) at (0,-2.4) {sketch $s$};
+\node[box, fill=amtc!12, minimum width=1.9cm] (amt) at (2.2,0) {AMT\\\scriptsize fine-tuned};
+\node[box, fill=toonc!12, minimum width=1.9cm] (toon) at (2.2,-2.4) {ToonCrafter\\\scriptsize 3 seeds, median};
+\node[data, fill=amtc!8, minimum width=1.5cm] (Ihat) at (4.6,0.8) {$\hat I$\\[-2pt]\scriptsize prediction};
+\node[data, fill=amtc!8, minimum width=1.5cm] (W) at (4.6,-0.6) {$W_0,\,W_1$\\[-2pt]\scriptsize single-source};
+\node[data, fill=toonc!8, minimum width=1.5cm] (T) at (4.6,-2.4) {$T$\\[-2pt]\scriptsize generated};
+\node[box, fill=oursc!12, minimum width=2.3cm] (U) at (7.6,-0.6) {$U=G_4*|W_0-W_1|$\\\scriptsize mask $m$: $U>t$};
+\node[box, fill=oursc!12, minimum width=2.3cm] (gate) at (7.6,-2.4) {drift gate\\\scriptsize $D>d$\,?};
+\node[box, fill=oursc!22, minimum width=2.3cm] (comp) at (10.9,-0.6) {$\tilde I=m\,T+(1-m)\,\hat I$\\\scriptsize or $\hat I$ if gated};
+\draw[arr] (keys) -- (amt);
+\draw[arr] (S) -- (toon);
+\draw[arr] (keys.south) -- ++(0,-0.45) -| ($(toon.north)+(-0.5,0)$);
+\draw[arr] (amt) -- (Ihat.west);
+\draw[arr] (amt) -- (W.west);
+\draw[arr] (toon) -- (T);
+\draw[arr] (W) -- (U);
+\draw[arr] (T) -- (gate);
+\draw[arr] (U) -- (gate);
+\draw[arr] (U) -- (comp);
+\draw[arr] (Ihat.east) -| (comp.north);
+\draw[arr] (gate.east) -| (comp.south);
+\draw[arr, dashed, gray] (Ihat.east) ++(0.25,0) -- (5.9,0.8) -- (5.9,-1.65) -- (7.0,-1.65) -- ($(gate.north)+(-0.6,0)$);
+\end{tikzpicture}
+\caption{Overview of the final method. All arrows show computational flow (data passed from one step to the next); none denotes a probabilistic dependency. AMT (blue) predicts the middle frame $\hat I$ and, by forcing its blending mask to one input, two single-source candidates $W_0,W_1$. Their disagreement $U$ marks where AMT cannot track the motion. ToonCrafter (orange), guided by a sketch of the middle frame, draws $T$. Only inside the mask is $T$ pasted (green); the drift gate (dashed input: $\hat I$) falls back to $\hat I$ when $T$ disagrees with AMT where AMT is confident. Neither model is retrained for this step.}
+\label{fig:overview}
+\end{figure}
+
+\subsection{Base interpolator: AMT adapted to animation}
+\label{sec:amt}
+AMT~\citep{li2023amt} computes correlation between $I_0$ and $I_1$, predicts for every pixel $K$ candidate flow pairs to the middle time, warps both inputs with each, and blends the warped images with predicted masks:
+\begin{equation}
+\hat I \;=\; \sum_{k=1}^{K} \Big( M_k \odot \mathcal{W}(I_0, F^{k}_{1/2\to 0}) + (1-M_k)\odot \mathcal{W}(I_1, F^{k}_{1/2\to 1}) \Big)\,/\,K \;+\; R,
+\label{eq:amt}
+\end{equation}
+where $\mathcal{W}$ is backward warping, $M_k\in[0,1]$ are blending masks and $R$ is a residual. We fine-tune the released AMT-S weights (trained on Vimeo-90K) on ATD-12K with the loss
+\begin{equation}
+\mathcal{L} \;=\; \mathcal{L}_{\text{Char}}(\hat I, I_{1/2}) + \mathcal{L}_{\text{Ter}}(\hat I, I_{1/2}) \;+\; \lambda\, \mathrm{LPIPS}_{\text{VGG}}(\hat I, I_{1/2}),
+\qquad
+\lambda \;=\; \mu\,\frac{\mathbb{E}[\mathcal{L}_{\text{Char}}+\mathcal{L}_{\text{Ter}}]}{\mathbb{E}[\mathrm{LPIPS}_{\text{VGG}}]},
+\label{eq:loss}
+\end{equation}
+where the first two terms are AMT's own Charbonnier and census (ternary) losses, and $\lambda$ is calibrated once at step 0 on 32 training batches so that the perceptual term starts with $\mu$ times the weight of the base loss ($\mu=1$ gives $\lambda\approx 0.23$). AMT's flow-distillation loss is dropped because ATD-12K has no flow labels. The only change from published AMT fine-tuning is the LPIPS term; this is not a new loss (it follows EISAI~\citep{chen2022eisai}), but we show what it fixes on AMT.
+
+\subsection{A free uncertainty map from two single-source candidates}
+\label{sec:uncert}
+Forcing all masks in Eq.~\eqref{eq:amt} to $M_k=1$ gives a prediction $W_0$ built only from $I_0$; forcing $M_k=0$ gives $W_1$ built only from $I_1$. If AMT's flows are right, both warps land the same drawing in the same place and agree. Where AMT cannot track (large motion, occlusion, a drawing that changes), they disagree. We define, per pixel $p$,
+\begin{equation}
+U(p) \;=\; \Big(G_{\sigma=4} * \tfrac{1}{3}\textstyle\sum_{c\in\{R,G,B\}} \big|W_0^{c} - W_1^{c}\big|\Big)(p),
+\label{eq:U}
+\end{equation}
+with $G_\sigma$ a Gaussian blur. The repair mask is
+\begin{equation}
+m \;=\; G_{\sigma=3} * \mathrm{dilate}_{7\,\text{px}}\big(\mathbf{1}[\,U > t\,]\big) \;\in [0,1].
+\label{eq:mask}
+\end{equation}
+Computing $U$ needs two extra AMT decoder passes, no training and no ground truth.
+
+\subsection{Sketch-guided repair, compositing and the drift gate}
+\label{sec:composite}
+ToonCrafter~\citep{xing2024tooncrafter} with its sketch encoder generates a middle frame from $I_0$, $I_1$ and the sketch $s$. Because single samples vary, we take the per-pixel median of three samples (seeds 123, 7, 2024): $T=\mathrm{median}_j\,T_j$. The composite is
+\begin{equation}
+\tilde I \;=\; m \odot T + (1-m)\odot \hat I.
+\label{eq:comp}
+\end{equation}
+Generative models sometimes redraw the whole scene slightly shifted or recoloured; pasting such a $T$ inside the mask is harmful. We detect this without ground truth by measuring how much $T$ disagrees with AMT where AMT is \emph{confident}:
+\begin{equation}
+D \;=\; \frac{\sum_p (1-m(p))\,\big|T(p)-\hat I(p)\big|}{\sum_p (1-m(p))},
+\qquad
+\tilde I \leftarrow \hat I \;\;\text{if } D > d .
+\label{eq:gate}
+\end{equation}
+Both thresholds are chosen on validation triplets by maximising mean PSNR over quantiles of $U$ and $D$, giving $t=0.0293$ (95th percentile of $U$) and $d=0.0206$ (80th percentile of $D$). They were frozen on 12 Nov and never changed. Algorithm~\ref{alg:pipeline} summarises inference.
+
+\begin{algorithm}[!tb]
+\caption{Uncertainty-guided sketch repair (inference). Lines marked $\triangleright$ new are our contribution; the rest is standard use of the two models.}
+\label{alg:pipeline}
+\begin{algorithmic}[1]
+\Require key frames $I_0, I_1$; sketch $s$ of the middle frame; thresholds $t=0.0293$, $d=0.0206$
+\State $\hat I \gets \mathrm{AMT}(I_0,I_1)$ \Comment{fine-tuned AMT-S, Sec.~\ref{sec:finetune}}
+\State $W_0 \gets \mathrm{AMT}(I_0,I_1;\,M_k{=}1)$,\quad $W_1 \gets \mathrm{AMT}(I_0,I_1;\,M_k{=}0)$ \Comment{$\triangleright$ new}
+\State $U \gets G_4 * \mathrm{mean}_c|W_0-W_1|$;\quad $m \gets G_3*\mathrm{dilate}_7(\mathbf 1[U>t])$ \Comment{$\triangleright$ new}
+\If{$\max m = 0$} \Return $\hat I$ \Comment{AMT is confident everywhere: no sketch needed}
+\EndIf
+\State $T \gets \mathrm{median}\{\mathrm{ToonCrafter}(I_0,I_1,s;\text{seed } j)\}_{j\in\{123,7,2024\}}$
+\State $D \gets \sum(1-m)|T-\hat I|\,/\,\sum(1-m)$ \Comment{$\triangleright$ new: drift gate}
+\If{$D>d$} \Return $\hat I$ \EndIf
+\State \Return $m\odot T + (1-m)\odot \hat I$ \Comment{$\triangleright$ new: per-pixel composite}
+\end{algorithmic}
+\end{algorithm}
+
+\textbf{How this differs from the alternatives.} Table~\ref{tab:diff} compares the design side by side with its two components and with the closest prior work. The single conceptual change is \emph{who decides where to generate}: AMT's own disagreement, rather than the generator (ToonCrafter alone generates everywhere) or a user (ToonComposer).
+
+\begin{table}[!htbp]
+\centering\small
+\caption{Side-by-side comparison of design choices.}
+\label{tab:diff}
+\footnotesize\setlength{\tabcolsep}{4pt}\begin{tabular}{@{}lcccc@{}}
+\toprule
+ & AMT alone & ToonCrafter + sketch & Plack et al.~\citep{plack2023fit} & \textbf{Ours} \\
+\midrule
+Can draw new content & no & yes & yes (re-render) & yes \\
+Keeps flow-model pixels where reliable & yes & no & yes & yes \\
+Where generated pixels are kept & n/a & everywhere & predicted-error patches & $U>t$ region \\
+Needs a trained error head & n/a & n/a & yes & \textbf{no} \\
+Extra information & none & sketch & rendered patch (CG only) & sketch \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+%=====================================================================
+\section{Implementation}
+\label{sec:impl}
+
+\textbf{Training.} All training is supervised, end to end, against the true middle frame. Stage 1 (Vimeo-90K) trains U-Nets~\citep{ronneberger2015unet} from scratch: Model A takes the two frames (6 channels); Model B also takes both SEA-RAFT flows and two images splatted to the midpoint (16 channels); both use L1 loss, Adam ($10^{-4}$), batch 16, 100k steps, random $256{\times}256$ crops, flips and temporal reversal, with the checkpoint chosen by validation PSNR on the last 2,000 training triplets. Stage 2 fine-tunes the released AMT-S with Eq.~\eqref{eq:loss}: AdamW, learning rate $4\cdot10^{-5}$ with cosine decay to a tenth, batch 8, 30k steps, the same augmentations, validation every 2,000 steps on the 500 held-out triplets at full $960{\times}540$ resolution. The final checkpoint (AMT-S crop-512) uses $512{\times}512$ crops. ToonCrafter and Anime2Sketch are used as released, without training.
+
+\textbf{Inference} follows Algorithm~\ref{alg:pipeline} at ToonCrafter's $512{\times}320$ resolution. AMT is a fast feed-forward model; ToonCrafter takes about 20\,s per sample on an RTX-class GPU (about 1 min for three samples), so the generator is only run when the mask is non-empty.
+
+\textbf{Major implementation decisions.}
+\begin{itemize}[leftmargin=1.2em]
+\item \emph{Fine-tune a published model instead of training our own.} Our stage-1 U-Net reached 29.15\,dB on ATD-12K versus 28.88\,dB for zero-shot AMT-S, but fine-tuned AMT reached 29.1 to 29.6\,dB, so we moved our effort to AMT.
+\item \emph{Choice of flow estimator.} We compared all 12 released SEA-RAFT checkpoints on Sintel; the chosen one has about $0.5$\,px average endpoint error, $3.5\times$ lower than the default. Because these checkpoints saw Sintel in training, we finally judged flow by the interpolation quality it produced, not by Sintel error (which did not predict it).
+\item \emph{Composite instead of switching per triplet.} Choosing AMT or ToonCrafter per triplet failed (Sec.~\ref{sec:why}); their wins and losses lie in different pixels of the same frame.
+\item \emph{Pre-registration.} Every experiment's predictions and decision rule were written in the research log before the run; a change was adopted only if its rule held. This kept us from tuning on the test set.
+\item \emph{Licensing.} Datasets, frames, and the published AMT weights (CC BY-NC 4.0) are not committed; scripts download or rebuild them. Every checkpoint we cite is in the repository with its SHA-256.
+\end{itemize}
+
+\textbf{Compute.} Stage-1 training took about 4\,h per model on the team's GPU (11.5\,h on an AMD RX 9070 XT for an independent reproduction). AMT-S fine-tuning runs at about 4 steps/s using 4.3\,GB of GPU memory (about 2\,h per run). ToonCrafter runs used a rented A100.
+
+\textbf{Repository.} \url{https://github.com/ghobrosg/rtx4900} (private; access given to the instructor and TAs). \texttt{RESULTS.md} maps every number in this report to its score file; \texttt{RESEARCH\_LOG.md} holds the pre-registrations; \texttt{README.md} gives the commands to reproduce the final method.
+
+%=====================================================================
+\section{Experiments}
+\label{sec:exp}
+
+\textbf{Metrics.} PSNR (higher is better); LPIPS~\citep{zhang2018lpips} (AlexNet) and DISTS~\citep{ding2020dists} (lower is better); and line distance, a symmetric Chamfer distance in pixels between Canny edges of prediction and target (lower is better). \textbf{Statistics.} Differences are paired (same triplets, method minus baseline) with 95\% bootstrap confidence intervals over triplets (2,000 resamples)~\citep{efron1994bootstrap}. We call a change an improvement only if its interval excludes zero.
+
+\subsection{Stage 1: does explicit motion help? (Vimeo-90K)}
+\label{sec:stage1}
+Table~\ref{tab:stage1} compares the image-only U-Net (A) with the flow-guided one (B). Flow guidance helps by $+1.04\dB$ in 3 of 3 seeds, most on large motion ($+2.0\dB$ in the fastest quartile). Model B was very sensitive to flow errors until we trained it with randomly corrupted flows. Fine-tuning SEA-RAFT through the interpolation loss (Model C) gave no gain over its frozen control ($-0.001\dB$) and diverged without a penalty keeping it near the original flow.
+
+\begin{table}[!tb]
+\centering\small
+\caption{Stage 1 on the Vimeo-90K test split (3,782 triplets). Mean $\pm$ standard deviation over 3 training seeds.}
+\label{tab:stage1}
+\begin{tabular}{@{}lc@{}}
+\toprule
+Model & PSNR (dB) \\
+\midrule
+Average of the two frames (no learning) & 25.61 \\
+Warp-and-blend with SEA-RAFT flow (no learning) & 32.96 \\
+A: image-only U-Net & $33.51\pm0.09$ \\
+B: + SEA-RAFT flows and splatted frames (flow $\div 20$) & $34.39\pm0.03$ \\
+\textbf{B: + flow-corruption augmentation} & $\mathbf{34.55\pm0.03}$ \\
+C: B with SEA-RAFT fine-tuned through the loss (1 seed) & 34.49 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Adapting AMT to animation: training and validation}
+\label{sec:finetune}
+
+\begin{figure}[!tb]
+\centering
+\begin{tikzpicture}
+\begin{groupplot}[group style={group size=3 by 1, horizontal sep=1.3cm},
+  width=0.355\textwidth, height=4.2cm, grid=major, grid style={gray!25},
+  tick label style={font=\scriptsize}, label style={font=\scriptsize}, title style={font=\scriptsize\bfseries},
+  legend style={font=\tiny, draw=none, fill=white, fill opacity=0.8, text opacity=1}]
+\nextgroupplot[title={(a) Stage 1, Model A (Vimeo)}, xlabel={step (thousands)}, ylabel={validation PSNR (dB)}, xmin=0, xmax=100, ymin=28, ymax=34]
+\addplot[amtc, thick, mark=none] coordinates {
+(2,28.37)(4,28.92)(6,30.52)(8,30.99)(10,31.22)(12,31.34)(14,31.78)(16,31.83)(18,31.72)(20,32.13)
+(22,32.23)(24,32.21)(26,32.52)(28,32.61)(30,32.64)(32,32.54)(34,32.79)(36,32.81)(38,33.00)(40,32.53)
+(42,32.89)(44,32.94)(46,32.99)(48,33.17)(50,33.09)(52,33.10)(54,33.22)(56,33.22)(58,33.22)(60,33.29)
+(62,33.28)(64,33.12)(66,33.14)(68,33.25)(70,33.26)(72,33.43)(74,33.48)(76,33.30)(78,32.95)(80,33.55)
+(82,33.52)(84,33.60)(86,33.27)(88,33.27)(90,33.63)(92,33.52)(94,33.52)(96,33.55)(98,33.61)(100,33.68)};
+\nextgroupplot[title={(b) AMT-S on ATD-12K: validation}, xlabel={step (thousands)}, ylabel={validation PSNR (dB)}, xmin=0, xmax=30, ymin=30.5, ymax=31.05, legend pos=south east]
+\addplot[greyc, thick, mark=*, mark size=1pt] coordinates {(0,30.544)(2,30.833)(4,30.865)(6,30.887)(8,30.915)(10,30.960)(12,30.966)(14,30.983)(15,30.984)};
+\addlegendentry{base loss}
+\addplot[oursc, thick, mark=square*, mark size=1pt] coordinates {(0,30.544)(2,30.548)(4,30.653)(6,30.659)(8,30.750)(10,30.765)(12,30.773)(14,30.848)(16,30.827)(18,30.868)(20,30.915)(22,30.883)(24,30.898)(26,30.929)(28,30.938)(30,30.938)};
+\addlegendentry{+ LPIPS term}
+\addplot[black, dashed] coordinates {(0,30.544)(30,30.544)};
+\addlegendentry{zero-shot}
+\nextgroupplot[title={(c) AMT-S on ATD-12K: training loss}, xlabel={step (thousands)}, ylabel={training loss (1k-step mean)}, xmin=0, xmax=30, ymin=0, ymax=0.06, legend pos=south east]
+\addplot[greyc, thick, mark=none] coordinates {(1,0.0225)(2,0.0198)(3,0.0246)(4,0.0254)(5,0.027)(6,0.0187)(7,0.0245)(8,0.0224)(9,0.0223)(10,0.0226)(11,0.0249)(12,0.0233)(13,0.0227)(14,0.0211)(15,0.0251)};
+\addlegendentry{base loss}
+\addplot[oursc, thick, mark=none] coordinates {(1,0.0385)(2,0.043)(3,0.0457)(4,0.048)(5,0.0428)(6,0.0493)(7,0.0493)(8,0.038)(9,0.0374)(10,0.0378)(11,0.0428)(12,0.0423)(13,0.046)(14,0.0396)(15,0.044)(16,0.0388)(17,0.0356)(18,0.0528)(19,0.0347)(20,0.0412)(21,0.0426)(22,0.0391)(23,0.0473)(24,0.0375)(25,0.0456)(26,0.0374)(27,0.036)(28,0.0404)(29,0.0413)(30,0.0339)};
+\addlegendentry{base + LPIPS}
+\end{groupplot}
+\end{tikzpicture}
+\caption{Training and validation curves. (a) Stage-1 image-only U-Net on Vimeo-90K, validation PSNR on 2,000 held-out training triplets (independent reproduction run, seed 0). (b) Fine-tuning AMT-S on ATD-12K: validation PSNR on 500 held-out training triplets for the base loss (15k steps, lr $2\cdot10^{-5}$) and with the LPIPS term (30k steps, lr $4\cdot10^{-5}$). (c) Training loss for the same runs; the LPIPS run's loss includes the perceptual term, so the two curves are on different scales. Training loss is flat after the first steps because fine-tuning starts from a model that already interpolates well; validation PSNR keeps rising slowly and does not overfit within the budget.}
+\label{fig:curves}
+\end{figure}
+
+\textbf{Training versus validation error.} Figure~\ref{fig:curves} shows that validation PSNR rises monotonically (apart from noise) for every run, with no sign of overfitting within 15k to 30k steps. Training loss is noisy (batch 8) and nearly flat, since AMT starts from good weights. Table~\ref{tab:trainval} compares validation and test: the test set is about $1.8\dB$ harder than our validation split for every model, and the ranking of models is the same on both. Note the base-loss model wins on validation PSNR, the criterion we selected checkpoints by, yet loses on every perceptual measure; this is the central observation of this section.
+
+\begin{table}[!tb]
+\centering\small
+\caption{Validation (500 held-out ATD-12K training triplets) and test (2,000 ATD-12K test triplets) results for AMT-S. Line distance: Chamfer distance between edge maps in pixels. Ranges are over 3 seeds; n/a: not logged.}
+\label{tab:trainval}
+\footnotesize\setlength{\tabcolsep}{4pt}\begin{tabular}{@{}lccccc@{}}
+\toprule
+ & Val PSNR & Test PSNR & Test LPIPS & Test line dist. & Test L2 PSNR \\
+\midrule
+Published AMT-S (zero-shot) & 30.54 & 28.88 & 0.0725 & 10.18 & 25.32 \\
+Fine-tuned, base loss (15k steps) & \textbf{30.98} & \textbf{29.33} & 0.0838 & 15.91 & \textbf{25.90} \\
++ LPIPS term (15k steps, 3 seeds) & n/a & 29.11--29.12 & 0.0603--0.0607 & 8.25--8.41 & 25.60--25.64 \\
++ LPIPS term (30k steps, 3 seeds) & 30.94 (seed 0) & 29.24--29.27 & \textbf{0.058--0.059} & \textbf{7.6--8.0} & n/a \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{PSNR hides blur.} Plain fine-tuning raises PSNR by $+0.45\dB$ but worsens LPIPS ($0.0725\to0.0838$) and line distance ($10.2\to15.9$\,px), and keeps only 69\% of the true edge pixels (Fig.~\ref{fig:lines}): averaging two plausible line positions is a safe bet under a pixel loss. With the LPIPS term (one change, all else equal) the fine-tuned model beats the published one on PSNR ($+0.23\dB\ci{+0.20}{+0.25}$), LPIPS ($-0.012$) and line distance ($-2.3$\,px) in 3 of 3 seeds (seed std.\ $0.008\dB$), with a monotone trade-off as $\mu$ grows from 0.5 to 3. The perceptual gain holds on DISTS, which we never trained on, at all three AMT sizes and on Sakuga (Appendix Fig.~\ref{fig:dists}). At the final learning rate and 30k steps the gain grows to $+0.36$ to $+0.39\dB$ PSNR with LPIPS $-0.014$.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.9\textwidth]{fig/linecrops.jpg}
+\caption{Line crops from an ATD-12K test frame. Plain fine-tuning smears the line (higher PSNR, worse LPIPS); the LPIPS term keeps it crisp.}
+\label{fig:lines}
+\end{figure}
+
+
+
+\textbf{Large motion.} Training on $512{\times}512$ crops instead of $256{\times}256$ adds $+0.40$ to $+0.47\dB$ on L2 (3 of 3 seeds); a control with the same pixels per step shows about half of this is simply more data per step. Feeding external SEA-RAFT flow into AMT adds another $+0.36$ to $+0.38\dB$ on L2 (3 seeds); the full fine-tuned pipeline reaches 29.61\,dB and LPIPS 0.052 versus the published 28.88\,dB and 0.0725. The same recipe improves AMT-L and AMT-G, and on Sakuga it improves DISTS by $-0.034$. We use AMT-S crop-512 (without external flow, for simplicity and speed) as the base of the final method.
+
+\subsection{Main result: uncertainty-guided sketch repair}
+\label{sec:main}
+
+\begin{table}[!tb]
+\centering\small
+\caption{Final method on untouched test sets (92 triplets each; L0/L1/L2 $=$ 23/24/45), at $512{\times}320$, simulated clean sketch. Top: absolute PSNR / DISTS on test set 2. Bottom: paired difference against our fine-tuned AMT with 95\% CI; bold intervals exclude zero.}
+\label{tab:main}
+\footnotesize\setlength{\tabcolsep}{4pt}\begin{tabular}{@{}lccc@{}}
+\toprule
+Test set 2 & L0 (easy) & L1 (medium) & L2 (hard) \\
+\midrule
+AMT-S crop-512 (Sec.~\ref{sec:finetune}) & 33.11 / 0.0269 & 28.36 / 0.0426 & 27.98 / 0.0718 \\
+ToonCrafter + sketch & 32.28 / 0.0381 & \textbf{30.02} / 0.0488 & \textbf{30.68} / \textbf{0.0574} \\
+\textbf{Ours (composite + gate)} & \textbf{33.27} / 0.0279 & 29.87 / \textbf{0.0426} & 30.27 / 0.0581 \\
+Per-pixel oracle (upper bound) & 34.97 / 0.0276 & 31.28 / 0.0408 & 32.21 / 0.0513 \\
+\midrule
+Ours $-$ AMT, set 2 & $+0.16\ci{-0.60}{+0.95}$ & $\mathbf{+1.51\ci{+0.96}{+2.08}}$ & $\mathbf{+2.29\ci{+1.59}{+3.02}}$ \\
+Ours $-$ AMT, set 3 & $\mathbf{+1.02\ci{+0.33}{+1.69}}$ & $+1.18\ci{-0.05}{+2.18}$ & $\mathbf{+2.02\ci{+1.50}{+2.58}}$ \\
+L2 DISTS, ours $-$ AMT & \multicolumn{3}{c}{set 2: $\mathbf{-0.0137\ci{-0.0188}{-0.0089}}$ \quad set 3: $\mathbf{-0.0061\ci{-0.0100}{-0.0025}}$} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:main} gives the main result. Before seeing test set 2 we predicted that the frozen pipeline beats AMT on L2 in PSNR and DISTS and is not worse on L1; all three predictions held, and the result replicated on test set 3. The pipeline replaces only 8\% / 13\% / 22\% of the frame on L0 / L1 / L2, and on the falling-Alice content-change case raises AMT's 20.5\,dB to 24.3\,dB (Fig.~\ref{fig:alice}).
+
+\begin{figure}[!htbp]
+\centering
+\begin{subfigure}{0.193\textwidth}\includegraphics[width=\linewidth]{fig/alice_amt.jpg}\caption*{AMT: 20.5\,dB}\end{subfigure}\hfill
+\begin{subfigure}{0.193\textwidth}\includegraphics[width=\linewidth]{fig/alice_unc.jpg}\caption*{uncertainty $U$, mask}\end{subfigure}\hfill
+\begin{subfigure}{0.193\textwidth}\includegraphics[width=\linewidth]{fig/alice_sketch.jpg}\caption*{sketch $s$}\end{subfigure}\hfill
+\begin{subfigure}{0.193\textwidth}\includegraphics[width=\linewidth]{fig/alice_ours.jpg}\caption*{ours: 24.3\,dB}\end{subfigure}\hfill
+\begin{subfigure}{0.193\textwidth}\includegraphics[width=\linewidth]{fig/alice_gt.jpg}\caption*{ground truth}\end{subfigure}
+\caption{The content-change case of Fig.~\ref{fig:data}. AMT averages the two poses into a ghost. Its uncertainty map (outline: mask, 16\% of the frame) covers the character; only that region is replaced by the sketch-guided generation.}
+\label{fig:alice}
+\end{figure}
+
+\textbf{Compositing versus the generator alone.} ToonCrafter alone is slightly better than the composite on L2 ($-0.41\dB$, CI includes zero) but much worse on easy frames, where it loses $0.8\dB$ to AMT by drifting in colour and detail; the composite beats it there by $+0.99\dB$. What compositing buys is \emph{safety}: the generator can be used on every frame without damaging the easy ones and the background.
+
+\begin{figure}[!tb]
+\centering
+\begin{tikzpicture}
+\begin{groupplot}[group style={group size=2 by 1, horizontal sep=1.6cm},
+  width=0.5\textwidth, height=4.6cm, grid=major, grid style={gray!25},
+  tick label style={font=\scriptsize}, label style={font=\scriptsize}, title style={font=\scriptsize\bfseries},
+  legend style={font=\tiny, draw=none, fill=white, fill opacity=0.85, text opacity=1}]
+\nextgroupplot[title={(a) Sketch budget (test set 2)}, xlabel={share of hard (L2) frame replaced (\%)}, ylabel={L2 gain over AMT (dB)}, xmin=0, xmax=82, ymin=0, ymax=3.2, legend pos=south east]
+\addplot[oursc, thick, mark=*, mark size=1.3pt] coordinates {(4.4,1.10)(10.6,1.73)(21.8,2.29)(35.3,2.84)(42.3,2.85)(48.7,2.84)(62.2,2.85)(70.8,2.80)(78.8,2.76)};
+\addlegendentry{L2 gain}
+\addplot[only marks, mark=star, mark size=3pt, black] coordinates {(21.8,2.29)};
+\addlegendentry{frozen $t$ (95th pct.)}
+\nextgroupplot[title={(b) Generator samples per frame (test set 2)}, xlabel={samples median-combined}, ylabel={gain over AMT (dB)}, xmin=0.5, xmax=8.5, ymin=-1.5, ymax=3.8, xtick={1,2,3,5,8}, legend pos=south east]
+\addplot[oursc, thick, mark=*, mark size=1.3pt, error bars/.cd, y dir=both, y explicit] coordinates {(1,0.84)+-(0,0.79)(2,1.59)+-(0,0.74)(3,2.29)+-(0,0.72)(5,2.58)+-(0,0.69)(8,2.85)+-(0,0.66)};
+\addlegendentry{L2}
+\addplot[toonc, thick, mark=square*, mark size=1.3pt] coordinates {(1,-0.72)(2,-0.12)(3,0.16)(5,0.39)(8,0.68)};
+\addlegendentry{L0}
+\addplot[black, thin] coordinates {(0.5,0)(8.5,0)};
+\end{groupplot}
+\end{tikzpicture}
+\caption{(a) How much of a hard frame must be replaced by the generator: replacing the most uncertain 11\% already gives $+1.7\dB$, and gains saturate near 35\%. (b) More generator samples help (error bars: 95\% CI, approximate half-width); each sample costs about 20\,s. We use 3 as a compromise.}
+\label{fig:budget}
+\end{figure}
+
+\subsection{Why it works: checking the stated reasons}
+\label{sec:why}
+Our method rests on three claims. We tested each directly rather than only reporting the end result.
+
+\textbf{(1) $U$ marks AMT's failures.} On test set 1, $U$ separates AMT's top-10\% error pixels from the rest with per-triplet ROC AUC $0.949$ / $0.892$ / $0.874$ on L0 / L1 / L2, without seeing the ground truth.
+
+\textbf{(2) The two models fail in different pixels.} Choosing the better model \emph{per triplet}, even with ground truth, gains only $+1.02\dB$ on L2; two ground-truth-free per-triplet switches we tried failed. Choosing \emph{per pixel} with ground truth gains $+3.82\dB$, almost four times as much (Table~\ref{tab:main}, oracle row). This is why we composite.
+
+\textbf{(3) The gain comes from the sketch, not the generator.} The same per-pixel oracle with ToonCrafter \emph{without} a sketch gains only $+1.09\dB$ on L2 and almost nothing on the falling-Alice case ($+0.18\dB$ versus $+2.44\dB$ with the sketch). A fully automatic composite is therefore not worth pursuing: the method is ``AMT flags, the animator sketches''. Figure~\ref{fig:budget}(a) shows how much of the frame is replaced: the frozen threshold replaces about a fifth of a hard frame. The animator must still sketch the whole frame, however: giving ToonCrafter a sketch of only the flagged region made the composite $0.97\dB\ci{-1.65}{-0.38}$ worse than with the full sketch, because the generator reads blank areas of the sketch as ``no lines here'' rather than ``unknown''.
+
+\subsection{Robustness and generality}
+\label{sec:robust}
+
+\begin{table}[!tb]
+\centering\small
+\caption{Generality of the frozen pipeline (no threshold re-tuned). Gain over the respective base interpolator on the hardest motion class, with 95\% CI.}
+\label{tab:robust}
+\footnotesize\setlength{\tabcolsep}{4pt}\begin{tabular}{@{}llc@{}}
+\toprule
+Condition & Data & PSNR gain, hardest class (dB) \\
+\midrule
+Second interpolator: RIFE 4.26 + our recipe & ATD test set 2 & $\mathbf{+2.47\ci{+1.70}{+3.23}}$ \\
+Real animators' line art, raw & Anita, 90 triplets, unseen & $\mathbf{+1.28\ci{+0.41}{+2.19}}$ \\
+Real animators' line art via Anime2Sketch & Anita, 90 triplets, unseen & $\mathbf{+1.14\ci{+0.56}{+1.79}}$ \\
+Second animation source (simulated sketch) & Sakuga, hardest third & $+1.2$ (DISTS gain n.s.) \\
+Rough sketch, simulated (exploratory) & ATD test set 1 & $+0.58\ci{-0.26}{+1.31}$ \\
+Quick tracings by one team member & ATD, 10 hard triplets & $-1.76$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:robust} reports the pipeline outside its development setting. It transfers to a different interpolator (RIFE) with the same gain. Most importantly, it works with \emph{real} professional line art from the Anita dataset, which no model saw, within $0.4\dB$ of the simulated sketch. It does not work with our own quick tracings: ToonCrafter is brittle to sketch styles unlike Anime2Sketch's, and a learned translator from tracings to that style narrowed but did not close the gap ($-0.69\dB$ versus AMT). On Sakuga the PSNR gain replicates but the drift gate switches the generator off on 23 of 30 hard frames, so the DISTS gain is not significant.
+
+\textbf{Speed.} The cost is dominated by the generator: about 60\,s per frame with three samples, while AMT is a single feed-forward pass. Because the mask is empty on many easy frames and the gate removes others, the generator is needed for only part of a sequence; a cheaper single sample still gives $+0.84\dB$ on L2 (Fig.~\ref{fig:budget}b).
+
+%=====================================================================
+\section{Limitations}
+\label{sec:limits}
+
+\textbf{Where we expect it to fail.}
+\begin{itemize}[leftmargin=1.2em]
+\item \emph{Sketches in other styles.} Quick or rough tracings hurt (Table~\ref{tab:robust}). ToonCrafter's sketch encoder was trained on Anime2Sketch-style lines, so the method inherits its narrow notion of a sketch. A sketch encoder trained on diverse real drawings, or fine-tuning ToonCrafter's encoder on paired tracings, would address this.
+\item \emph{Easy frames.} When AMT is already near 35--40\,dB, a small wrong paste (a hallucinated hand, garbled burnt-in subtitles) costs several dB. The L0 interval includes zero on test set 2, so we cannot claim the pipeline never hurts easy frames.
+\item \emph{When the uncertainty is wrong.} $U$ says where AMT \emph{might} fail, not where the generator is better. A door that AMT handles correctly but whose two single-source warps disagree was flagged, and a mis-drawn door from ToonCrafter cost 14\,dB before the drift gate existed. On Anita the gate is too conservative: ToonCrafter alone beats the composite on the hardest third (18.6 versus 16.7\,dB), because a fixed gate threshold does not transfer across sources.
+\item \emph{All existing models fail} on very large content changes where neither key frame nor sketch fixes colours and shading of new regions.
+\end{itemize}
+
+\textbf{Incompleteness and problems we could not solve.} The pipeline runs only at ToonCrafter's $512{\times}320$. Our human study is a pilot rated by team members only, so we make no claim about human preference. The simulated sketch is derived from the true frame, which is optimistic, although the Anita result shows real line art works. Two inference-only extensions tried after the freeze (an extra half-size AMT pass for large motion, and anchoring ToonCrafter to AMT's confident pixels during sampling) together gave $+0.27\dB\ci{-0.04}{+0.61}$ on fresh test set 3, so they were not adopted (Appendix~\ref{app:posthoc}).
+
+\textbf{Open problems.} (i) A gate that adapts its threshold per source. (ii) Asking for a sketch of only the flagged region: this failed with ToonCrafter (Sec.~\ref{sec:why}) and would need a generator trained with masked sketch controls. (iii) Arbitrary-time interpolation (e.g.\ 24 to 60 fps) instead of only the midpoint.
+
+%=====================================================================
+\section{Conclusion}
+\label{sec:conclusion}
+We set out to make frame interpolation work for hand-drawn animation, where flow-based models blur lines and cannot draw new content. Adapting AMT with a perceptual term gives an interpolator better than the published one on every metric we measured, and showed that PSNR alone rewards blurry averages on line art. Our main contribution, uncertainty-guided sketch repair, lets the interpolator flag its own failures with a free uncertainty map and hands only those pixels to a sketch-guided generator. It improves the hardest motion class by about $+2$ to $+2.3\dB$ on two untouched test sets, transfers to RIFE, and works with real animators' line art. The main takeaways: a regression interpolator and a generative model fail in different pixels, and the disagreement of an interpolator's own candidates is enough to decide which to trust where.
+
+%=====================================================================
+\section*{Individual contributions}
+All members took part in planning, reviewing results and the poster talks.
+\begin{itemize}[leftmargin=1.2em]
+\item \textbf{Lehshak Teelockchand:} dataset access, splits and preprocessing; presented the introduction and training setup.
+\item \textbf{Rahul Guru Kiran:} compared the 12 SEA-RAFT checkpoints on Sintel and chose the motion estimator; Sintel flow figures; evaluation plan, metrics and related work for the proposal; independently reproduced the stage-1 baseline on different hardware (33.53 versus 33.51\,dB); the post-freeze inference-only trials (half-size AMT pass, AMT-anchored ToonCrafter); contributed across the animation interpolation work and presented the motion-estimation and fine-tuning findings.
+\item \textbf{George Ghobros:} repository setup, integration and README; SEA-RAFT smoke test; reviewing merged code.
+\item \textbf{Adriana Gaydov:} environment, data download and the SEA-RAFT flow cache; training of stage-1 Models A, B and C; ran most of the stage-2 to stage-4 training and evaluation experiments, including the final compositing pipeline and its confirmation runs; maintained the research log.
+\end{itemize}
+
+{\small
+\begin{thebibliography}{23}
+\providecommand{\natexlab}[1]{#1}
+\providecommand{\url}[1]{\texttt{#1}}
+\expandafter\ifx\csname urlstyle\endcsname\relax
+  \providecommand{\doi}[1]{doi: #1}\else
+  \providecommand{\doi}{doi: \begingroup \urlstyle{rm}\Url}\fi
+
+\bibitem[Butler et~al.(2012)Butler, Wulff, Stanley, and
+  Black]{butler2012sintel}
+Daniel~J. Butler, Jonas Wulff, Garrett~B. Stanley, and Michael~J. Black.
+\newblock A naturalistic open source movie for optical flow evaluation.
+\newblock In \emph{ECCV}, 2012.
+
+\bibitem[Chen and Zwicker(2022)]{chen2022eisai}
+Shuhong Chen and Matthias Zwicker.
+\newblock Improving the perceptual quality of {2D} animation interpolation.
+\newblock In \emph{ECCV}, 2022.
+
+\bibitem[Chi et~al.(2022)]{chi2022errorensemble}
+Zhixiang Chi et~al.
+\newblock Error-aware spatial ensembles for video frame interpolation.
+\newblock \emph{arXiv preprint arXiv:2207.12305}, 2022.
+
+\bibitem[Ding et~al.(2020)Ding, Ma, Wang, and Simoncelli]{ding2020dists}
+Keyan Ding, Kede Ma, Shiqi Wang, and Eero~P. Simoncelli.
+\newblock Image quality assessment: Unifying structure and texture similarity.
+\newblock \emph{IEEE TPAMI}, 2020.
+
+\bibitem[Efron and Tibshirani(1994)]{efron1994bootstrap}
+Bradley Efron and Robert~J. Tibshirani.
+\newblock An introduction to the bootstrap.
+\newblock In \emph{Chapman and Hall/CRC}, 1994.
+
+\bibitem[Huang et~al.(2022)Huang, Zhang, Heng, Shi, and Zhou]{huang2022rife}
+Zhewei Huang, Tianyuan Zhang, Wen Heng, Boxin Shi, and Shuchang Zhou.
+\newblock Real-time intermediate flow estimation for video frame interpolation.
+\newblock In \emph{ECCV}, 2022.
+
+\bibitem[Jiang et~al.(2018)Jiang, Sun, Jampani, Yang, Learned-Miller, and
+  Kautz]{jiang2018superslomo}
+Huaizu Jiang, Deqing Sun, Varun Jampani, Ming-Hsuan Yang, Erik Learned-Miller,
+  and Jan Kautz.
+\newblock Super {SloMo}: High quality estimation of multiple intermediate
+  frames for video interpolation.
+\newblock In \emph{CVPR}, 2018.
+
+\bibitem[Li et~al.(2025)]{li2025tooncomposer}
+Lingen Li et~al.
+\newblock {ToonComposer}: Streamlining cartoon production with generative
+  post-keyframing.
+\newblock \emph{arXiv preprint arXiv:2508.10881}, 2025.
+
+\bibitem[Li et~al.(2023)Li, Zhu, Han, Hou, Guo, and Cheng]{li2023amt}
+Zhen Li, Zuo-Liang Zhu, Ling-Hao Han, Qibin Hou, Chun-Le Guo, and Ming-Ming
+  Cheng.
+\newblock {AMT}: All-pairs multi-field transforms for efficient frame
+  interpolation.
+\newblock In \emph{CVPR}, 2023.
+
+\bibitem[Pan et~al.(2024{\natexlab{a}})Pan, Yu, Wang, et~al.]{pan2024sakuga}
+Zhenglin Pan, Yu~Yu, Shuang Wang, et~al.
+\newblock Sakuga-{42M} dataset: Scaling up cartoon research.
+\newblock \emph{arXiv preprint arXiv:2405.07425}, 2024{\natexlab{a}}.
+
+\bibitem[Pan et~al.(2024{\natexlab{b}})]{pan2024anita}
+Zhenglin Pan et~al.
+\newblock Anita dataset: An industrial animation dataset.
+\newblock \url{https://github.com/zhenglinpan/AnitaDataset},
+  2024{\natexlab{b}}.
+
+\bibitem[Plack et~al.(2023)Plack, Briedis, Djelouah, Hullin, Gross, and
+  Schroers]{plack2023fit}
+Markus Plack, Karlis~Martins Briedis, Abdelaziz Djelouah, Matthias~B. Hullin,
+  Markus Gross, and Christopher Schroers.
+\newblock Frame interpolation transformer and uncertainty guidance.
+\newblock In \emph{CVPR}, 2023.
+
+\bibitem[Reda et~al.(2022)Reda, Kontkanen, Tabellion, Sun, Pantofaru, and
+  Curless]{reda2022film}
+Fitsum Reda, Janne Kontkanen, Eric Tabellion, Deqing Sun, Caroline Pantofaru,
+  and Brian Curless.
+\newblock {FILM}: Frame interpolation for large motion.
+\newblock In \emph{ECCV}, 2022.
+
+\bibitem[Ronneberger et~al.(2015)Ronneberger, Fischer, and
+  Brox]{ronneberger2015unet}
+Olaf Ronneberger, Philipp Fischer, and Thomas Brox.
+\newblock {U-Net}: Convolutional networks for biomedical image segmentation.
+\newblock In \emph{MICCAI}, 2015.
+
+\bibitem[Siyao et~al.(2021)Siyao, Zhao, Yu, Sun, Metaxas, Loy, and
+  Liu]{siyao2021animeinterp}
+Li~Siyao, Shiyu Zhao, Weijiang Yu, Wenxiu Sun, Dimitris Metaxas, Chen~Change
+  Loy, and Ziwei Liu.
+\newblock Deep animation video interpolation in the wild.
+\newblock In \emph{CVPR}, 2021.
+
+\bibitem[Siyao et~al.(2022)Siyao, Li, Li, Dong, Liu, and
+  Loy]{siyao2022animerun}
+Li~Siyao, Yuhang Li, Bo~Li, Chao Dong, Ziwei Liu, and Chen~Change Loy.
+\newblock {AnimeRun}: {2D} animation visual correspondence from open source
+  {3D} movies.
+\newblock In \emph{NeurIPS Datasets and Benchmarks}, 2022.
+
+\bibitem[Teed and Deng(2020)]{teed2020raft}
+Zachary Teed and Jia Deng.
+\newblock {RAFT}: Recurrent all-pairs field transforms for optical flow.
+\newblock In \emph{ECCV}, 2020.
+
+\bibitem[Wang et~al.(2024)Wang, Lipson, and Deng]{wang2024searaft}
+Yihan Wang, Lahav Lipson, and Jia Deng.
+\newblock {SEA-RAFT}: Simple, efficient, accurate {RAFT} for optical flow.
+\newblock In \emph{ECCV}, 2024.
+
+\bibitem[Wortsman et~al.(2022)Wortsman, Ilharco, Kim,
+  et~al.]{wortsman2022wiseft}
+Mitchell Wortsman, Gabriel Ilharco, Jong~Wook Kim, et~al.
+\newblock Robust fine-tuning of zero-shot models.
+\newblock In \emph{CVPR}, 2022.
+
+\bibitem[Xiang et~al.(2022)Xiang, Liu, Yang, Zhu, Shen, and
+  Allebach]{xiang2022anime2sketch}
+Xiaoyu Xiang, Ding Liu, Xiao Yang, Yiheng Zhu, Xiaohui Shen, and Jan~P.
+  Allebach.
+\newblock Adversarial open domain adaptation for sketch-to-photo synthesis.
+\newblock In \emph{WACV}, 2022.
+
+\bibitem[Xing et~al.(2024)Xing, Liu, Xia, Zhang, Wang, Shan, and
+  Wong]{xing2024tooncrafter}
+Jinbo Xing, Hanyuan Liu, Menghan Xia, Yong Zhang, Xintao Wang, Ying Shan, and
+  Tien-Tsin Wong.
+\newblock {ToonCrafter}: Generative cartoon interpolation.
+\newblock \emph{ACM Transactions on Graphics (SIGGRAPH Asia)}, 2024.
+
+\bibitem[Xue et~al.(2019)Xue, Chen, Wu, Wei, and Freeman]{xue2019toflow}
+Tianfan Xue, Baian Chen, Jiajun Wu, Donglai Wei, and William~T. Freeman.
+\newblock Video enhancement with task-oriented flow.
+\newblock \emph{International Journal of Computer Vision}, 127:\penalty0
+  1106--1125, 2019.
+
+\bibitem[Zhang et~al.(2018)Zhang, Isola, Efros, Shechtman, and
+  Wang]{zhang2018lpips}
+Richard Zhang, Phillip Isola, Alexei~A. Efros, Eli Shechtman, and Oliver Wang.
+\newblock The unreasonable effectiveness of deep features as a perceptual
+  metric.
+\newblock In \emph{CVPR}, 2018.
+
+\end{thebibliography}
+}
+
+%=====================================================================
+\clearpage
+\appendix
+
+\section{Negative results}
+\label{app:negative}
+Each row was pre-registered with a prediction and a decision rule; ``fails'' means the rule was not met and the change was not adopted. Section numbers refer to \texttt{RESEARCH\_LOG.md}.
+
+\begin{table}[!htbp]
+\centering\small
+\begin{tabular}{@{}p{5.2cm}p{6.0cm}c@{}}
+\toprule
+Idea & Outcome & Log \\
+\midrule
+Fine-tune SEA-RAFT through the interpolation loss (Model C) & no gain ($-0.001\dB$ vs frozen control); diverges without a deviation penalty & 16 \\
+Predict the best time $t$ instead of $0.5$ & oracle gain only $+0.28\dB$; idea dropped & 35 \\
+Weight interpolation between zero-shot and fine-tuned AMT (WiSE-FT style) & smooth trade-off, no free improvement over the endpoint & 36, 53 \\
+Edge-L1, line-proximity, DISTS and adversarial loss terms & LPIPS term best; adversarial term sharpens lines but adds about 37\% stray edges; a stray-edge penalty did not fix it & 43, 62--65, 75 \\
+Training on hard cases, extra data, scale augmentation, test-time averaging & no reliable gain & 50, 58--60, 74 \\
+Per-triplet switch between AMT and ToonCrafter & both ground-truth-free switches failed & 84 \\
+Colour-matching ToonCrafter to AMT inside the mask & worse than plain compositing & 85c \\
+Choosing one ToonCrafter sample by agreement with AMT & fails on L1 ($-0.24\dB$) & 85d \\
+Style adapter for our own tracings; learned sketch translator & narrows the gap, still loses to AMT & 85h, 90, 91 \\
+Static-pixel gate for Sakuga & $+1.05\dB$ but DISTS test not significant & 87 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Post-freeze extensions}
+\label{app:posthoc}
+After the pipeline was frozen, two inference-only changes were tested (section 93, Rahul's trials; section 94). \textbf{Half-size AMT pass:} run AMT again on half-size frames, where every displacement is half as long, and blend that result in where AMT's motion is large. It lifts AMT alone by $+0.56\dB$ on L2 over all 2,000 test triplets, but adds only $+0.18\ci{+0.08}{+0.29}\dB$ to the full pipeline, below the pre-registered $+0.2\dB$: the two fixes act on the same large-motion pixels. \textbf{AMT-anchored ToonCrafter:} at each denoising step, hold the pixels AMT is confident about to AMT's frame so ToonCrafter only draws the uncertain region. It fixed individual failures (a drawer opening: 23.0 to 29.6\,dB) but its L2 gain over the ungated pipeline was $+0.26\ci{-0.09}{+0.64}\dB$. Together, on fresh test set 3: $+0.27\ci{-0.04}{+0.61}\dB$. Both are reported as negative.
+
+\section{Additional result: DISTS across model sizes}
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.85\textwidth]{fig/dists_chart.png}
+\caption{DISTS (lower is better; never used in training) for the published model, plain fine-tuning and fine-tuning with the perceptual term, at three AMT sizes, on ATD-12K test (2,000 triplets) and on a second source (Sakuga, 1,009 triplets).}
+\label{fig:dists}
+\end{figure}
+
+\section{Hyperparameters and reproduction}
+\label{app:repro}
+\begin{table}[!htbp]
+\centering\small
+\begin{tabular}{@{}ll@{}}
+\toprule
+Setting & Value \\
+\midrule
+Base checkpoint & released AMT-S (Vimeo-90K), Hugging Face \texttt{lalala125/AMT} \\
+Fine-tuning data & ATD-12K train: 9,500 train / 500 validation triplets \\
+Optimiser, schedule & AdamW, lr $4\cdot10^{-5}$, cosine to lr/10, no weight decay \\
+Batch, steps, crop & 8, 30,000, $512{\times}512$ (final) / $256{\times}256$ (loss study) \\
+Loss & Charbonnier + ternary + $\lambda\,$LPIPS(VGG), $\mu=1$, $\lambda\approx0.21$--$0.23$ \\
+Augmentation & random crop, horizontal and vertical flips, temporal reversal \\
+Checkpoint selection & validation PSNR every 2,000 steps (last checkpoint in the loss study) \\
+Uncertainty & $\sigma=4$ blur; threshold $t=0.0293$; dilation 7\,px; feather $\sigma=3$ \\
+Generator & ToonCrafter 512 interp v1 + sketch encoder; seeds 123, 7, 2024; median \\
+Drift gate & $d=0.0206$ \\
+Bootstrap & 2,000 resamples, paired, 95\% percentile interval \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The three commands that reproduce the final method on a list of test triplets (AMT cache, ToonCrafter with sketch for three seeds, composite and scoring) are in \texttt{README.md}; the exact command of every reported run is in \texttt{experiments/drivers/}, and the score file behind every number in this report is listed in \texttt{RESULTS.md}. Score files can be checked without a GPU.
+
+\end{document}
