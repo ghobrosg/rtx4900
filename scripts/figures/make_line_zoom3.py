@@ -24,7 +24,7 @@ from atd12k_check import load_rgb  # noqa: E402
 from external_baselines import load_amt  # noqa: E402
 
 DATA = os.path.join(ROOT, "atd12k_data")
-rows = {r["triplet"]: r for r in csv.DictReader(open(os.path.join(ROOT, "diag_eval2", "eval_atd_S.csv")))}
+rows = {r["triplet"]: r for r in csv.DictReader(open(os.path.join(R, "results", "diag_eval2", "eval_atd_S.csv")))}
 g = lambda n, m, q: float(rows[n][f"{m}|{q}"])
 cand = sorted(rows, key=lambda n: (g(n, "plain", "ef") + g(n, "published", "ef")) / 2 - g(n, "head_s0", "ef"))[:60]
 cand = [n for n in cand if g(n, "published", "psnr") > 27 and g(n, "head_s0", "ef") > 0.5]  # moderate difficulty: the lines exist in all outputs

@@ -20,7 +20,7 @@ Every claim the poster and the report make, with its numbers, where the evidence
 - Older results are in `results/diag_*/`, named as the log cites them.
 - Folders written outside the repository on the machine that ran them (`diag_e88` … `diag_e95`) map to `results/final/` as listed in each row below.
 
-## 1. Final method: uncertainty-guided sketch repair (sections 85–92)
+## 1. Final method: uncertainty-guided sketch repair (sections 85–94)
 
 **Pipeline (frozen 12 Nov, unchanged since).**
 1. Our interpolator AMT-S crop-512 (`checkpoints/AMT-S_crop512/last.pth`) predicts the middle frame.

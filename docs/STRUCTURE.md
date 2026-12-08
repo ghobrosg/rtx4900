@@ -35,7 +35,7 @@ A map of the repository: what each folder holds, and which scripts produce the f
 | `docs/` | This file, the original proposal README (`PROPOSAL_README.md`), the teammates' literature reports (PDF) |
 | `docs/report/` | The final report: `neurips_2026.tex` (submitted version, NeurIPS 2026 style, built from Rahul's draft), build instructions and the list of figures (`README.md`). Figures and the PDF are not committed (copyrighted frames) |
 
-## The final method (sections 85–92): which script does what
+## The final method (sections 85–94): which script does what
 
 The scripts run in this order. All of them are in `scripts/diagnostics/`.
 
@@ -74,7 +74,7 @@ The score files are the scripts' stdout with Python warnings removed. Images and
 
 **Stage 3 (content change and sketches, sections 52, 67–84):** `toon_baseline.py`, `toon_baseline_split.py`, `toon_compare.py` (52), `toon_combine.py` (67), `toon_router_signals.py` and `toon_router_stage1.py` (68), `self_cascade.py` and `self_cascade_units_check.py` (76), `commit_source_probe.py`, `commit_region_oracle.py`, `hypotheses_eval.py` (77), `sketch_flow_cache.py` and `sketch_inject.py` (78), `external_film_rife.py` (79), `tps_flow.py` (81), `sketch_amt_eval.py` (82), `toon_sketch.py` and `toon_sketch_score.py` (83), `toon_hybrid.py` and `toon_hybrid2.py` (84).
 
-**Stage 4 (final method, sections 85–92):** see the table above.
+**Stage 4 (final method, sections 85–94):** see the table above.
 
 ## Data outside the repository
 
@@ -87,5 +87,5 @@ CSC490/
   vimeo_triplet/    Vimeo-90K triplets          flows/  SEA-RAFT flow cache
   sakuga_triplets/  Sakuga test triplets (section 46)
   external_dl/      third-party code and weights: toon/ (ToonCrafter + venv), anime2sketch/, anita/, rife_v426/, film/
-  diag_e*/          outputs of the evaluation scripts (the text files of sections 85–92 are copied into results/final/)
+  archive/diag_e*/  outputs of the evaluation scripts, archived after submission (the text files of sections 85–94 are copied into results/final/)
 ```
