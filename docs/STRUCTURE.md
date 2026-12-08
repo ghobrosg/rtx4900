@@ -33,7 +33,6 @@ A map of the repository: what each folder holds, and which scripts produce the f
 | `results/final/` | Score files of sections 85–94 (the final method), by topic; see below |
 | `results/overnight_logs/` | Training and evaluation logs of the overnight queues |
 | `docs/` | This file, the original proposal README (`PROPOSAL_README.md`), the teammates' literature reports (PDF) |
-| `docs/report/` | The final report: `neurips_2026.tex` (submitted version, NeurIPS 2026 style, built from Rahul's draft), and where each figure came from (`README.md`). Figures and the PDF are not committed (copyrighted frames) |
 
 ## The final method (sections 85–94): which script does what
 

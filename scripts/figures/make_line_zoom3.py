@@ -1,7 +1,7 @@
 """[Variant 3: the window where BOTH the published model and the plain fine-tune miss lines that the perceptual-term fine-tune keeps]
 Better line-detail figure for slide 8: among test triplets where the plain fine-tune loses the most line structure relative to the published model and the perceptual-term fine-tune keeps it (per-triplet edge F-score from diag_eval2),
 find the window with the largest number of ground-truth edge pixels that the plain fine-tune misses (more than 2 px away) and the perceptual-term model has; show ground truth, published, plain fine-tune and ours at 5x.
-Inference only. Used for the poster and the report (docs/report/fig/linecrops.png). Writes outside the repository (ATD-12K frames are copyrighted).
+Inference only. Used for the poster and the report (line-crops figure). Writes outside the repository (ATD-12K frames are copyrighted).
 usage (project venv, from rtx4900/): .venv/Scripts/python.exe scripts/figures/make_line_zoom3.py"""
 import csv
 import os
