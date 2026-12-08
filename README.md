@@ -6,7 +6,7 @@ CSC490H5 Machine Learning for Vision, University of Toronto Mississauga, Fall 20
 Lehshak Teelockchand · Rahul Guru Kiran · George Ghobros · Adriana Gaydov
 Repository: https://github.com/ghobrosg/rtx4900 (private; the instructor and TAs have access)
 
-**Final report:** [`docs/report/neurips_2026.tex`](docs/report/neurips_2026.tex). The PDF is on Quercus. See [docs/report/README.md](docs/report/README.md) to build it.
+**Final report:** [`docs/report/neurips_2026.tex`](docs/report/neurips_2026.tex). The PDF is submitted on Quercus.
 
 ## The problem
 
@@ -62,7 +62,7 @@ Two post-freeze changes were tried and were not significant on test set 3: +0.27
 
 | Read this | For |
 |---|---|
-| [docs/report/](docs/report/) | final report (NeurIPS 2026 format) and how to build it |
+| [docs/report/](docs/report/) | final report source (NeurIPS 2026 format) and where its figures came from |
 | [RESULTS.md](RESULTS.md) | every final claim: its interval, log section and evidence file |
 | [RESEARCH_LOG.md](RESEARCH_LOG.md) | the full dated record, with pre-registrations (contents list at the top); sections 85–94 are the final method |
 | [docs/STRUCTURE.md](docs/STRUCTURE.md) | folder map, which script does what, data layout |
