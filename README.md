@@ -4,7 +4,7 @@
 
 CSC490H5 Machine Learning for Vision, University of Toronto Mississauga, Fall 2026 · **Group 1** (next flow)
 Lehshak Teelockchand · Rahul Guru Kiran · George Ghobros · Adriana Gaydov
-Repository: https://github.com/ghobrosg/rtx4900 (private; the instructor and TAs have access)
+Repository: https://github.com/ghobrosg/rtx4900 (public)
 
 **Final report:** [`docs/report/neurips_2026.tex`](docs/report/neurips_2026.tex). The PDF is submitted on Quercus.
 
@@ -89,7 +89,7 @@ pip install -r requirements.txt
 
 **Weights.**
 - Our fine-tunes are in `checkpoints/`.
-- The published AMT weights download at run time from Hugging Face (`lalala125/AMT`, CC BY-NC 4.0). Our fine-tunes of AMT inherit that licence, which is why this repository is private.
+- The published AMT weights download at run time from Hugging Face (`lalala125/AMT`, CC BY-NC 4.0). Our fine-tunes of AMT inherit that licence, so the checkpoints in `checkpoints/` are for non-commercial use only.
 
 **ToonCrafter** is needed for the final method only, and runs in its own environment:
 - Code: a checkout of https://github.com/mattyamonaca/ToonCrafter_with_SketchGuidance (Apache-2.0).

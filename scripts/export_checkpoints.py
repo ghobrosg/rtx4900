@@ -1,4 +1,4 @@
-"""Copy the checkpoints we cite in the report into checkpoints/ (committed to the PRIVATE course repository so the instructor can run them).
+"""Copy the checkpoints we cite in the report into checkpoints/ (committed to the repository so they can be run directly; AMT-derived weights are CC BY-NC 4.0).
 
 Each run folder gets best.pth, config.json and, for Model C type runs, raft_best.pth, so `--runs checkpoints` works with inference/compare.py, interpolate.py and
 scripts/diagnostics/atd12k_check.py exactly like `--runs runs`. last.pth and optimizer-free extras are not copied. Identical files (the frozen SEA-RAFT copies) are stored

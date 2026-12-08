@@ -44,8 +44,7 @@ wandb/
 # Secrets
 .env
 
-# Course deliverable: the checkpoints cited in the report are committed to the PRIVATE repository (scripts/export_checkpoints.py).
-# If this repository is ever made public, remove the AMT-derived weights first (CC BY-NC 4.0).
+# The checkpoints cited in the report are committed (scripts/export_checkpoints.py). AMT-derived weights are CC BY-NC 4.0 (non-commercial).
 !checkpoints/
 !checkpoints/**
 
